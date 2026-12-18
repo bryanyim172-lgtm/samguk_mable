@@ -1387,24 +1387,51 @@
     let cameraFollowFrame = 0;
     let cameraFollowTargetX = 0;
     let cameraFollowTargetY = 0;
+    let cameraFollowVelocityX = 0;
+    let cameraFollowVelocityY = 0;
+    let cameraFollowLastTime = 0;
 
     function animateCameraFollow() {
       if (cameraFollowFrame) return;
-      const tick = () => {
+      cameraFollowLastTime = 0;
+      const tick = (timestamp) => {
+        const dt = cameraFollowLastTime
+          ? Math.min(0.05, Math.max(0.001, (timestamp - cameraFollowLastTime) / 1000))
+          : 1 / 60;
+        cameraFollowLastTime = timestamp;
+
+        // 시간 기반 스프링 추적으로 기기 주사율과 무관하게 가속·감속을 일정하게 유지한다.
+        // 목표가 다음 타일로 바뀌어도 속도를 이어받아 급정거하거나 다시 출발하는 느낌을 줄인다.
+        const stiffness = 115;
+        const damping = 21;
         const dx = cameraFollowTargetX - cam.x;
         const dy = cameraFollowTargetY - cam.y;
-        // 60Hz 기준 지수 보간으로 프레임 단위의 끊김 없이 목표 지점을 추적한다.
-        const ease = 1 - Math.pow(0.001, 1 / 60);
-        cam.x += dx * ease;
-        cam.y += dy * ease;
-        if (Math.abs(dx) < 0.35 && Math.abs(dy) < 0.35) {
+        const ax = dx * stiffness - cameraFollowVelocityX * damping;
+        const ay = dy * stiffness - cameraFollowVelocityY * damping;
+
+        cameraFollowVelocityX += ax * dt;
+        cameraFollowVelocityY += ay * dt;
+        cam.x += cameraFollowVelocityX * dt;
+        cam.y += cameraFollowVelocityY * dt;
+
+        if (
+          Math.abs(cameraFollowTargetX - cam.x) < 0.22 &&
+          Math.abs(cameraFollowTargetY - cam.y) < 0.22 &&
+          Math.abs(cameraFollowVelocityX) < 0.65 &&
+          Math.abs(cameraFollowVelocityY) < 0.65
+        ) {
           cam.x = cameraFollowTargetX;
           cam.y = cameraFollowTargetY;
+          cameraFollowVelocityX = 0;
+          cameraFollowVelocityY = 0;
           cameraFollowFrame = 0;
-          applyCameraTransform(false);
+          cameraFollowLastTime = 0;
+          applyCameraTransform(false, true);
           return;
         }
-        applyCameraTransform(false);
+
+        // 미니맵은 매 프레임 다시 그리지 않고 추적 종료 시 한 번만 갱신한다.
+        applyCameraTransform(false, false);
         cameraFollowFrame = requestAnimationFrame(tick);
       };
       cameraFollowFrame = requestAnimationFrame(tick);
@@ -1413,9 +1440,12 @@
     function stopCameraFollowAnimation() {
       if (cameraFollowFrame) cancelAnimationFrame(cameraFollowFrame);
       cameraFollowFrame = 0;
+      cameraFollowLastTime = 0;
+      cameraFollowVelocityX = 0;
+      cameraFollowVelocityY = 0;
     }
 
-    function applyCameraTransform(smooth = false) {
+    function applyCameraTransform(smooth = false, updateMinimap = true) {
       const layer = document.getElementById('board-transform-layer');
       if (!layer) return;
       layer.style.transition = smooth ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
@@ -1426,7 +1456,7 @@
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
       }
-      renderMinimap();
+      if (updateMinimap) renderMinimap();
     }
 
     function zoomMap(delta) {
