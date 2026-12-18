@@ -46,6 +46,7 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
+        infrastructure: Array.isArray(edge.infrastructure) ? edge.infrastructure.map(item => ({ ...item, terrainCellIds: Array.isArray(item.terrainCellIds) ? item.terrainCellIds.slice() : [] })) : [],
         geometry: edge.geometry ? {
           ...edge.geometry,
           start: edge.geometry.start ? { ...edge.geometry.start } : undefined,
@@ -146,6 +147,18 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
+    if (edge && edge.infrastructure !== undefined) {
+      if (!Array.isArray(edge.infrastructure)) errors.push('Edge ' + index + ' infrastructure must be an array.');
+      else edge.infrastructure.forEach((item, itemIndex) => {
+        if (!item || item.type !== 'bridge' || item.terrainType !== 'river') {
+          errors.push('Edge ' + index + ' infrastructure ' + itemIndex + ' has an unsupported type.');
+        } else if (!Number.isFinite(item.x) || !Number.isFinite(item.y) || !Number.isFinite(item.angle) ||
+          item.x < 0 || item.x > 1150 || item.y < 0 || item.y > 1200 ||
+          !Array.isArray(item.terrainCellIds) || item.terrainCellIds.length === 0) {
+          errors.push('Edge ' + index + ' has invalid bridge coordinates or terrain references.');
+        }
+      });
+    }
     if (edge && edge.geometry) {
       const geometry = edge.geometry;
       if (typeof geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(geometry.type)) {
