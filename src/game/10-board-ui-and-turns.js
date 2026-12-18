@@ -54,10 +54,17 @@
       );
     }
 
+    // 중립 군주는 독립 턴/행군을 수행하지 않는다. 전투가 발생하면 기존 수성 로직만 사용한다.
+    function isNeutralLordFaction(factionKey) {
+      const faction = state.factions && state.factions[factionKey];
+      return Boolean(faction && faction.isNeutralLord);
+    }
+
     function createNeutralFactionState(key, city) {
       return { id:key, gold:5200, troops:7600, pos:city ? city.centerIdx : 0, prevPos:null, facing:'right', walkFrame:0, isWalking:false,
         lossStreak:0, illDays:0, moraleBuff:false, lordAbilityUsedDay:-999, lordAttackBuff:0, lordDefenseBuff:0,
-        eliminated:false, stratagems:[], weapons:[], treasures:[], replicas:[], isNeutralLord:true };
+        eliminated:false, stratagems:[], weapons:[], treasures:[], replicas:[],
+        isNeutralLord:true, canTakeTurn:false, canMove:false };
     }
 
     function applyScenarioSetup(scenarioId) {
@@ -84,10 +91,18 @@
       });
 
       // 시나리오에 등장하는 중립 군주만 생성하며, 턴 순서에는 넣지 않아 독자 행동을 하지 않습니다.
+      // 이전 시나리오의 중립 세력 상태가 남지 않도록 현재 시나리오에 선언된 세력만 재생성한다.
+      Object.keys(state.factions).forEach(key => {
+        if (NEUTRAL_FACTION_META[key]) delete state.factions[key];
+      });
       scenario.neutrals.forEach(key => {
         const city = state.cities.find(c => c.owner === key);
         state.factions[key] = createNeutralFactionState(key, city);
       });
+      // 중립 군주는 플레이어/AI 턴 순서에 절대 포함하지 않는다.
+      const neutralKeys = new Set(scenario.neutrals);
+      state.turnOrder = state.turnOrder.filter(key => !neutralKeys.has(key) && !isNeutralLordFaction(key));
+      state.neutralFactionKeys = scenario.neutrals.slice();
 
       const neutralRoster = {
         DONGZHUO: ['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
@@ -104,6 +119,9 @@
           if (gen) { gen.faction = key; gen.loyalty = 88; }
         });
       });
+      if (state.turnOrder.some(key => isNeutralLordFaction(key))) {
+        throw new Error('Neutral lords must never be included in the active turn order.');
+      }
 
       ['SHU','WEI','WU'].forEach(key => {
         const f = state.factions[key];
@@ -1177,6 +1195,14 @@
     }
 
     function executeRollAndMove(factionKey) {
+      const actingFaction = state.factions[factionKey];
+      if (!actingFaction || actingFaction.isNeutralLord || actingFaction.canTakeTurn === false || !state.turnOrder.includes(factionKey)) {
+        if (actingFaction && actingFaction.isNeutralLord) {
+          addLog(`🛡️ [중립 군주 규칙] ${FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
+        }
+        state.phase = 'IDLE';
+        return;
+      }
       state.phase = 'ROLLING';
       renderAll();
 
