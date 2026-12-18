@@ -191,8 +191,17 @@
       renderAll();
 
       function advanceOneStep(chosenEdge = null) {
-        const edges = getForwardEdges(f.pos, f.prevPos);
-        let picked = chosenEdge;
+        // 갈림길에서는 직전 거점으로 돌아가는 간선을 이동 후보에서 확실히 제외한다.
+        // ID 그래프/호환 어댑터의 반환 상태와 관계없이 실제 이탈 후보를 한 번 더 검증한다.
+        const adjacentEdges = getAllNeighbors(f.pos);
+        const hasForwardAlternative = f.prevPos !== null && f.prevPos !== undefined
+          && adjacentEdges.some(edge => edge.to !== f.prevPos);
+        const edges = hasForwardAlternative
+          ? adjacentEdges.filter(edge => edge.to !== f.prevPos)
+          : getForwardEdges(f.pos, f.prevPos);
+        let picked = chosenEdge && hasForwardAlternative && chosenEdge.to === f.prevPos
+          ? null
+          : chosenEdge;
 
         if (!picked) {
           if (edges.length > 1) {
