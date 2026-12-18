@@ -1,13 +1,13 @@
-    // 손권 기본 스프라이트의 캐릭터 내부에 뚫린 투명 픽셀만 메워 배경 비침을 방지한다.
-    // 이미지 바깥과 연결된 투명 배경은 그대로 보존하며, 유비·조조 및 사용자 지정 이미지는 건드리지 않는다.
-    const SUNQUAN_OPAQUE_SPRITE_CACHE = new Map();
+    // 군주 기본 스프라이트의 캐릭터 내부에 뚫린 투명 픽셀만 메워 배경 비침을 방지한다.
+    // 이미지 바깥과 연결된 투명 배경은 그대로 보존하며, 유비·조조·손권 기본 스프라이트 모두에 적용하며 사용자 지정 이미지는 건드리지 않는다.
+    const LORD_OPAQUE_SPRITE_CACHE = new Map();
 
-    function repairSunquanSpriteOpacity(img) {
-      if (!img || img.dataset.sunquanOpacityFixed === '1') return;
-      const originalSrc = img.dataset.sunquanOriginalSrc || img.src;
-      if (SUNQUAN_OPAQUE_SPRITE_CACHE.has(originalSrc)) {
-        img.dataset.sunquanOpacityFixed = '1';
-        img.src = SUNQUAN_OPAQUE_SPRITE_CACHE.get(originalSrc);
+    function repairLordSpriteOpacity(img) {
+      if (!img || img.dataset.lordOpacityFixed === '1') return;
+      const originalSrc = img.dataset.lordOriginalSrc || img.src;
+      if (LORD_OPAQUE_SPRITE_CACHE.has(originalSrc)) {
+        img.dataset.lordOpacityFixed = '1';
+        img.src = LORD_OPAQUE_SPRITE_CACHE.get(originalSrc);
         return;
       }
 
@@ -67,26 +67,26 @@
         }
 
         if (!changed) {
-          SUNQUAN_OPAQUE_SPRITE_CACHE.set(originalSrc, originalSrc);
-          img.dataset.sunquanOpacityFixed = '1';
-          img.dataset.sunquanOriginalSrc = originalSrc;
+          LORD_OPAQUE_SPRITE_CACHE.set(originalSrc, originalSrc);
+          img.dataset.lordOpacityFixed = '1';
+          img.dataset.lordOriginalSrc = originalSrc;
           return;
         }
 
         ctx.putImageData(image, 0, 0);
         const repairedSrc = canvas.toDataURL('image/png');
-        SUNQUAN_OPAQUE_SPRITE_CACHE.set(originalSrc, repairedSrc);
-        img.dataset.sunquanOriginalSrc = originalSrc;
-        img.dataset.sunquanOpacityFixed = '1';
+        LORD_OPAQUE_SPRITE_CACHE.set(originalSrc, repairedSrc);
+        img.dataset.lordOriginalSrc = originalSrc;
+        img.dataset.lordOpacityFixed = '1';
         img.src = repairedSrc;
       } catch (error) {
         // Canvas를 사용할 수 없는 환경에서는 원본 이미지를 유지한다.
-        img.dataset.sunquanOpacityFixed = '1';
+        img.dataset.lordOpacityFixed = '1';
       }
     }
 
     // 인라인 img onload 핸들러에서 접근할 수 있도록 전역에 연결한다.
-    window.repairSunquanSpriteOpacity = repairSunquanSpriteOpacity;
+    window.repairLordSpriteOpacity = repairLordSpriteOpacity;
 
     function getBoardCharacterTokenHtml(fKey) {
       const fObj = state.factions && state.factions[fKey];
@@ -99,7 +99,7 @@
         const src = frames[frameIdx] || frames[0];
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="촉나라 · 유비 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${src}" alt="유비" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
+            <img src="${src}" alt="유비" onload="repairLordSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
           </div>
         `;
       }
@@ -110,7 +110,7 @@
         const src = frames[frameIdx] || frames[0];
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="위나라 · 조조 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${src}" alt="조조" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
+            <img src="${src}" alt="조조" onload="repairLordSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
           </div>
         `;
       }
@@ -121,7 +121,7 @@
         const src = frames[frameIdx] || frames[0];
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="오나라 · 손권 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${src}" alt="손권" onload="repairSunquanSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
+            <img src="${src}" alt="손권" onload="repairLordSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
           </div>
         `;
       }
