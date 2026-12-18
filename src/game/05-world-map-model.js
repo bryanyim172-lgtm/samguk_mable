@@ -100,8 +100,33 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
   };
 }
 
+function createWarlords190MapDefinition(tiles, cities, scenarioId) {
+  const source = WARLORDS_190_MAP;
+  if (!Array.isArray(tiles) || tiles.length !== source.nodes.length) {
+    throw new Error('Warlords 190 map tile count does not match its independent node graph.');
+  }
+  const indexToNodeId = {}, nodeIdToIndex = {};
+  const nodes = source.nodes.map((node, index) => {
+    indexToNodeId[index] = node.id;
+    nodeIdToIndex[node.id] = index;
+    return { ...node, legacyIndex:index };
+  });
+  const cityEntities = cities.map(city => ({
+    id:city.id, nodeId:indexToNodeId[city.centerIdx], name:city.name,
+    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1
+  }));
+  return {
+    schemaVersion:1, id:source.id, scenarioId, size:{...source.size},
+    terrain:{...source.terrain,cells:source.terrain.cells.map(cell=>({...cell,animationTags:(cell.animationTags||[]).slice()}))},
+    nodes,
+    edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
+    cities:cityEntities, facilities:[], decor:source.decor.map(item=>({...item})),
+    legacy:{indexToNodeId,nodeIdToIndex}
+  };
+}
+
 const WORLD_MAP_SCENARIO_REGISTRY = {
-  warlords: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
+  warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
   guandu: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
@@ -154,7 +179,7 @@ function validateWorldMapDefinition(definition) {
         const points = [geometry.start, geometry.control, geometry.end];
         if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
           errors.push('Edge ' + index + ' has invalid quadratic path coordinates.');
-        } else if (points.some(point => point.x < 0 || point.x > 1150 || point.y < 0 || point.y > 1200)) {
+        } else const maxX = 24 + size.columns * 49 - 3;\n        const maxY = 24 + size.rows * 49 - 3;\n        if (points.some(point => point.x < 0 || point.x > maxX || point.y < 0 || point.y > maxY)) {
           errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
         }
       } else if (geometry.type === 'cubic') {
