@@ -6,13 +6,14 @@ const game = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
 const diagnostics = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
 const lordSprites = await readFile(new URL('../src/assets/lord-walk-sprites.js', import.meta.url), 'utf8');
 
+const expandedGame = game.replace('    /* BUILD:EMBEDDED_LORD_SPRITES */\n', lordSprites);
+
 const replacements = [
   ['<!-- BUILD:STYLES -->', '<style>' + styles + '</style>'],
   ['<!-- BUILD:GAME_SCRIPT -->', '<script>' + expandedGame + '</script>'],
   ['<!-- BUILD:DIAGNOSTICS_SCRIPT -->', '<script>' + diagnostics + '</script>'],
 ];
 let html = template;
-const expandedGame = game.replace('    /* BUILD:EMBEDDED_LORD_SPRITES */', lordSprites);
 for (const [marker, replacement] of replacements) {
   if (html.split(marker).length !== 2) throw new Error('Expected exactly one build marker: ' + marker);
   html = html.replace(marker, replacement);
