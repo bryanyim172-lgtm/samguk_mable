@@ -126,7 +126,7 @@
       const bend = axisAligned ? 0 : seed * 1.4;
       const c = { x:(a.x+b.x)/2-(dy/len)*bend, y:(a.y+b.y)/2+(dx/len)*bend };
       const started = performance.now();
-      const duration = Math.max(340, Math.min(500, getStepDelay(390)));
+      const duration = Math.max(100, getStepDelay(390));
       const followCameraInLockstep = Boolean(state.cameraFollow);
       let previousX = a.x;
       let previousY = a.y;
@@ -137,7 +137,7 @@
         if (!activeRoadMarch || activeRoadMarch.factionKey !== factionKey) { done(); return; }
         const m = activeRoadMarch;
         m.progress = Math.min(1, (now - m.started) / m.duration);
-        if (now - lastFrame >= 105) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
+        if (now - lastFrame >= getStepDelay(105)) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
 
         const t = m.progress;
         const q = 1 - t;
