@@ -1570,32 +1570,11 @@
       });
     }
 
-    // v55: 행군 애니메이션은 실제 타일 DOM 좌표를 직접 사용한다.
-    // 두 칸 번호를 정규화해 호출 방향과 무관하게 같은 베지어 곡선을 반환한다.
-    function getWorldRoadCurveGeometry(indexA, indexB) {
-      const low = Math.min(indexA, indexB), high = Math.max(indexA, indexB);
-      const a = TRACK_COORDS[low], b = TRACK_COORDS[high];
-      if (!a || !b) return null;
-      const x1 = 12 + (a.c - 1) * 49 + 23;
-      const y1 = 12 + (a.r - 1) * 49 + 29;
-      const x2 = 12 + (b.c - 1) * 49 + 23;
-      const y2 = 12 + (b.r - 1) * 49 + 29;
-      const dx = x2 - x1, dy = y2 - y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      // 시각용 가도는 가로·세로 구간도 완만하게 휘어지도록 한다.
-      // 실제 행군 애니메이션은 별도 좌표 보간을 사용하므로 이동 동작에는 영향이 없다.
-      const bendSeed = ((low * 17 + high * 11) % 9) - 4;
-      const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
-      const cx = (x1 + x2) / 2 - (dy / len) * bend;
-      const cy = (y1 + y2) / 2 + (dx / len) * bend;
-      return { low, high, x1, y1, cx, cy, x2, y2 };
-    }
-
-    /* v45: 기존 GRAPH_ADJ와 TRACK_COORDS를 읽어 시각 전용의 곡선형 도로망을 만든다.
-       이동 규칙과 간선 데이터는 수정하지 않고, 각 전략 구역의 중심을 부드러운 곡선으로 연결한다. */
+    // v75: 도로는 WorldMap 간선에 저장된 명시적 기하 데이터를 그대로 렌더링한다.
+    // 이동 그래프의 from/to 및 movementCost와 화면 경로는 독립적으로 유지된다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
-      if (!grid) return;
+      if (!grid || !state.worldMap) return;
       const prior = document.getElementById('worldmap-road-network');
       if (prior) prior.remove();
       const ns = 'http://www.w3.org/2000/svg';
@@ -1608,17 +1587,33 @@
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const seen = new Set();
-      Object.keys(GRAPH_ADJ).map(Number).sort((a,b)=>a-b).forEach(from => {
-        (GRAPH_ADJ[from] || []).forEach(edge => {
-          const to = edge.to;
-          const key = from < to ? `${from}-${to}` : `${to}-${from}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          const curve = getWorldRoadCurveGeometry(from, to);
-          if (!curve) return;
-          const { x1, y1, cx, cy, x2, y2 } = curve;
-          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-          groups.forEach(g => { const p=document.createElementNS(ns,'path'); p.setAttribute('d',d); p.setAttribute('data-edge-key', key); g.appendChild(p); });
+      (state.worldMap.edges || []).forEach(edge => {
+        const fromIndex = state.worldMap.getLegacyIndex(edge.from);
+        const toIndex = state.worldMap.getLegacyIndex(edge.to);
+        if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return;
+        const key = fromIndex < toIndex ? `${fromIndex}-${toIndex}` : `${toIndex}-${fromIndex}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const geometry = edge.geometry;
+        if (!geometry) return;
+        let d = '';
+        if (geometry.type === 'quadratic' && geometry.start && geometry.control && geometry.end) {
+          const p = [geometry.start, geometry.control, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} Q ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)}`;
+        } else if (geometry.type === 'cubic' && geometry.start && geometry.control1 && geometry.control2 && geometry.end) {
+          const p = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} C ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)} ${p[3].x.toFixed(1)} ${p[3].y.toFixed(1)}`;
+        } else if (geometry.type === 'straight' && geometry.start && geometry.end) {
+          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} L ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+        } else if (geometry.type === 'polyline' && Array.isArray(geometry.points) && geometry.points.length >= 2) {
+          d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+        }
+        if (!d) return;
+        groups.forEach(g => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('data-edge-key', key);
+          g.appendChild(path);
         });
       });
       grid.appendChild(svg);
