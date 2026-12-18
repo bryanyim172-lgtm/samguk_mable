@@ -110,3 +110,12 @@ GitHub Actions도 같은 빌드와 구문 검사를 실행하고, 생성된 `ind
 - 현재 `warlords`, `guandu`, `redcliffs`, `three`는 같은 `map-warlords-legacy-v1` 맵 데이터를 공유한다. 독립 맵이 이미 구현된 것으로 간주하지 않는다.
 - 새 맵을 등록할 때는 고유 맵 ID와 팩토리를 추가하고, 노드/간선/지형/도시/시설 참조 검증을 통과시킨다.
 - 렌더러와 게임 로직은 아직 기존 24×23 좌표 및 숫자형 위치 호환 계층을 사용한다.
+
+
+## 10. 시나리오 맵 로더와 스키마 검증 (v72)
+
+- `src/game/05-world-map-model.js`는 범용 WorldMap 검증기/모델 생성기와 시나리오별 맵 레지스트리를 제공한다.
+- `loadWorldMapScenario(scenarioId, tiles, cities)`가 시나리오 레지스트리를 통해 맵 정의를 생성하고 검증한 뒤 런타임 모델을 반환한다.
+- 현재 `warlords`, `guandu`, `redcliffs`, `three`는 같은 `map-warlords-legacy-v1` 맵 데이터를 공유한다. 독립 맵이 이미 구현된 것으로 간주하지 않는다.
+- 새 맵을 등록할 때는 고유 맵 ID와 팩토리를 추가하고, 노드/간선/지형/도시/시설 참조 검증을 통과시킨다.
+- 렌더러와 게임 로직은 아직 기존 24×23 좌표 및 숫자형 위치 호환 계층을 사용한다.
