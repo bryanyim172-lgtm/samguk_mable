@@ -114,3 +114,10 @@
 - board-grid를 Canvas의 position containing block으로 고정.
 - 이동 속도, 카메라 동기화, 경로 및 게임 규칙은 유지.
 - 모바일 실기 시각 검증 대기.
+
+
+## v68 작업 기록
+- 출발 위치 잔상의 직접 원인을 수정: animateFactionAlongRoad 종료 시 f.pos 갱신 전 renderAll() 호출 제거.
+- moveTokenStepByStep 완료 콜백에서 f.prevPos/f.pos 갱신 직후 renderCharacterCanvas()를 호출해 정지 캐릭터를 새 위치로 이동.
+- 깜빡임은 별도 이슈로 남겨두고 이번 변경에서는 수정하지 않음.
+- 모바일 실기 시각 검증 대기.
