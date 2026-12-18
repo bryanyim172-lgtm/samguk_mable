@@ -697,7 +697,38 @@
     })();
 
     function getAllNeighbors(tileIdx) {
+      const worldMap = state.worldMap;
+      if (worldMap && typeof worldMap.getNodeId === 'function' && typeof worldMap.getEdgesFrom === 'function') {
+        const nodeId = worldMap.getNodeId(tileIdx);
+        if (nodeId) {
+          const idEdges = worldMap.getEdgesFrom(nodeId);
+          if (idEdges.length) {
+            return idEdges.map(edge => ({
+              to: worldMap.getLegacyIndex(edge.to),
+              label: edge.label || ''
+            })).filter(edge => Number.isInteger(edge.to));
+          }
+        }
+      }
+      // 월드맵 모델이 아직 준비되지 않은 초기화 구간의 안전한 레거시 폴백.
       return GRAPH_ADJ[tileIdx] || [{ to: (tileIdx + 1) % 90, label: '전진' }];
+    }
+
+    function getWorldMapNodeId(tileIdx) {
+      return state.worldMap && state.worldMap.getNodeId
+        ? state.worldMap.getNodeId(tileIdx)
+        : null;
+    }
+
+    function getWorldMapForwardEdges(tileIdx, previousTileIdx = null) {
+      const worldMap = state.worldMap;
+      if (!worldMap || !worldMap.getForwardEdges) return [];
+      const nodeId = getWorldMapNodeId(tileIdx);
+      const previousNodeId = previousTileIdx === null || previousTileIdx === undefined
+        ? null
+        : getWorldMapNodeId(previousTileIdx);
+      if (!nodeId) return [];
+      return worldMap.getForwardEdges(nodeId, previousNodeId);
     }
 
     function getForwardEdges(tileIdx, prevIdx = null) {
