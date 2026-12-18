@@ -305,10 +305,22 @@
     }
 
     // 지형 타일 분류: 기존 159칸 이동 경로와 게임 규칙은 건드리지 않는 순수 시각 레이어.
+    function getActiveTrackCoords() {
+      if (state.worldMap && Array.isArray(state.worldMap.nodes)) return state.worldMap.nodes.map(node => ({ r:node.y, c:node.x }));
+      return TRACK_COORDS;
+    }
+    function getActiveMapSize() {
+      return state.worldMap && state.worldMap.size ? state.worldMap.size : { columns:GRID_COLS, rows:GRID_ROWS };
+    }
+    function getActiveBoardPixelSize() {
+      const size=getActiveMapSize();
+      return { width:24+size.columns*49-3, height:24+size.rows*49-3 };
+    }
     function getTerrainTileInfo(idx) {
-      const coord = TRACK_COORDS[idx];
+      const coord = getActiveTrackCoords()[idx];
       if (!coord) return { key: 'plains', icon: '🌾', label: '평야' };
-      const cell = WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
+      const cells = state.worldMap && state.worldMap.terrain ? state.worldMap.terrain.cells : null;
+      const cell = Array.isArray(cells) ? cells.find(item => item.x === coord.c && item.y === coord.r) : WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
       const type = cell ? cell.type : 'plains';
       const visual = {
         river: { key: 'river', icon: '🌊', label: '나루·도하' },
@@ -323,7 +335,9 @@
     // v33: TRACK_COORDS의 실제 상하좌우 인접 관계로 도로 연결 모양을 자동 판별한다.
     // 이동 그래프/갈림길 규칙은 변경하지 않고 지도 타일의 시각 표현에만 적용한다.
     function getRoadConnectivityArtworkHtml(idx) {
-      const here = TRACK_COORDS[idx];
+      const coords = getActiveTrackCoords();
+      if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') return '';
+      const here = coords[idx];
       if (!here) return '';
       const dirs = [
         { dr: -1, dc: 0, x: 16, y: 1 },
@@ -331,7 +345,7 @@
         { dr: 1, dc: 0, x: 16, y: 17 },
         { dr: 0, dc: -1, x: 1, y: 9 }
       ];
-      const connected = dirs.map(d => TRACK_COORDS.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
+      const connected = dirs.map(d => coords.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
       const paths = connected.map((yes, i) => yes ? `<path d="M16 9 L${dirs[i].x} ${dirs[i].y}"/>` : '').join('');
       const count = connected.filter(Boolean).length;
       // 끝점·직선·코너·T자·십자 모두 같은 연결 규칙으로 자동 렌더링.
@@ -823,7 +837,16 @@
       return { cityShare, totalGain };
     }
 
-    function createInitialWorld() {
+    function createInitialWorld(scenarioId = 'three') {
+      if (scenarioId === 'warlords') {
+        const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
+        cities.forEach(recalcCityGrade);
+        const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
+          id:index, type:node.cityId ? 'city' : 'road', name:node.name,
+          cityId:node.cityId || null, zonePart:node.cityId ? 'core' : null, mapNodeId:node.id
+        }));
+        return { tiles, cities };
+      }
       const tiles = [];
       for (let i = 0; i < TRACK_COORDS.length; i++) {
         tiles.push({
@@ -1205,11 +1228,13 @@
       ctx.clearRect(0, 0, W, H);
 
       const pad = 4;
-      const cellW = (W - pad * 2) / GRID_COLS;
-      const cellH = (H - pad * 2) / GRID_ROWS;
+      const mapSize = getActiveMapSize();
+      const coords = getActiveTrackCoords();
+      const cellW = (W - pad * 2) / mapSize.columns;
+      const cellH = (H - pad * 2) / mapSize.rows;
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = coords[idx];
         if (!coord) return;
         const x = pad + (coord.c - 1) * cellW;
         const y = pad + (coord.r - 1) * cellH;
@@ -1234,7 +1259,7 @@
       ['SHU', 'WEI', 'WU'].forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
-        const coord = TRACK_COORDS[f.pos];
+        const coord = coords[f.pos];
         if (!coord) return;
         const cx = pad + (coord.c - 0.5) * cellW;
         const cy = pad + (coord.r - 0.5) * cellH;
@@ -1251,8 +1276,7 @@
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
         const viewX = Math.max(0, (-cam.x / cam.scale) / boardW * (W - pad * 2));
         const viewY = Math.max(0, (-cam.y / cam.scale) / boardH * (H - pad * 2));
         const viewW = Math.min(W - pad * 2, (rect.width / cam.scale) / boardW * (W - pad * 2));
@@ -1309,7 +1333,7 @@
       }
 
       const getSvgXY = (idx) => {
-        const c = TRACK_COORDS[idx] || { r: 12, c: 12 };
+        const c = getActiveTrackCoords()[idx] || { r: 12, c: 12 };
         return {
           x: 12 + (c.c - 0.5) * 49,
           y: 12 + (c.r - 0.5) * 49
@@ -1436,8 +1460,7 @@
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-      const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+      const { width:boardW, height:boardH } = getActiveBoardPixelSize();
       const fitScale = Math.max(cam.minScale, Math.min(rect.width / boardW, rect.height / boardH) * 0.94);
 
       cam.scale = fitScale;
@@ -1450,7 +1473,7 @@
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const coord = TRACK_COORDS[tileIdx] || { r: 12, c: 12 };
+      const coord = getActiveTrackCoords()[tileIdx] || { r: 12, c: 12 };
       const tileCenterX = 12 + (coord.c - 0.5) * 49;
       const tileCenterY = 12 + (coord.r - 0.5) * 49;
 
@@ -1582,7 +1605,8 @@
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-terrain-layer';
-      svg.setAttribute('viewBox', '0 0 1150 1200');
+      const boardSize = getActiveBoardPixelSize();
+      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
@@ -1602,7 +1626,7 @@
       };
       const layer = document.createElementNS(ns, 'g');
       layer.setAttribute('filter', 'url(#terrain-soft-blend)');
-      (state.worldMap.terrainCells || []).forEach(cell => {
+      (state.worldMap.terrain && state.worldMap.terrain.cells || []).forEach(cell => {
         const x = 12 + (cell.x - 1) * 49;
         const y = 12 + (cell.y - 1) * 49;
         const rect = document.createElementNS(ns, 'rect');
@@ -1617,6 +1641,12 @@
         layer.appendChild(rect);
       });
       svg.appendChild(layer);
+      (state.worldMap.decor || []).forEach(item => {
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d',item.d);
+        path.setAttribute('class',item.kind==='river'?'map-river-main':item.kind==='river-secondary'?'map-river-secondary':'map-mountain-ridge');
+        svg.appendChild(path);
+      });
       grid.insertBefore(svg, grid.firstChild);
     }
 
@@ -1675,10 +1705,14 @@
       if (!grid) return;
       // 시나리오 맵의 독립 데이터 모델을 구성한다. 기존 숫자 인덱스 기반 런타임은 어댑터로 호환한다.
       state.worldMap = loadWorldMapScenario(state.scenarioId || 'warlords', state.tiles, state.cities);
+      const mapSize = getActiveMapSize();
+      grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
+      grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
+      grid.dataset.mapId = state.worldMap.id;
       grid.querySelectorAll('.map-tile').forEach(el => el.remove());
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = getActiveTrackCoords()[idx];
         if (!coord) return;
         const cell = document.createElement('div');
         cell.id = `tile-el-${idx}`;
