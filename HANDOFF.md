@@ -15,7 +15,7 @@
 - 기존 v60 HTML을 기준으로 소스 구조를 분리했다.
 - CSS를 `src/styles.css`로 이동했다.
 - 모바일 진단 스크립트를 `src/mobile-diagnostics.js`로 분리했다.
-- 게임 스크립트를 실행 순서가 보존되는 4개 소스 조각으로 분리했다.
+- 게임 스크립트를 실행 순서가 보존되는 7개 기능 구간으로 분리했다.
 - 용량이 큰 삼국 군주 보행 스프라이트 데이터는 `src/assets/lord-walk-sprites.js`로 분리했다.
 - `index.template.html`과 `scripts/build.mjs`를 추가해 모바일용 단일 `index.html`을 재생성한다.
 - 기존 v10~v60 누적 릴리즈 노트를 `docs/CHANGELOG.md`로 옮겼다.
