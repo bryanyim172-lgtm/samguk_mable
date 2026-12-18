@@ -308,17 +308,16 @@
     function getTerrainTileInfo(idx) {
       const coord = TRACK_COORDS[idx];
       if (!coord) return { key: 'plains', icon: '🌾', label: '평야' };
-      const { r, c } = coord;
-      // 강 도하 지점은 기존 중앙 가도에 배치해 이동 경로를 그대로 유지한다.
-      if ((r === 12 && c >= 8 && c <= 10) || (c === 12 && (r === 8 || r === 17)))
-        return { key: 'river', icon: '🌊', label: '나루·도하' };
-      if ((c >= 21 && r >= 15) || (r >= 23 && c >= 15) || (c === 23 && r >= 8 && r <= 11))
-        return { key: 'coast', icon: '🏖️', label: '연안' };
-      if ((c <= 7 && r >= 2 && r <= 9) || (c >= 17 && r >= 2 && r <= 6) || (c <= 4 && r >= 19))
-        return { key: 'mountain', icon: '⛰️', label: '산악' };
-      if ((c >= 16 && r >= 14 && r <= 22) || (c <= 5 && r >= 14 && r <= 18) || (c >= 18 && r >= 7 && r <= 10))
-        return { key: 'forest', icon: '🌲', label: '삼림' };
-      return { key: 'plains', icon: '🌾', label: '평야' };
+      const cell = WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
+      const type = cell ? cell.type : 'plains';
+      const visual = {
+        river: { key: 'river', icon: '🌊', label: '나루·도하' },
+        coast: { key: 'coast', icon: '🏖️', label: '연안' },
+        mountain: { key: 'mountain', icon: '⛰️', label: '산악' },
+        forest: { key: 'forest', icon: '🌲', label: '삼림' },
+        plains: { key: 'plains', icon: '🌾', label: '평야' }
+      };
+      return visual[type] || visual.plains;
     }
 
     // v33: TRACK_COORDS의 실제 상하좌우 인접 관계로 도로 연결 모양을 자동 판별한다.
