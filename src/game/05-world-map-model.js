@@ -46,30 +46,17 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
-        geometry: { type: 'auto-curve' }
+        geometry: edge.geometry ? { ...edge.geometry } : { type: 'auto-curve' }
       });
     });
   });
 
   const columns = WARLORDS_MAP_DATA.grid.columns;
   const rows = WARLORDS_MAP_DATA.grid.rows;
-  const terrainCells = [];
-  for (let y = 1; y <= rows; y++) {
-    for (let x = 1; x <= columns; x++) {
-      let type = 'plains';
-      if ((y === 12 && x >= 8 && x <= 10) || (x === 12 && (y === 8 || y === 17))) type = 'river';
-      else if ((x >= 21 && y >= 15) || (y >= 23 && x >= 15) || (x === 23 && y >= 8 && y <= 11)) type = 'coast';
-      else if ((x <= 7 && y >= 2 && y <= 9) || (x >= 17 && y >= 2 && y <= 6) || (x <= 4 && y >= 19)) type = 'mountain';
-      else if ((x >= 16 && y >= 14 && y <= 22) || (x <= 5 && y >= 14 && y <= 18) || (x >= 18 && y >= 7 && y <= 10)) type = 'forest';
-      terrainCells.push({
-        id: 'terrain-' + y + '-' + x,
-        x,
-        y,
-        type,
-        animationTags: type === 'river' ? ['water-flow'] : type === 'forest' ? ['foliage-sway'] : []
-      });
-    }
-  }
+  const terrainCells = WARLORDS_MAP_DATA.terrainCells.map(cell => ({
+    ...cell,
+    animationTags: Array.isArray(cell.animationTags) ? cell.animationTags.slice() : []
+  }));
 
   const cityEntities = cities.map(city => ({
     id: city.id,
@@ -151,6 +138,7 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
+    if (edge && edge.geometry && (!edge.geometry || typeof edge.geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(edge.geometry.type))) errors.push('Edge ' + index + ' has an unsupported geometry type.');
   });
 
   const terrainIds = new Set();
