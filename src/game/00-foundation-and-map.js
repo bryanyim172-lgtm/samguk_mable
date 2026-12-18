@@ -1560,12 +1560,12 @@
       const y2 = 12 + (b.r - 1) * 49 + 29;
       const dx = x2 - x1, dy = y2 - y1;
       const len = Math.max(1, Math.hypot(dx, dy));
-      const bend = ((low * 17 + high * 11) % 9) - 4;
-      // 가로·세로 간선은 정확히 직선으로 유지해 축 방향 행군의 좌우/상하 흔들림 제거.
-      // 대각선 간선에만 완만한 곡률을 허용한다.
-      const axisAligned = Math.abs(dx) < 0.01 || Math.abs(dy) < 0.01;
-      const cx = axisAligned ? (x1 + x2) / 2 : (x1 + x2) / 2 - (dy / len) * bend * 1.8;
-      const cy = axisAligned ? (y1 + y2) / 2 : (y1 + y2) / 2 + (dx / len) * bend * 1.8;
+      // 시각용 가도는 가로·세로 구간도 완만하게 휘어지도록 한다.
+      // 실제 행군 애니메이션은 별도 좌표 보간을 사용하므로 이동 동작에는 영향이 없다.
+      const bendSeed = ((low * 17 + high * 11) % 9) - 4;
+      const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
+      const cx = (x1 + x2) / 2 - (dy / len) * bend;
+      const cy = (y1 + y2) / 2 + (dx / len) * bend;
       return { low, high, x1, y1, cx, cy, x2, y2 };
     }
 
