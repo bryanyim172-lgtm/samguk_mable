@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v76 · 강 횡단 교량 및 지형 연계</title>
+  <title>삼국지 천하쟁패 261219 v77 · 가도 UI 복구 및 교량 오판정 제거</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -801,8 +801,6 @@
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-wear { fill:none; stroke:#f2dfb7; stroke-width:1.2; stroke-dasharray:3 9; stroke-linecap:round; opacity:.75; }
-    #worldmap-road-network .bridge-decks rect { fill:#95643b; stroke:#3d2a1b; stroke-width:2.2; }
-    #worldmap-road-network .bridge-planks path { fill:none; stroke:#e4c18a; stroke-width:2; stroke-linecap:round; opacity:.95; }
 
     @media (max-width: 480px) {
       #worldmap-road-network .road-shadow { stroke-width:12; }
@@ -1100,7 +1098,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v76</span><span>·</span><span>강 횡단 교량 및 지형 연계</span>
+            <span>BUILD</span><span>v77</span><span>·</span><span>가도 UI 복구 및 교량 오판정 제거</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1336,53 +1334,6 @@ const WARLORDS_TERRAIN_BY_COORD = Object.create(null);
 WARLORDS_TERRAIN_CELLS.forEach(cell => {
   WARLORDS_TERRAIN_BY_COORD[cell.y + ':' + cell.x] = cell;
 });
-
-/* v76: 지형과 도로의 교차를 분석해 강 횡단 구간에 교량 인프라 데이터를 부여한다.
-   SVG 좌표는 v75 도로 geometry와 동일한 board-svg 좌표계를 사용한다. */
-Object.keys(GRAPH_ADJ).forEach(rawFrom => {
-  const from = Number(rawFrom);
-  (GRAPH_ADJ[rawFrom] || []).forEach(edge => {
-    const geometry = edge.geometry;
-    if (!geometry || geometry.type !== 'quadratic') return;
-    const { start, control, end } = geometry;
-    const crossings = [];
-    let active = null;
-    for (let step = 0; step <= 100; step++) {
-      const t = step / 100, u = 1 - t;
-      const x = u * u * start.x + 2 * u * t * control.x + t * t * end.x;
-      const y = u * u * start.y + 2 * u * t * control.y + t * t * end.y;
-      const col = Math.round((x - 35) / 49) + 1;
-      const row = Math.round((y - 41) / 49) + 1;
-      const cell = WARLORDS_TERRAIN_BY_COORD[row + ':' + col];
-      const insideCell = Math.abs(x - (35 + (col - 1) * 49)) <= 24.5 &&
-        Math.abs(y - (41 + (row - 1) * 49)) <= 24.5;
-      if (cell && cell.type === 'river' && insideCell) {
-        if (!active) active = { samples: [], cells: new Set() };
-        active.samples.push({ x, y, t });
-        active.cells.add(cell.id);
-      } else if (active) {
-        crossings.push(active);
-        active = null;
-      }
-    }
-    if (active) crossings.push(active);
-    edge.infrastructure = crossings.map(crossing => {
-      const mid = crossing.samples[Math.floor(crossing.samples.length / 2)];
-      const t = mid.t, u = 1 - t;
-      const dx = 2 * u * (control.x - start.x) + 2 * t * (end.x - control.x);
-      const dy = 2 * u * (control.y - start.y) + 2 * t * (end.y - control.y);
-      return {
-        type: 'bridge',
-        terrainType: 'river',
-        x: mid.x,
-        y: mid.y,
-        angle: Math.atan2(dy, dx) * 180 / Math.PI,
-        terrainCellIds: Array.from(crossing.cells)
-      };
-    });
-  });
-});
-
 
 const WARLORDS_MAP_DATA = Object.freeze({
   id: 'map-warlords-legacy-v1',
@@ -2978,7 +2929,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       svg.setAttribute('viewBox', '0 0 1150 1200');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
-      const groups = ['road-shadow','road-earth','road-center','road-wear','bridge-decks','bridge-planks'].map(cls => {
+      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const seen = new Set();
@@ -3004,22 +2955,6 @@ const WARLORDS_MAP_DATA = Object.freeze({
           d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
         }
         if (!d) return;
-        (edge.infrastructure || []).forEach(item => {
-          if (item.type !== 'bridge' || !Number.isFinite(item.x) || !Number.isFinite(item.y)) return;
-          const deck = document.createElementNS(ns, 'rect');
-          deck.setAttribute('x', '-16'); deck.setAttribute('y', '-9');
-          deck.setAttribute('width', '32'); deck.setAttribute('height', '18');
-          deck.setAttribute('rx', '2'); deck.setAttribute('transform', `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) rotate(${item.angle.toFixed(1)})`);
-          deck.setAttribute('data-bridge-edge', key);
-          groups[4].appendChild(deck);
-          [-8, 0, 8].forEach(offset => {
-            const plank = document.createElementNS(ns, 'path');
-            plank.setAttribute('d', `M ${offset} -7 L ${offset} 7`);
-            plank.setAttribute('transform', `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) rotate(${item.angle.toFixed(1)})`);
-            plank.setAttribute('data-bridge-edge', key);
-            groups[5].appendChild(plank);
-          });
-        });
         groups.forEach(g => {
           const path = document.createElementNS(ns, 'path');
           path.setAttribute('d', d);
@@ -3107,7 +3042,6 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
-        infrastructure: Array.isArray(edge.infrastructure) ? edge.infrastructure.map(item => ({ ...item, terrainCellIds: Array.isArray(item.terrainCellIds) ? item.terrainCellIds.slice() : [] })) : [],
         geometry: edge.geometry ? {
           ...edge.geometry,
           start: edge.geometry.start ? { ...edge.geometry.start } : undefined,
@@ -3208,18 +3142,6 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
-    if (edge && edge.infrastructure !== undefined) {
-      if (!Array.isArray(edge.infrastructure)) errors.push('Edge ' + index + ' infrastructure must be an array.');
-      else edge.infrastructure.forEach((item, itemIndex) => {
-        if (!item || item.type !== 'bridge' || item.terrainType !== 'river') {
-          errors.push('Edge ' + index + ' infrastructure ' + itemIndex + ' has an unsupported type.');
-        } else if (!Number.isFinite(item.x) || !Number.isFinite(item.y) || !Number.isFinite(item.angle) ||
-          item.x < 0 || item.x > 1150 || item.y < 0 || item.y > 1200 ||
-          !Array.isArray(item.terrainCellIds) || item.terrainCellIds.length === 0) {
-          errors.push('Edge ' + index + ' has invalid bridge coordinates or terrain references.');
-        }
-      });
-    }
     if (edge && edge.geometry) {
       const geometry = edge.geometry;
       if (typeof geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(geometry.type)) {
