@@ -1572,6 +1572,54 @@
 
     // v75: 도로는 WorldMap 간선에 저장된 명시적 기하 데이터를 그대로 렌더링한다.
     // 이동 그래프의 from/to 및 movementCost와 화면 경로는 독립적으로 유지된다.
+    // v78: 배경 지형은 전략 거점/가도와 독립된 SVG 레이어로 렌더링한다.
+    // 지형 데이터의 셀 경계를 부드럽게 혼합해 반복 타일 느낌을 줄인다.
+    function buildWorldMapTerrainLayer() {
+      const grid = document.getElementById('board-grid');
+      if (!grid || !state.worldMap) return;
+      const prior = document.getElementById('worldmap-terrain-layer');
+      if (prior) prior.remove();
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.id = 'worldmap-terrain-layer';
+      svg.setAttribute('viewBox', '0 0 1150 1200');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+      const defs = document.createElementNS(ns, 'defs');
+      const filter = document.createElementNS(ns, 'filter');
+      filter.setAttribute('id', 'terrain-soft-blend');
+      filter.setAttribute('x', '-8%'); filter.setAttribute('y', '-8%');
+      filter.setAttribute('width', '116%'); filter.setAttribute('height', '116%');
+      const blur = document.createElementNS(ns, 'feGaussianBlur');
+      blur.setAttribute('stdDeviation', '5.5');
+      filter.appendChild(blur); defs.appendChild(filter); svg.appendChild(defs);
+      const colors = {
+        plains: '#a8ad78',
+        mountain: '#777968',
+        forest: '#557451',
+        river: '#6f9da0',
+        coast: '#c5bb91'
+      };
+      const layer = document.createElementNS(ns, 'g');
+      layer.setAttribute('filter', 'url(#terrain-soft-blend)');
+      (state.worldMap.terrainCells || []).forEach(cell => {
+        const x = 12 + (cell.x - 1) * 49;
+        const y = 12 + (cell.y - 1) * 49;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', (x - 3).toFixed(1));
+        rect.setAttribute('y', (y - 3).toFixed(1));
+        rect.setAttribute('width', '55');
+        rect.setAttribute('height', '55');
+        rect.setAttribute('rx', cell.type === 'river' ? '15' : '12');
+        rect.setAttribute('fill', colors[cell.type] || colors.plains);
+        rect.setAttribute('opacity', cell.type === 'plains' ? '.24' : '.48');
+        rect.setAttribute('data-terrain-type', cell.type);
+        layer.appendChild(rect);
+      });
+      svg.appendChild(layer);
+      grid.insertBefore(svg, grid.firstChild);
+    }
+
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
       if (!grid || !state.worldMap) return;
@@ -1645,6 +1693,7 @@
         };
         grid.appendChild(cell);
       });
+      buildWorldMapTerrainLayer();
       buildWorldMapRoadNetwork();
     }
 
