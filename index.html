@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261218 v69 · 월드맵 데이터 모델 기반 도입</title>
+  <title>삼국지 천하쟁패 261218 v70 · 거점 ID 기반 이동 그래프 연결</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1097,7 +1097,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v69</span><span>·</span><span>월드맵 데이터 모델 기반 도입</span>
+            <span>BUILD</span><span>v70</span><span>·</span><span>거점 ID 기반 이동 그래프 연결</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1889,7 +1889,38 @@
     })();
 
     function getAllNeighbors(tileIdx) {
+      const worldMap = state.worldMap;
+      if (worldMap && typeof worldMap.getNodeId === 'function' && typeof worldMap.getEdgesFrom === 'function') {
+        const nodeId = worldMap.getNodeId(tileIdx);
+        if (nodeId) {
+          const idEdges = worldMap.getEdgesFrom(nodeId);
+          if (idEdges.length) {
+            return idEdges.map(edge => ({
+              to: worldMap.getLegacyIndex(edge.to),
+              label: edge.label || ''
+            })).filter(edge => Number.isInteger(edge.to));
+          }
+        }
+      }
+      // 월드맵 모델이 아직 준비되지 않은 초기화 구간의 안전한 레거시 폴백.
       return GRAPH_ADJ[tileIdx] || [{ to: (tileIdx + 1) % 90, label: '전진' }];
+    }
+
+    function getWorldMapNodeId(tileIdx) {
+      return state.worldMap && state.worldMap.getNodeId
+        ? state.worldMap.getNodeId(tileIdx)
+        : null;
+    }
+
+    function getWorldMapForwardEdges(tileIdx, previousTileIdx = null) {
+      const worldMap = state.worldMap;
+      if (!worldMap || !worldMap.getForwardEdges) return [];
+      const nodeId = getWorldMapNodeId(tileIdx);
+      const previousNodeId = previousTileIdx === null || previousTileIdx === undefined
+        ? null
+        : getWorldMapNodeId(previousTileIdx);
+      if (!nodeId) return [];
+      return worldMap.getForwardEdges(nodeId, previousNodeId);
     }
 
     function getForwardEdges(tileIdx, prevIdx = null) {
@@ -2977,8 +3008,14 @@ function createWorldMapModel(tiles, cities, scenarioId = 'warlords') {
       name: tile.name
     }));
 
+  const edgesByFrom = {};
+  edges.forEach(edge => {
+    if (!edgesByFrom[edge.from]) edgesByFrom[edge.from] = [];
+    edgesByFrom[edge.from].push(edge);
+  });
+
   const worldMap = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: `map-${scenarioId}-legacy-v68`,
     scenarioId,
     size: { columns, rows },
@@ -2991,6 +3028,26 @@ function createWorldMapModel(tiles, cities, scenarioId = 'warlords') {
     legacy: {
       indexToNodeId: legacyIndexToNodeId,
       nodeIdToIndex: nodeIdToLegacyIndex
+    },
+    // Public ID-based graph API. Legacy numeric positions are isolated in the adapter.
+    getNodeId(index) {
+      return legacyIndexToNodeId[index] || null;
+    },
+    getLegacyIndex(nodeId) {
+      const index = nodeIdToLegacyIndex[nodeId];
+      return Number.isInteger(index) ? index : null;
+    },
+    getNode(nodeId) {
+      return nodeById[nodeId] || null;
+    },
+    getEdgesFrom(nodeId) {
+      return (edgesByFrom[nodeId] || []).slice();
+    },
+    getForwardEdges(nodeId, previousNodeId = null) {
+      const all = this.getEdgesFrom(nodeId);
+      if (!previousNodeId || all.length <= 1) return all;
+      const forward = all.filter(edge => edge.to !== previousNodeId);
+      return forward.length ? forward : all;
     }
   };
 
