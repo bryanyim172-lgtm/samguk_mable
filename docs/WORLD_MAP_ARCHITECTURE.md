@@ -171,3 +171,12 @@ const worldMap = {
 - 레거시 게임 코드의 호환성을 위해 `GRID_ROWS`, `GRID_COLS`, `TRACK_COORDS`, `GRAPH_ADJ`는 동일 데이터에서 파생되는 전역 별칭으로 유지한다.
 - WorldMap 생성기는 원본 데이터 객체를 직접 읽으며, 기존 런타임 타일/도시 배열은 점령 상태와 자원 등 동적 게임 상태에만 사용한다.
 - 다음 단계에서 이 원본 데이터 형식에 지형 셀, 도로 기하, 도시·시설 초기 배치 정보를 옮기고 후속 시나리오의 독립 맵을 추가한다.
+
+
+## v74 · 지형/도로 표현 메타데이터 독립화
+
+- 군웅할거 배경 지형 552개 셀은 `src/game/scenarios/warlords-map.js`의 `WARLORDS_MAP_DATA.terrainCells`에서 제공한다.
+- `terrainByCoord`는 기존 거점 지형 표시를 위한 좌표 조회 인덱스이며, 시각 분류는 맵 데이터의 type을 사용한다.
+- 각 그래프 간선은 `geometry` 메타데이터를 가질 수 있다. 현재 레거시 군웅할거 간선은 모두 `auto-curve`로 기존 렌더링과 동일하게 유지한다.
+- WorldMap 변환기는 원본 지형 셀과 도로 기하 메타데이터를 복사해 런타임 모델에 전달한다.
+- 스키마 검증기는 `auto-curve`, `straight`, `polyline`, `quadratic`, `cubic` 기하 유형을 허용한다. 실제 개별 곡선 제어점 렌더링은 후속 도로 렌더러 단계에서 구현한다.
