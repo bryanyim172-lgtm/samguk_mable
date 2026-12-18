@@ -142,6 +142,53 @@ WARLORDS_TERRAIN_CELLS.forEach(cell => {
   WARLORDS_TERRAIN_BY_COORD[cell.y + ':' + cell.x] = cell;
 });
 
+/* v76: 지형과 도로의 교차를 분석해 강 횡단 구간에 교량 인프라 데이터를 부여한다.
+   SVG 좌표는 v75 도로 geometry와 동일한 board-svg 좌표계를 사용한다. */
+Object.keys(GRAPH_ADJ).forEach(rawFrom => {
+  const from = Number(rawFrom);
+  (GRAPH_ADJ[rawFrom] || []).forEach(edge => {
+    const geometry = edge.geometry;
+    if (!geometry || geometry.type !== 'quadratic') return;
+    const { start, control, end } = geometry;
+    const crossings = [];
+    let active = null;
+    for (let step = 0; step <= 100; step++) {
+      const t = step / 100, u = 1 - t;
+      const x = u * u * start.x + 2 * u * t * control.x + t * t * end.x;
+      const y = u * u * start.y + 2 * u * t * control.y + t * t * end.y;
+      const col = Math.round((x - 35) / 49) + 1;
+      const row = Math.round((y - 41) / 49) + 1;
+      const cell = WARLORDS_TERRAIN_BY_COORD[row + ':' + col];
+      const insideCell = Math.abs(x - (35 + (col - 1) * 49)) <= 24.5 &&
+        Math.abs(y - (41 + (row - 1) * 49)) <= 24.5;
+      if (cell && cell.type === 'river' && insideCell) {
+        if (!active) active = { samples: [], cells: new Set() };
+        active.samples.push({ x, y, t });
+        active.cells.add(cell.id);
+      } else if (active) {
+        crossings.push(active);
+        active = null;
+      }
+    }
+    if (active) crossings.push(active);
+    edge.infrastructure = crossings.map(crossing => {
+      const mid = crossing.samples[Math.floor(crossing.samples.length / 2)];
+      const t = mid.t, u = 1 - t;
+      const dx = 2 * u * (control.x - start.x) + 2 * t * (end.x - control.x);
+      const dy = 2 * u * (control.y - start.y) + 2 * t * (end.y - control.y);
+      return {
+        type: 'bridge',
+        terrainType: 'river',
+        x: mid.x,
+        y: mid.y,
+        angle: Math.atan2(dy, dx) * 180 / Math.PI,
+        terrainCellIds: Array.from(crossing.cells)
+      };
+    });
+  });
+});
+
+
 const WARLORDS_MAP_DATA = Object.freeze({
   id: 'map-warlords-legacy-v1',
   schemaVersion: 2,
