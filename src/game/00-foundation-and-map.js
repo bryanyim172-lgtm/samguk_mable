@@ -732,10 +732,17 @@
     }
 
     function getForwardEdges(tileIdx, prevIdx = null) {
-      const all = getAllNeighbors(tileIdx);
-      if (prevIdx === null || prevIdx === undefined || all.length <= 1) {
-        return all;
+      // 실제 경로 선택은 ID 기반 WorldMap 그래프에서 수행하고,
+      // 기존 AI/이동 콜백에는 어댑터를 통해 숫자형 인덱스를 전달한다.
+      const idEdges = getWorldMapForwardEdges(tileIdx, prevIdx);
+      if (idEdges.length) {
+        return idEdges.map(edge => ({
+          to: state.worldMap.getLegacyIndex(edge.to),
+          label: edge.label || ''
+        })).filter(edge => Number.isInteger(edge.to));
       }
+      const all = getAllNeighbors(tileIdx);
+      if (prevIdx === null || prevIdx === undefined || all.length <= 1) return all;
       const filtered = all.filter(e => e.to !== prevIdx);
       return filtered.length > 0 ? filtered : all;
     }
