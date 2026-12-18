@@ -1,0 +1,801 @@
+
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #f6efe2;
+      background-image:
+        radial-gradient(rgba(197, 160, 89, 0.14) 1px, transparent 0),
+        linear-gradient(180deg, #f8f2e7 0%, #efe5d2 100%);
+      background-size: 18px 18px, 100% 100%;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #2d2218;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-royal {
+      font-family: 'Noto Serif KR', serif;
+    }
+    .hanji-paper {
+      background-color: #fffdf8;
+      background-image: linear-gradient(180deg, rgba(255, 253, 248, 0.98) 0%, rgba(248, 241, 227, 0.98) 100%);
+    }
+    .hanji-scroll {
+      background-color: #f6efe2;
+      background-image:
+        linear-gradient(90deg, rgba(197, 160, 89, 0.09) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(197, 160, 89, 0.09) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .imperial-border {
+      border: 1.5px solid #c5a059;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 8px 20px rgba(45, 34, 24, 0.14);
+    }
+    .imperial-seal-btn {
+      background: linear-gradient(180deg, #b91c1c 0%, #991b1b 100%);
+      border: 1.5px solid #e5b96b;
+      box-shadow: inset 0 1px 0 rgba(255, 236, 179, 0.45), 0 4px 12px rgba(153, 27, 27, 0.35);
+      color: #fff7e6;
+    }
+    .imperial-seal-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(203, 185, 155, 0.35);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(154, 123, 74, 0.45);
+      border-radius: 4px;
+    }
+    #map-viewport {
+      touch-action: none;
+      overflow: hidden;
+      position: relative;
+    }
+    #board-transform-layer {
+      transform-origin: 0 0;
+      will-change: transform;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .board-grid-159 {
+      display: grid;
+      grid-template-columns: repeat(23, 46px);
+      grid-template-rows: repeat(24, 46px);
+      gap: 3px;
+      padding: 12px;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(163, 184, 132, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 72% 74%, rgba(147, 178, 166, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at center, #f9f1df 0%, #e4d2b4 100%);
+      border-radius: 16px;
+      border: 2.5px solid #9a7438;
+      box-shadow: inset 0 0 0 2px #fffdf8, inset 0 0 28px rgba(120, 86, 42, 0.18), 0 16px 36px rgba(45, 34, 24, 0.26);
+    }
+    /* 가도(행군로) 석조/황토 도로 질감 */
+    .tile-road-outer {
+      background-color: #f7efe0;
+      background-image:
+        radial-gradient(rgba(139, 111, 71, 0.18) 1px, transparent 0),
+        linear-gradient(180deg, #faf3e6 0%, #efe2ca 100%);
+      background-size: 8px 8px, 100% 100%;
+      border-color: #bfa37a !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    .tile-road-inner {
+      background-color: #eedec2;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(146, 104, 54, 0.08) 0px, rgba(146, 104, 54, 0.08) 3px, transparent 3px, transparent 7px),
+        linear-gradient(180deg, #f3e4c8 0%, #e4cfa9 100%);
+      border-color: #a67c46 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.65);
+    }
+    /* 성곽 입체 섀도우 & 깃발 펄럭임 애니메이션 */
+    .castle-tile-3d {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 4px rgba(45, 34, 24, 0.22);
+    }
+    @keyframes flagWave {
+      0%, 100% { transform: skewY(0deg) scaleX(1); }
+      50% { transform: skewY(-6deg) scaleX(0.92); }
+    }
+    .flag-flutter {
+      transform-origin: left center;
+      animation: flagWave 2.2s ease-in-out infinite;
+    }
+    .zoom-far .lod-detail {
+      display: none !important;
+    }
+    .zoom-far .lod-svg-sub {
+      opacity: 0.92;
+    }
+    .zoom-far .lod-core-name {
+      font-size: 11px !important;
+      line-height: 1.05 !important;
+      text-shadow: 0 1px 0 rgba(255, 253, 248, 0.95);
+    }
+    .zoom-far .lod-sub-name {
+      font-size: 9px !important;
+      opacity: 0.88;
+    }
+    .zoom-far .lod-fac-name {
+      font-size: 10px !important;
+      text-shadow: 0 1px 0 rgba(255, 253, 248, 0.95);
+    }
+    .tile-reach-glow {
+      box-shadow: inset 0 0 0 2px #d97706, 0 0 8px rgba(217, 119, 6, 0.4) !important;
+    }
+    .tile-reach-far {
+      box-shadow: inset 0 0 0 1.5px rgba(180, 83, 9, 0.65) !important;
+    }
+    .tile-reach-extra {
+      box-shadow: inset 0 0 0 1.5px #166534 !important;
+    }
+    .tile-fork-border {
+      border-style: solid !important;
+      border-width: 2px !important;
+      border-color: #9333ea !important;
+      background-color: #faf5ff !important;
+    }
+    .tile-redhare-curr {
+      box-shadow: 0 0 0 3px #d97706, 0 0 14px rgba(217, 119, 6, 0.75) !important;
+      z-index: 15;
+    }
+    .tile-redhare-next {
+      box-shadow: 0 0 0 3px #166534, 0 0 14px rgba(22, 101, 52, 0.75) !important;
+      z-index: 15;
+    }
+    .token-bounce {
+      animation: tokenPop 0.35s ease-out;
+    }
+    /* v27: 일기토 전용 돌진·반격·격돌 연출 */
+    @keyframes duelLungeLeft {
+      0%, 100% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(9px) scale(1.08); }
+      65% { transform: translateX(-2px) scale(1.02); }
+    }
+    @keyframes duelLungeRight {
+      0%, 100% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(-9px) scale(1.08); }
+      65% { transform: translateX(2px) scale(1.02); }
+    }
+    @keyframes duelImpact {
+      0% { transform: scale(1) rotate(0); filter: brightness(1); }
+      25% { transform: scale(1.18) rotate(-5deg); filter: brightness(1.7); }
+      55% { transform: scale(0.94) rotate(4deg); filter: brightness(1.25); }
+      100% { transform: scale(1) rotate(0); filter: brightness(1); }
+    }
+    @keyframes duelFlash {
+      0%, 100% { opacity: .25; transform: scale(.55) rotate(0deg); }
+      45% { opacity: 1; transform: scale(1.25) rotate(35deg); }
+    }
+    @keyframes siegeWinReveal {
+      0% { opacity: 0; transform: translateY(9px) scale(.96); }
+      65% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes siegeLossReveal {
+      0% { opacity: 0; transform: translateY(-5px) scale(.98); }
+      35% { opacity: 1; transform: translateY(2px) scale(1.01); }
+      65% { transform: translateX(-2px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .duel-lunge-left { animation: duelLungeLeft .42s ease-in-out; }
+    .duel-lunge-right { animation: duelLungeRight .42s ease-in-out; }
+    .duel-impact { animation: duelImpact .48s ease-out; }
+    .duel-flash { animation: duelFlash .48s ease-out; }
+    .siege-win-reveal { animation: siegeWinReveal .48s ease-out both; }
+    .siege-loss-reveal { animation: siegeLossReveal .48s ease-out both; }
+    /* v40: 일기토 전장 연출 강화. 전투 판정 및 수치 로직과 분리된 시각 효과 */
+    .duel-battlefield {
+      position: relative; isolation: isolate; overflow: hidden; padding: 10px;
+      border: 1px solid rgba(197,160,89,.72); border-radius: 16px;
+      background:
+        radial-gradient(ellipse at 50% 46%, rgba(248,218,151,.25), transparent 58%),
+        linear-gradient(180deg, #394b3d 0%, #5b6046 48%, #332f27 100%);
+      box-shadow: inset 0 0 28px rgba(0,0,0,.34), 0 5px 14px rgba(45,34,24,.18);
+    }
+    .duel-battlefield::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      opacity: .24; background: repeating-linear-gradient(165deg, transparent 0 17px, rgba(245,222,179,.18) 18px 19px, transparent 20px 34px);
+      animation: duelDustDrift 7s linear infinite;
+    }
+    .duel-battlefield::after {
+      content: ""; position: absolute; left: 50%; top: 48%; width: 74px; height: 74px;
+      border: 2px solid rgba(255,230,166,.0); border-radius: 50%; transform: translate(-50%,-50%) scale(.5);
+      pointer-events: none; animation: duelShockwave .85s ease-out infinite;
+    }
+    .duel-battlefield .duel-fighter-card { background: rgba(255,250,239,.94); box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+    .duel-step-ribbon { color:#ffe8b0; text-shadow:0 2px 5px #17130e; letter-spacing:.16em; font-size:9px; font-weight:900; text-align:center; margin-bottom:8px; }
+    .duel-impact-core { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; color:#fff4cc; background:radial-gradient(circle,#fff8d8 0 8%,#fbbf24 20%,#b91c1c 48%,rgba(127,29,29,0) 72%); filter:drop-shadow(0 0 7px rgba(255,190,70,.8)); }
+    .duel-impact-core.duel-flash { animation: duelFlash .48s ease-out; }
+    @keyframes duelDustDrift { from { background-position:0 0; } to { background-position:80px 34px; } }
+    @keyframes duelShockwave { 0% { opacity:.65; transform:translate(-50%,-50%) scale(.35); border-color:rgba(255,230,166,.7); } 100% { opacity:0; transform:translate(-50%,-50%) scale(2.4); border-color:rgba(255,230,166,0); } }
+    @keyframes duelCardEntrance { from { opacity:.72; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+    .duel-battlefield .duel-fighter-card { animation:duelCardEntrance .28s ease-out both; }
+    @media (prefers-reduced-motion: reduce) {
+      .duel-battlefield::before, .duel-battlefield::after, .duel-battlefield .duel-fighter-card { animation:none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .duel-lunge-left, .duel-lunge-right, .duel-impact, .duel-flash,
+      .siege-win-reveal, .siege-loss-reveal, .token-bounce { animation: none !important; }
+    }
+    @keyframes tokenPop {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: #dfd3bc;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid #c5a059;
+    }
+    @keyframes boardShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-5px, 3px, 0); }
+      40% { transform: translate3d(5px, -3px, 0); }
+      60% { transform: translate3d(-4px, -2px, 0); }
+      80% { transform: translate3d(4px, 2px, 0); }
+    }
+    .shake-impact {
+      animation: boardShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
+      80% { opacity: 1; transform: translate(-50%, -24px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+    }
+    .floating-fx-text {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 40;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(45, 34, 24, 0.35);
+      animation: floatUpFade 1.45s ease-out forwards;
+    }
+    @keyframes dashMarch {
+      to { stroke-dashoffset: -24; }
+    }
+    .route-guide-line {
+      stroke-dasharray: 6 6;
+      animation: dashMarch 0.8s linear infinite;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #991b1b;
+      cursor: pointer;
+      border: 2px solid #f7e1b5;
+      box-shadow: 0 2px 6px rgba(45, 34, 24, 0.35);
+    }
+  
+    .tile-corridor-SHU { background-color: #ecfdf5 !important; background-image: linear-gradient(135deg, rgba(22, 101, 52, 0.14) 0%, rgba(220, 252, 231, 0.55) 100%) !important; border: 1.5px solid #166534 !important; }
+    .tile-corridor-WEI { background-color: #eff6ff !important; background-image: linear-gradient(135deg, rgba(30, 64, 175, 0.14) 0%, rgba(219, 234, 254, 0.55) 100%) !important; border: 1.5px solid #1e40af !important; }
+    .tile-corridor-WU { background-color: #fef2f2 !important; background-image: linear-gradient(135deg, rgba(153, 27, 27, 0.14) 0%, rgba(254, 226, 226, 0.55) 100%) !important; border: 1.5px solid #991b1b !important; }
+    @import url('https://cdn.jsdelivr.net/gh/quiple/galmuri@v2.40.1/dist/galmuri.css');
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    :root {
+      --px-bg-dark: #1d1610;
+      --px-panel: #f5ebd6;
+      --px-panel-light: #fff9eb;
+      --px-border-dark: #2c1e12;
+      --px-gold: #e5a93c;
+      --px-gold-hi: #ffe38f;
+      --px-gold-lo: #8a5a19;
+      --px-crimson: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      image-rendering: pixelated;
+    }
+
+    body, button, input, select, textarea, .font-royal {
+      font-family: 'Galmuri11', 'Galmuri9', 'Press Start 2P', monospace !important;
+      letter-spacing: -0.02em;
+    }
+
+    .font-royal {
+      font-weight: 700 !important;
+      text-shadow: 1px 1px 0 rgba(44, 30, 18, 0.22);
+    }
+
+    /* 16비트 클래식 RPG 이중 픽셀 베벨 프레임 */
+    .hanji-paper {
+      background-color: #f7eedc !important;
+      background-image:
+        linear-gradient(90deg, rgba(138, 90, 25, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(138, 90, 25, 0.05) 1px, transparent 1px) !important;
+      background-size: 8px 8px !important;
+    }
+
+    .hanji-scroll {
+      background-color: #dfd0b4 !important;
+      background-image:
+        radial-gradient(rgba(110, 78, 38, 0.16) 1px, transparent 0),
+        radial-gradient(rgba(255, 250, 235, 0.45) 1px, transparent 0) !important;
+      background-size: 16px 16px !important;
+      background-position: 0 0, 8px 8px !important;
+    }
+
+    .imperial-border {
+      border: 3px solid #2c1e12 !important;
+      border-radius: 4px !important;
+      box-shadow:
+        inset 0 0 0 2px #f6c959,
+        inset 0 0 0 4px #7c4d16,
+        0 6px 0 rgba(29, 22, 16, 0.45) !important;
+    }
+
+    /* 입체 픽셀 버튼 스타일 */
+    button {
+      border-radius: 3px !important;
+      transition: transform 0.06s steps(2);
+    }
+    button:active:not(:disabled) {
+      transform: translateY(2px) !important;
+    }
+
+    .imperial-seal-btn {
+      background: #b91c1c !important;
+      border: 2px solid #2c1e12 !important;
+      box-shadow:
+        inset 2px 2px 0 #f87171,
+        inset -2px -2px 0 #7f1d1d,
+        0 3px 0 #2c1e12 !important;
+      color: #fff7e6 !important;
+      text-shadow: 1px 1px 0 #450a0a;
+    }
+    .imperial-seal-btn:hover:not(:disabled) {
+      background: #dc2626 !important;
+    }
+
+    /* 2D 픽셀 보드 그리드 & 타일 베벨 */
+    .board-grid-159 {
+      border-radius: 4px !important;
+      border: 4px solid #2c1e12 !important;
+      background-color: #d8c39e !important;
+      background-image:
+        linear-gradient(90deg, rgba(92, 68, 38, 0.12) 2px, transparent 2px),
+        linear-gradient(180deg, rgba(92, 68, 38, 0.12) 2px, transparent 2px) !important;
+      background-size: 49px 49px !important;
+      box-shadow:
+        inset 0 0 0 3px #e5a93c,
+        inset 0 0 0 6px #6e4516,
+        0 10px 0 rgba(29, 22, 16, 0.5) !important;
+    }
+
+    .map-tile {
+      border-radius: 2px !important;
+    }
+    /* v37: 도로 연결 그래픽은 유지하고 지형 경관은 타일 배경에 통합한다. */
+    .road-connectivity-art { image-rendering: pixelated; overflow: visible; }
+
+    .tile-road-outer {
+      background-color: #f3e6cc !important;
+      background-image:
+        radial-gradient(#bfa173 1px, transparent 0),
+        radial-gradient(#fffaf0 1px, transparent 0) !important;
+      background-size: 8px 8px !important;
+      background-position: 0 0, 4px 4px !important;
+      border: 2px solid #8a683c !important;
+      box-shadow: inset 1px 1px 0 #fffdf8, inset -1px -1px 0 #c9ae82 !important;
+    }
+
+    .tile-road-inner {
+      background-color: #e4cfa8 !important;
+      background-image:
+        linear-gradient(45deg, rgba(120, 82, 38, 0.14) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(120, 82, 38, 0.14) 25%, transparent 25%) !important;
+      background-size: 8px 8px !important;
+      border: 2px solid #755128 !important;
+      box-shadow: inset 1px 1px 0 #f7ebd2, inset -1px -1px 0 #b5925c !important;
+    }
+
+    .castle-tile-3d {
+      border-width: 2px !important;
+      box-shadow:
+        inset 2px 2px 0 rgba(255, 255, 255, 0.8),
+        inset -2px -2px 0 rgba(44, 30, 18, 0.35),
+        0 2px 0 #2c1e12 !important;
+    }
+
+    /* 픽셀 군주 말(토큰) 사각 뱃지화 */
+    .token-bounce {
+      border-radius: 3px !important;
+      border: 2px solid #2c1e12 !important;
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,0.75), 0 2px 0 #2c1e12 !important;
+      animation: pixelBob 0.75s steps(2) infinite !important;
+    }
+
+    @keyframes pixelBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    @keyframes flagWave {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.82); }
+    }
+    .flag-flutter {
+      animation: flagWave 0.9s steps(2) infinite !important;
+    }
+
+    /* 픽셀 슬라이더 */
+    input[type="range"] {
+      border-radius: 2px !important;
+      height: 10px !important;
+      background: #cbb58e !important;
+      border: 2px solid #2c1e12 !important;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      border-radius: 2px !important;
+      width: 18px !important;
+      height: 22px !important;
+      background: #b91c1c !important;
+      border: 2px solid #2c1e12 !important;
+      box-shadow: inset 1px 1px 0 #fca5a5, 0 2px 0 #2c1e12 !important;
+    }
+
+    /* 픽셀 모달 및 카드 각진 테두리 */
+    #app-shell {
+      border-left: 3px solid #2c1e12 !important;
+      border-right: 3px solid #2c1e12 !important;
+    }
+    #modal-card, #minimap-box {
+      border-radius: 4px !important;
+      border: 3px solid #2c1e12 !important;
+      box-shadow: inset 0 0 0 2px #e5a93c, 0 6px 0 rgba(29, 22, 16, 0.45) !important;
+    }
+    .rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md {
+      border-radius: 4px !important;
+    }
+    .rounded-full {
+      border-radius: 3px !important;
+    }
+
+  
+    /* v31: 평야·산악·삼림·하천·연안 픽셀 지형. 타일의 중앙 통행로는 계속 읽히도록 유지. */
+    .map-tile.terrain-plains {
+      background-color: #d9d39b !important;
+      background-image:
+        radial-gradient(#9c985d 1px, transparent 1.2px),
+        linear-gradient(90deg, transparent 40%, rgba(183, 143, 83, .82) 40%, rgba(213, 180, 125, .9) 48%, rgba(183, 143, 83, .82) 60%, transparent 60%),
+        linear-gradient(180deg, #e7e0ad, #c9c184) !important;
+      background-size: 7px 7px, 100% 100%, 100% 100% !important;
+      border-color: #9a8952 !important;
+    }
+    .map-tile.terrain-mountain {
+      background-color: #a99b83 !important;
+      background-image:
+        linear-gradient(135deg, transparent 42%, rgba(92, 79, 62, .62) 43%, rgba(92, 79, 62, .62) 48%, transparent 49%),
+        linear-gradient(45deg, transparent 42%, rgba(226, 215, 190, .82) 43%, rgba(226, 215, 190, .82) 48%, transparent 49%),
+        linear-gradient(90deg, transparent 40%, rgba(171, 132, 86, .86) 40%, rgba(215, 180, 126, .92) 50%, rgba(171, 132, 86, .86) 60%, transparent 60%),
+        linear-gradient(180deg, #c9bda7, #93836b) !important;
+      background-size: 13px 13px, 13px 13px, 100% 100%, 100% 100% !important;
+      border-color: #75634b !important;
+    }
+    .map-tile.terrain-forest {
+      background-color: #91a77b !important;
+      background-image:
+        radial-gradient(ellipse at 25% 25%, #426b43 0 2px, transparent 2.5px),
+        radial-gradient(ellipse at 72% 70%, #557d4d 0 2px, transparent 2.5px),
+        linear-gradient(90deg, transparent 40%, rgba(178, 139, 87, .88) 40%, rgba(218, 183, 130, .94) 50%, rgba(178, 139, 87, .88) 60%, transparent 60%),
+        linear-gradient(180deg, #b4c397, #78936d) !important;
+      background-size: 13px 13px, 15px 15px, 100% 100%, 100% 100% !important;
+      border-color: #55734c !important;
+    }
+    .map-tile.terrain-river {
+      background-color: #76b5c7 !important;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(235, 249, 250, .55) 0 2px, transparent 2px 7px),
+        linear-gradient(90deg, transparent 27%, #8a6138 27%, #d8b77e 43%, #d8b77e 57%, #8a6138 73%, transparent 73%),
+        linear-gradient(180deg, #9bd0d8, #4f9fb8) !important;
+      background-size: 100% 9px, 100% 100%, 100% 100% !important;
+      border-color: #397d94 !important;
+      box-shadow: inset 0 0 0 1px rgba(232, 249, 250, .65), inset 0 -3px 0 rgba(35, 104, 129, .22) !important;
+    }
+    .map-tile.terrain-coast {
+      background-color: #d7c58f !important;
+      background-image:
+        linear-gradient(135deg, transparent 0 42%, rgba(89, 165, 181, .8) 43% 53%, transparent 54%),
+        radial-gradient(#b6a06c 1px, transparent 1.4px),
+        linear-gradient(180deg, #e9d9a7, #c7b77e) !important;
+      background-size: 100% 100%, 8px 8px, 100% 100% !important;
+      border-color: #a18c5d !important;
+    }
+    .map-tile.terrain-plains > span,
+    .map-tile.terrain-mountain > span,
+    .map-tile.terrain-forest > span,
+    .map-tile.terrain-river > span,
+    .map-tile.terrain-coast > span {
+      text-shadow: 0 1px 0 rgba(255, 250, 230, .9);
+    }
+
+    /* v36: 지형 타일 자체에 미세한 픽셀 풍경을 통합. 중앙 통행로는 유지한다. */
+    .map-tile.terrain-plains {
+      background-image:
+        radial-gradient(ellipse at 13% 18%, rgba(75, 112, 53, .58) 0 1.5px, transparent 2px),
+        radial-gradient(ellipse at 84% 78%, rgba(75, 112, 53, .5) 0 1.5px, transparent 2px),
+        repeating-linear-gradient(155deg, transparent 0 8px, rgba(151, 125, 65, .22) 8px 9px, transparent 9px 13px),
+        radial-gradient(#9c985d 1px, transparent 1.2px),
+        linear-gradient(90deg, transparent 40%, rgba(183, 143, 83, .82) 40%, rgba(213, 180, 125, .9) 48%, rgba(183, 143, 83, .82) 60%, transparent 60%),
+        linear-gradient(180deg, #e7e0ad, #c9c184) !important;
+      background-size: 17px 17px, 19px 19px, 100% 100%, 7px 7px, 100% 100%, 100% 100% !important;
+    }
+    .map-tile.terrain-mountain {
+      background-image:
+        linear-gradient(135deg, transparent 0 34%, rgba(75, 65, 51, .48) 35% 39%, transparent 40%),
+        linear-gradient(45deg, transparent 0 35%, rgba(244, 235, 211, .68) 36% 40%, transparent 41%),
+        radial-gradient(circle at 16% 76%, rgba(74, 65, 53, .58) 0 2px, transparent 2.5px),
+        radial-gradient(circle at 86% 20%, rgba(74, 65, 53, .48) 0 1.5px, transparent 2px),
+        linear-gradient(90deg, transparent 40%, rgba(171, 132, 86, .86) 40%, rgba(215, 180, 126, .92) 50%, rgba(171, 132, 86, .86) 60%, transparent 60%),
+        linear-gradient(180deg, #c9bda7, #93836b) !important;
+      background-size: 17px 17px, 17px 17px, 19px 19px, 21px 21px, 100% 100%, 100% 100% !important;
+    }
+    .map-tile.terrain-forest {
+      background-image:
+        radial-gradient(ellipse at 16% 18%, #315b37 0 2px, #6f965e 2.2px 3px, transparent 3.4px),
+        radial-gradient(ellipse at 84% 80%, #315b37 0 2px, #6f965e 2.2px 3px, transparent 3.4px),
+        radial-gradient(ellipse at 18% 82%, rgba(38, 83, 48, .78) 0 1.5px, transparent 2px),
+        radial-gradient(ellipse at 82% 18%, rgba(38, 83, 48, .72) 0 1.5px, transparent 2px),
+        linear-gradient(90deg, transparent 40%, rgba(178, 139, 87, .88) 40%, rgba(218, 183, 130, .94) 50%, rgba(178, 139, 87, .88) 60%, transparent 60%),
+        linear-gradient(180deg, #b4c397, #78936d) !important;
+      background-size: 19px 19px, 21px 21px, 13px 13px, 15px 15px, 100% 100%, 100% 100% !important;
+    }
+    .map-tile.terrain-river {
+      background-image:
+        repeating-linear-gradient(0deg, transparent 0 4px, rgba(235, 249, 250, .48) 4px 5px, transparent 5px 9px),
+        radial-gradient(ellipse at 15% 22%, rgba(255,255,255,.75) 0 2px, transparent 2.5px),
+        radial-gradient(ellipse at 84% 78%, rgba(255,255,255,.58) 0 2px, transparent 2.5px),
+        linear-gradient(90deg, transparent 27%, #8a6138 27%, #d8b77e 43%, #d8b77e 57%, #8a6138 73%, transparent 73%),
+        linear-gradient(180deg, #9bd0d8, #4f9fb8) !important;
+      background-size: 100% 11px, 23px 17px, 19px 15px, 100% 100%, 100% 100% !important;
+    }
+    .map-tile.terrain-coast {
+      background-image:
+        repeating-linear-gradient(0deg, transparent 0 7px, rgba(255,255,255,.36) 7px 8px, transparent 8px 12px),
+        radial-gradient(#b6a06c 1px, transparent 1.4px),
+        linear-gradient(135deg, transparent 0 36%, rgba(89, 165, 181, .8) 37% 49%, transparent 50%),
+        radial-gradient(ellipse at 15% 80%, rgba(99, 132, 76, .55) 0 2px, transparent 2.5px),
+        linear-gradient(180deg, #e9d9a7, #c7b77e) !important;
+      background-size: 100% 12px, 8px 8px, 100% 100%, 19px 17px, 100% 100% !important;
+    }
+
+  
+
+    /* v39: 지형별 미세 환경 애니메이션. 타일의 텍스트·말·도로 상호작용은 그대로 둔다. */
+    .map-tile.terrain-river,
+    .map-tile.terrain-coast,
+    .map-tile.terrain-forest,
+    .map-tile.terrain-plains { isolation: isolate; }
+    .map-tile.terrain-river::after,
+    .map-tile.terrain-coast::after,
+    .map-tile.terrain-forest::after,
+    .map-tile.terrain-plains::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 1px;
+      opacity: .22;
+    }
+    .map-tile.terrain-river::after {
+      background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(244,255,255,.8) 5px 6px, transparent 6px 11px);
+      background-size: 100% 22px;
+      animation: riverGlint 4.8s linear infinite;
+      opacity: .34;
+    }
+    .map-tile.terrain-coast::after {
+      background: repeating-linear-gradient(0deg, transparent 0 7px, rgba(255,255,255,.58) 7px 8px, transparent 8px 14px);
+      background-size: 100% 28px;
+      /* 수평 물결선은 고정하고 밝기만 미세하게 변화시켜 상하 이동을 방지 */
+      animation: coastShimmer 6.5s ease-in-out infinite alternate;
+      opacity: .24;
+    }
+    .map-tile.terrain-forest::after {
+      background: radial-gradient(ellipse at 22% 25%, rgba(222,245,171,.48) 0 12%, transparent 38%),
+                  radial-gradient(ellipse at 78% 72%, rgba(222,245,171,.35) 0 10%, transparent 34%);
+      transform-origin: center;
+      animation: forestBreeze 5.6s ease-in-out infinite alternate;
+      opacity: .38;
+    }
+    .map-tile.terrain-plains::after {
+      /* 타일 경계를 가로지르는 이동형 그라데이션 대신 약한 고정 풀빛 결 */
+      background: radial-gradient(ellipse at 24% 34%, rgba(255,255,220,.10) 0 12%, transparent 42%),
+                  radial-gradient(ellipse at 76% 68%, rgba(238,245,190,.08) 0 10%, transparent 38%);
+      background-size: 100% 100%;
+      animation: plainsBreeze 8s ease-in-out infinite alternate;
+      opacity: .14;
+    }
+    .map-tile.terrain-river > *,
+    .map-tile.terrain-coast > *,
+    .map-tile.terrain-forest > *,
+    .map-tile.terrain-plains > * { position: relative; z-index: 1; }
+    @keyframes riverGlint {
+      from { background-position: 0 0; }
+      to { background-position: 0 22px; }
+    }
+    @keyframes coastShimmer {
+      from { opacity: .20; }
+      to { opacity: .27; }
+    }
+    @keyframes forestBreeze {
+      from { transform: skewX(-1.2deg) scale(1); }
+      to { transform: skewX(1.2deg) scale(1.025); }
+    }
+    @keyframes plainsBreeze {
+      from { opacity: .11; }
+      to { opacity: .16; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .map-tile.terrain-river::after,
+      .map-tile.terrain-coast::after,
+      .map-tile.terrain-forest::after,
+      .map-tile.terrain-plains::after { animation: none !important; }
+    }
+
+  
+    /* v41: 범용 모달·관리 패널·정보 카드의 공통 시각 언어 정리. 게임 동작에는 영향 없음. */
+    #modal-card {
+      background: linear-gradient(180deg, #fbf6e9 0%, #eee2ca 100%);
+      border: 3px solid #3b2818 !important;
+      box-shadow: inset 0 0 0 2px rgba(197,160,89,.72), 0 12px 32px rgba(24,16,10,.38) !important;
+    }
+    #modal-card > div:first-child {
+      background: linear-gradient(110deg, #2d2218 0%, #493522 58%, #2d2218 100%) !important;
+      border-bottom: 2px solid #c5a059 !important;
+      min-height: 62px;
+    }
+    #modal-title { letter-spacing: .015em; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    #modal-subtitle { line-height: 1.45; }
+    #modal-gold-pill { box-shadow: inset 0 1px 0 rgba(255,231,178,.12); }
+    #modal-body { background: linear-gradient(180deg, rgba(255,252,243,.7), rgba(241,231,211,.42)); }
+    #modal-body > .space-y-3 > div,
+    #modal-body > .space-y-2 > div,
+    #modal-body .rounded-xl.border,
+    #modal-body .rounded-2xl.border {
+      box-shadow: 0 1px 2px rgba(70,48,25,.08);
+    }
+    #modal-body button:not(:disabled), #modal-footer button:not(:disabled) {
+      box-shadow: 0 2px 0 rgba(45,34,24,.16);
+      transition: filter .14s ease, transform .14s ease, box-shadow .14s ease;
+    }
+    #modal-body button:not(:disabled):active, #modal-footer button:not(:disabled):active {
+      transform: translateY(1px) scale(.985);
+      box-shadow: 0 1px 0 rgba(45,34,24,.12);
+    }
+    #modal-body input[type="range"] { accent-color: #9a641e; }
+    #modal-body input:not([type="range"]), #modal-body select, #modal-body textarea {
+      border-color: #bda77f;
+      border-radius: 4px;
+      background-color: #fffaf0;
+    }
+    #modal-footer {
+      background: linear-gradient(180deg, #f3e9d6 0%, #e9dcc3 100%) !important;
+      border-top: 1px solid #c5a77a !important;
+      padding-top: 11px; padding-bottom: 11px;
+    }
+    #modal-footer button { min-height: 38px; }
+    #gameover-modal > div {
+      border-color: #3b2818 !important;
+      box-shadow: inset 0 0 0 2px rgba(197,160,89,.7), 0 12px 32px rgba(0,0,0,.35);
+    }
+    @media (max-width: 520px) {
+      #modal-card { max-height: 88dvh; }
+      #modal-card > div:first-child { padding: 11px 12px; }
+      #modal-title { font-size: 14px; }
+      #modal-body { padding: 12px; }
+      #modal-footer { padding: 9px 11px; gap: 7px; }
+      #modal-footer button { flex: 1 1 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #modal-body button, #modal-footer button { transition: none !important; }
+    }
+
+    /* v38: 모바일 브라우저 진단 패널 */
+    #mobile-diagnostics, #mobile-diagnostics * { box-sizing: border-box; }
+    #diagnostics-dock { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+    #mobile-diagnostics-toggle {
+      display:none; align-self:flex-start; position:static; border:1px solid #c5a059; border-radius:999px; padding:8px 12px;
+      background:#263d2d; color:#fff3cf; font:800 12px/1.2 sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.16); touch-action:manipulation;
+    }
+    #mobile-diagnostics {
+      position:static; width:100%; max-height:min(42dvh, 340px); overflow:hidden;
+      display:none; flex-direction:column; border:1px solid #b98a43; border-radius:14px;
+      background: #fffdf7; color: #30271d; box-shadow: 0 8px 30px rgba(0,0,0,.32);
+      font: 12px/1.45 -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+      user-select: text; -webkit-user-select: text;
+    }
+    #mobile-diagnostics.open { display: flex; }
+    #mobile-diagnostics .md-head { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 12px; background:#263d2d; color:#fff3cf; }
+    #mobile-diagnostics .md-actions { display:flex; gap:6px; padding:9px 10px; border-bottom:1px solid #e7dcc9; }
+    #mobile-diagnostics button { border:1px solid #bba47e; border-radius:8px; padding:7px 9px; background:#fff; color:#30271d; font-weight:700; touch-action:manipulation; }
+    #mobile-diagnostics .md-head button { border-color:#bda36f; background:#405b43; color:#fff3cf; }
+    #mobile-diagnostics .md-info { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px; }
+    #mobile-diagnostics .md-cell { min-width:0; padding:7px; border-radius:7px; background:#f3ecdf; overflow-wrap:anywhere; }
+    #mobile-diagnostics .md-cell b { display:block; color:#72552c; font-size:10px; margin-bottom:2px; }
+    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-overflow-scrolling:touch; }
+    #mobile-diagnostics .md-log { padding:4px 0; border-bottom:1px solid rgba(255,255,255,.09); }
+    #mobile-diagnostics .md-log.error { color:#ff9b91; }
+    #mobile-diagnostics .md-log.warn { color:#ffd27d; }
+    @media (prefers-reduced-motion: reduce) { #mobile-diagnostics, #mobile-diagnostics-toggle { scroll-behavior:auto; } }
+
+
+    /* v45: 전략 칸의 경계가 아닌 연속된 월드 지형이 먼저 보이도록 표면을 재구성한다. */
+    #board-grid.board-grid-159 {
+      background-color: #82966a !important;
+      background-image:
+        radial-gradient(ellipse at 16% 17%, rgba(190,190,126,.42) 0 9%, transparent 25%),
+        radial-gradient(ellipse at 78% 20%, rgba(91,125,78,.42) 0 12%, transparent 29%),
+        radial-gradient(ellipse at 28% 67%, rgba(124,145,91,.40) 0 14%, transparent 31%),
+        radial-gradient(ellipse at 82% 78%, rgba(202,177,119,.32) 0 11%, transparent 27%),
+        radial-gradient(ellipse at 50% 48%, rgba(160,174,111,.22), transparent 58%),
+        linear-gradient(145deg, #a4ad78 0%, #7f986c 42%, #8d9b70 72%, #b5a879 100%) !important;
+      background-size: 100% 100% !important;
+      border: 3px solid #55452d !important;
+      box-shadow: inset 0 0 0 2px rgba(235,220,174,.75), inset 0 0 34px rgba(50,66,39,.25), 0 10px 0 rgba(29,22,16,.5) !important;
+      isolation: isolate;
+    }
+    #board-grid > .map-tile { z-index: 2; }
+    #board-grid .worldmap-road-cell {
+      background: transparent !important;
+      background-color: transparent !important;
+      background-image: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      z-index: 2;
+    }
+    #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
+    #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
+    #board-grid .worldmap-road-cell.tile-reach-glow,
+    #board-grid .worldmap-road-cell.tile-reach-far,
+    #board-grid .worldmap-road-cell.tile-reach-extra,
+    #board-grid .worldmap-road-cell.tile-fork-border,
+    #board-grid .worldmap-road-cell.tile-redhare-curr,
+    #board-grid .worldmap-road-cell.tile-redhare-next {
+      background: rgba(255,247,220,.12) !important;
+      box-shadow: inset 0 0 0 2px rgba(217,119,6,.82), 0 0 9px rgba(217,119,6,.32) !important;
+      border-radius: 5px !important;
+    }
+    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+    #worldmap-road-network .road-shadow { fill:none; stroke:#463624; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; opacity:.72; }
+    #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
+    #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
+    #worldmap-road-network .road-wear { fill:none; stroke:#f2dfb7; stroke-width:1.2; stroke-dasharray:3 9; stroke-linecap:round; opacity:.75; }
+    @media (max-width: 480px) {
+      #worldmap-road-network .road-shadow { stroke-width:12; }
+      #worldmap-road-network .road-earth { stroke-width:8; }
+      #worldmap-road-network .road-center { stroke-width:4.2; }
+    }
+
+  
