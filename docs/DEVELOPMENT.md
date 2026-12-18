@@ -20,9 +20,12 @@ samguk_mable/
 │   │   └── lord-walk-sprites.js
 │   └── game/
 │       ├── 00-foundation-and-map.js
-│       ├── 10-gameplay-and-ui.js
-│       ├── 20-character-assets.js
-│       └── 30-character-tools.js
+│       ├── 10-board-ui-and-turns.js
+│       ├── 20-movement-and-events.js
+│       ├── 30-city-diplomacy-and-battle.js
+│       ├── 40-economy-and-save.js
+│       ├── 50-character-assets.js
+│       └── 60-character-tools.js
 ├── scripts/
 │   └── build.mjs
 ├── docs/
@@ -36,7 +39,7 @@ samguk_mable/
 현재 게임은 하나의 공유 실행 스코프와 선언 순서에 의존하는 레거시 코드다. 이번 1차 구조화에서는 위험한 전면 재작성 대신, 원래 코드의 연속 구간을 기능 경계에서 나눈 **순서 보존형 소스 조각**으로 관리한다.
 
 - `src/game`의 숫자 접두어는 파일 조립 순서다.
-- 네 파일은 빌드 시 파일명 순서대로 연결되어 기존 인라인 스크립트 하나가 된다.
+- 게임 소스 파일은 빌드 시 숫자 접두어 순서대로 연결되어 기존 인라인 스크립트 하나가 된다.
 - 각 파일 사이에 임의의 import/export, IIFE 또는 별도 스코프를 추가하지 않는다.
 - 함수와 상수 선언의 순서를 바꾸지 않는다.
 - `src/assets/lord-walk-sprites.js`는 크기가 큰 군주 보행 이미지 데이터다. 게임 스크립트 안의 빌드 마커 위치에 삽입된다.
