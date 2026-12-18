@@ -794,6 +794,9 @@
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-wear { fill:none; stroke:#f2dfb7; stroke-width:1.2; stroke-dasharray:3 9; stroke-linecap:round; opacity:.75; }
+    #worldmap-road-network .bridge-decks rect { fill:#95643b; stroke:#3d2a1b; stroke-width:2.2; }
+    #worldmap-road-network .bridge-planks path { fill:none; stroke:#e4c18a; stroke-width:2; stroke-linecap:round; opacity:.95; }
+
     @media (max-width: 480px) {
       #worldmap-road-network .road-shadow { stroke-width:12; }
       #worldmap-road-network .road-earth { stroke-width:8; }
