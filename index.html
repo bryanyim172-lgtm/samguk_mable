@@ -2574,19 +2574,47 @@
       svg.innerHTML = paths;
     }
 
+    let cameraFollowFrame = 0;
+    let cameraFollowTargetX = 0;
+    let cameraFollowTargetY = 0;
+
+    function animateCameraFollow() {
+      if (cameraFollowFrame) return;
+      const tick = () => {
+        const dx = cameraFollowTargetX - cam.x;
+        const dy = cameraFollowTargetY - cam.y;
+        // 60Hz 기준 지수 보간으로 프레임 단위의 끊김 없이 목표 지점을 추적한다.
+        const ease = 1 - Math.pow(0.001, 1 / 60);
+        cam.x += dx * ease;
+        cam.y += dy * ease;
+        if (Math.abs(dx) < 0.35 && Math.abs(dy) < 0.35) {
+          cam.x = cameraFollowTargetX;
+          cam.y = cameraFollowTargetY;
+          cameraFollowFrame = 0;
+          applyCameraTransform(false);
+          return;
+        }
+        applyCameraTransform(false);
+        cameraFollowFrame = requestAnimationFrame(tick);
+      };
+      cameraFollowFrame = requestAnimationFrame(tick);
+    }
+
+    function stopCameraFollowAnimation() {
+      if (cameraFollowFrame) cancelAnimationFrame(cameraFollowFrame);
+      cameraFollowFrame = 0;
+    }
+
     function applyCameraTransform(smooth = false) {
       const layer = document.getElementById('board-transform-layer');
       if (!layer) return;
-      layer.style.transition = smooth ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      layer.style.transition = 'none';
       layer.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
 
       const grid = document.getElementById('board-grid');
       if (grid) {
-        if (cam.scale < 0.68) {
-          grid.classList.add('zoom-far');
-        } else {
-          grid.classList.remove('zoom-far');
-        }
+        if (cam.scale < 0.68) grid.classList.add('zoom-far');
+        else grid.classList.remove('zoom-far');
       }
       renderMinimap();
     }
@@ -2631,9 +2659,18 @@
       const tileCenterX = 12 + (coord.c - 0.5) * 49;
       const tileCenterY = 12 + (coord.r - 0.5) * 49;
 
-      cam.x = rect.width / 2 - tileCenterX * cam.scale;
-      cam.y = rect.height / 2 - tileCenterY * cam.scale;
-      applyCameraTransform(smooth);
+      const targetX = rect.width / 2 - tileCenterX * cam.scale;
+      const targetY = rect.height / 2 - tileCenterY * cam.scale;
+      if (smooth) {
+        cameraFollowTargetX = targetX;
+        cameraFollowTargetY = targetY;
+        animateCameraFollow();
+      } else {
+        stopCameraFollowAnimation();
+        cam.x = targetX;
+        cam.y = targetY;
+        applyCameraTransform(false);
+      }
     }
 
     function centerCameraOnActive(force = false) {
