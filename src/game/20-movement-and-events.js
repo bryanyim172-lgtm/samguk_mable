@@ -271,8 +271,8 @@
           }
         }
 
-        const fromCoord = TRACK_COORDS[f.pos];
-        const toCoord = TRACK_COORDS[picked.to];
+        const fromCoord = getActiveTrackCoords()[f.pos];
+        const toCoord = getActiveTrackCoords()[picked.to];
         if (fromCoord && toCoord) {
           if (toCoord.c < fromCoord.c) f.facing = 'left';
           else if (toCoord.c > fromCoord.c) f.facing = 'right';
@@ -347,8 +347,8 @@
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const c1 = TRACK_COORDS[currIdx] || { r: 12, c: 12 };
-        const c2 = TRACK_COORDS[nextEdges[0].to] || { r: 12, c: 12 };
+        const c1 = getActiveTrackCoords()[currIdx] || { r: 12, c: 12 };
+        const c2 = getActiveTrackCoords()[nextEdges[0].to] || { r: 12, c: 12 };
         const midX = 12 + ((c1.c + c2.c) / 2 - 0.5) * 49;
         const midY = 12 + ((c1.r + c2.r) / 2 - 0.5) * 49;
 
