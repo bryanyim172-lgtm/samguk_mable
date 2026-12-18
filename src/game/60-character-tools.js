@@ -85,6 +85,9 @@
       }
     }
 
+    // 인라인 img onload 핸들러에서 접근할 수 있도록 전역에 연결한다.
+    window.repairSunquanSpriteOpacity = repairSunquanSpriteOpacity;
+
     function getBoardCharacterTokenHtml(fKey) {
       const fObj = state.factions && state.factions[fKey];
       const facing = (fObj && fObj.facing === 'left') ? 'left' : 'right';
