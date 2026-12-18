@@ -793,6 +793,10 @@
     #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
     #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
     #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
+    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:hidden; }
+    #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
+    #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
+    #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
     #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
     #worldmap-road-network .road-shadow { fill:none; stroke:#463624; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; opacity:.72; }
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
