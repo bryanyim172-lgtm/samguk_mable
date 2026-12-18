@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v79 · 중립 군주 규칙 고정</title>
+  <title>삼국지 천하쟁패 261219 v80 · 군웅할거 지리 지도</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -816,7 +816,13 @@
       #worldmap-road-network .road-center { stroke-width:4.2; }
     }
 
-  </style>
+  
+/* v80: scenario-specific geography layers */
+#worldmap-terrain-layer .map-river-main { fill:none; stroke:#4d91a7; stroke-width:27; stroke-linecap:round; stroke-linejoin:round; opacity:.78; }
+#worldmap-terrain-layer .map-river-secondary { fill:none; stroke:#6ba5b2; stroke-width:17; stroke-linecap:round; stroke-linejoin:round; opacity:.68; }
+#worldmap-terrain-layer .map-mountain-ridge { fill:none; stroke:#716d60; stroke-width:25; stroke-linecap:round; stroke-linejoin:round; opacity:.38; stroke-dasharray:2 8; }
+#board-grid[data-map-id="map-warlords-190-v1"] { background:radial-gradient(ellipse at 48% 48%,#e5dfb9 0%,#d4d0a5 50%,#c6c49a 100%) !important; }
+</style>
 
   </head>
 <body class="flex justify-center items-center">
@@ -850,7 +856,7 @@
       </div>
     </header>
 
-    <!-- 2. 상단 2/3 영역: 3국 요약 바(금화+병사 표시) + 영토 점유율 게이지 + 159칸 복합 갈림길 맵 -->
+    <!-- 시나리오별 월드맵: 도시/전략 거점/도로망의 독립 지도 데이터 -->
     <section class="flex-[2] flex flex-col min-h-0 relative hanji-scroll">
       <!-- 위·촉·오 3국 요약 바 -->
       <div id="faction-summary-bar" class="grid grid-cols-3 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
@@ -907,7 +913,7 @@
         <span id="dom-label-summary" class="text-[9px] font-bold text-[#4a3f35] whitespace-nowrap">촉1 · 위1 · 오1 · 중립19</span>
       </div>
 
-      <!-- 24x23 복합 갈림길 보드 뷰포트 (159칸 연속 가도 네트워크) -->
+      <!-- 시나리오 데이터에 따라 크기와 거점 수가 달라지는 월드맵 뷰포트 -->
       <div id="map-viewport" class="flex-1 w-full h-full hanji-scroll cursor-grab active:cursor-grabbing">
         <div id="scenario-map-label" class="absolute top-2 left-2 z-40 px-2 py-1 rounded-md bg-[#fff7ed]/95 border border-[#c5a059] text-[10px] font-black text-[#78350f] pointer-events-none shadow-sm">군웅할거 · 서기 190년 전후</div>
         <div id="board-transform-layer">
@@ -1008,12 +1014,12 @@
 
             <!-- 이동 경로 점선 가이드 & 갈림길 화살표 오버레이 SVG -->
             <svg id="route-guide-svg" viewBox="0 0 1150 1200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none select-none z-15" aria-hidden="true"></svg>
-            <!-- 159개 타일 JS 동적 생성 -->
+            <!-- 시나리오 월드맵 노드 JS 동적 생성 -->
 
             <!-- 보드 중앙 영역: 한지 현판 안내 (우측 하단 안쪽 마당 배치로 내륙 길과 겹침 없음) -->
-            <div style="grid-column: 14 / 22; grid-row: 14 / 23;" class="flex flex-col items-center justify-center text-center pointer-events-none select-none p-2 z-10">
+            <div id="board-center-plaque" style="grid-column: 14 / 22; grid-row: 14 / 23;" class="flex flex-col items-center justify-center text-center pointer-events-none select-none p-2 z-10">
               <div class="px-4 py-3 rounded-2xl bg-[#fffdf8]/95 border-2 border-[#c5a059] shadow-lg flex flex-col items-center w-full max-w-[330px]">
-                <div class="font-royal text-[10px] tracking-[0.2em] text-[#c5a059] font-bold mb-0.5">三國志 天下爭覇 · 159칸</div>
+                <div class="font-royal text-[10px] tracking-[0.2em] text-[#c5a059] font-bold mb-0.5">三國志 天下爭覇 · 中原地圖</div>
                 <div class="font-royal text-base font-black text-[#2d2218] tracking-tight mb-1.5">삼국지 천하쟁패</div>
                 <div id="center-turn-badge" class="px-3 py-0.5 rounded-full bg-[#f6efe2] border border-[#c5a059] text-[#166534] text-[11px] font-black tracking-wide mb-1.5">
                   촉나라 (유비) 차례
@@ -1103,10 +1109,10 @@
     <div id="start-modal" class="fixed inset-0 bg-[#2d2218]/75 z-50 flex items-center justify-center p-4">
       <div class="w-full max-w-[420px] max-h-[92vh] overflow-y-auto hanji-paper imperial-border rounded-2xl p-5 space-y-4">
         <div class="text-center space-y-1.5 border-b border-[#cbb99b] pb-3">
-          <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
+          <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v79 · 중립 군주 독자 행동 차단</span><span>·</span><span>가도 UI 복구 및 교량 오판정 제거</span>
+            <span>BUILD</span><span>v80 · 군웅할거 지리 지도</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1352,6 +1358,84 @@ const WARLORDS_MAP_DATA = Object.freeze({
   terrainCells: WARLORDS_TERRAIN_CELLS,
   terrainByCoord: WARLORDS_TERRAIN_BY_COORD
 });
+
+const WARLORDS_190_MAP = (() => {
+ const columns=24,rows=20,nodes=[],nodeById=Object.create(null);
+ const addNode=n=>{const v={...n,legacyIndex:nodes.length};nodes.push(v);nodeById[v.id]=v;return v;};
+ const cities=[
+ ['c_changan','장안',4,12,1800,5200],['c_hongnong','홍농',7,11,1450,3600],['c_luoyang','낙양',10,10,2400,7200],
+ ['c_henei','하내',12,7,1500,3800],['c_shangdang','상당',12,4,1350,3200],['c_taiyuan','태원',10,2,1400,3400],
+ ['c_ye','업',16,6,2100,5600],['c_nanpi','남피',19,4,1600,3900],['c_beiping','북평',22,3,1450,3600],
+ ['c_pingyuan','평원',19,8,1550,3900],['c_puyang','복양',15,10,1600,4200],['c_chenliu','진류',13,12,1900,5200],
+ ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300]
+ ];
+ cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
+ const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
+ [
+ ['r_tongguan','동관',5,12],['r_hangu','함곡관',8,10],['r_hulao','호로관',11,9],['r_henei_pass','하내 나루',11,8],
+ ['r_taihang_south','태항 남로',12,5],['r_taiyuan_road','병주 산길',11,3],['r_yetaihang','태항 관문',14,6],
+ ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 관문',21,3],['r_pingyuan_road','평원 동로',18,7],
+ ['r_xuzhou_road','서주 북로',20,11],['r_xiapi_road','하비 남로',22,15],['r_puyang_road','복양 동로',17,9],
+ ['r_chenliu_road','진류 서쪽 가도',14,11],['r_xuchang_road','허창 북로',14,14],['r_wancheng_road','완성 북로',11,14],
+ ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안로',18,18],['r_liubei_road','평원 야영로',18,8]
+ ].forEach(a=>addRoad(...a));
+ const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
+ const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
+ const edge=(a,b,label,cost=1)=>{
+  const p=xy(a),q=xy(b),dx=q.x-p.x,dy=q.y-p.y,len=Math.max(1,Math.hypot(dx,dy));
+  const bend=((a.legacyIndex*7+b.legacyIndex*11)%5-2)*3.2;
+  const control={x:(p.x+q.x)/2-dy/len*bend,y:(p.y+q.y)/2+dx/len*bend};
+  const geom={type:'quadratic',coordinateSpace:'board-svg',start:p,control,end:q},id='edge-'+a.id+'-'+b.id;
+  edges.push({id,from:a.id,to:b.id,kind:'road',label,bidirectional:true,movementCost:cost,geometry:geom});
+  edges.push({id:id+'-reverse',from:b.id,to:a.id,kind:'road',label:label+' 역방향',bidirectional:true,movementCost:cost,geometry:{type:'quadratic',coordinateSpace:'board-svg',start:q,control,end:p}});
+ };
+ const connect=(a,r,b,label,cost)=>{edge(nodeById[a],nodeById[r],label,cost);edge(nodeById[r],nodeById[b],label,cost);};
+ connect('city-c_changan','r_tongguan','city-c_hongnong','관중 동쪽 대로',1.2);
+ connect('city-c_hongnong','r_hangu','city-c_luoyang','함곡관 동서로',1.25);
+ connect('city-c_luoyang','r_hulao','city-c_puyang','호로관 동쪽 길',1.25);
+ connect('city-c_luoyang','r_henei_pass','city-c_henei','낙양 북동로',1.1);
+ connect('city-c_henei','r_taihang_south','city-c_shangdang','태항산 남쪽 고갯길',1.4);
+ connect('city-c_shangdang','r_taiyuan_road','city-c_taiyuan','병주 산악로',1.35);
+ connect('city-c_henei','r_yetaihang','city-c_ye','기주 남쪽 대로',1.2);
+ connect('city-c_ye','r_north_plain','city-c_nanpi','기주 북부 평야로',1);
+ connect('city-c_nanpi','r_yan_gate','city-c_beiping','연산 남쪽 길',1.15);
+ connect('city-c_ye','r_pingyuan_road','city-c_pingyuan','평원 서쪽 길',1);
+ connect('city-c_pingyuan','r_xuzhou_road','city-c_xuzhou','청주 남하로',1.05);
+ connect('city-c_xuzhou','r_xiapi_road','city-c_xiapi','서주 남쪽 길',1);
+ connect('city-c_pingyuan','r_puyang_road','city-c_puyang','복양 북동로',1);
+ connect('city-c_puyang','r_chenliu_road','city-c_chenliu','연주 동서로',1);
+ connect('city-c_chenliu','r_xuchang_road','city-c_xuchang','허창 북쪽 관도',1);
+ connect('city-c_chenliu','r_wancheng_road','city-c_wancheng','완성 북동로',1.1);
+ connect('city-c_wancheng','r_wancheng_south','city-c_xuchang','남양 남쪽 길',1.2);
+ connect('city-c_xuzhou','r_huai_east','start-jiangdong','회수 북안 동쪽 진출로',1.25);
+ connect('city-c_wancheng','r_huai_east','start-jiangdong','회수 북안 서쪽 진출로',1.3);
+ connect('start-liubei','r_liubei_road','city-c_pingyuan','평원 야영로',1);
+ const cityData=cities.map(([id,name,x,y,gold,troops])=>({id,name,centerIdx:nodeById['city-'+id].legacyIndex,span:1,isCapital:false,level:1,gold,troops,buyCost:Math.round(gold*1.15),lastTaxDay:-30}));
+ const rivers={huanghe:[[1,8],[5,8],[9,9],[13,8],[17,9],[21,8],[24,9]],huai:[[7,19],[12,18],[17,18],[21,19],[24,18]]};
+ const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
+ const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
+ const cells=[];
+ for(let y=1;y<=rows;y++)for(let x=1;x<=columns;x++){
+  let type='plains';
+  if(lineDist(x,y,rivers.huanghe)<.48||lineDist(x,y,rivers.huai)<.48)type='river';
+  else if((x<=6&&y>=13&&y<=18)||(x>=12&&x<=14&&y>=2&&y<=12)||(x>=18&&x<=23&&y<=4))type='mountain';
+  else if((x>=2&&x<=5&&y>=5&&y<=10)||(x>=17&&x<=21&&y>=9&&y<=12)||(x>=8&&x<=11&&y>=18))type='forest';
+  cells.push({id:'w190-terrain-'+x+'-'+y,x,y,type,animationTags:type==='river'?['water-flow']:type==='forest'?['foliage-sway']:[]});
+ }
+ const center=(x,y)=>({x:12+(x-.5)*49,y:12+(y-.5)*49});
+ const path=pts=>pts.map((p,i)=>{const q=center(p[0],p[1]);return(i?'L ':'M ')+q.x.toFixed(1)+' '+q.y.toFixed(1);}).join(' ');
+ const decor=[
+  {id:'huanghe',kind:'river',label:'황하',d:path(rivers.huanghe)},
+  {id:'huai',kind:'river-secondary',label:'회수',d:path(rivers.huai)},
+  {id:'qinling',kind:'ridge',label:'진령산맥',d:'M 24 790 Q 130 760 250 810 Q 320 835 390 790'},
+  {id:'taihang',kind:'ridge',label:'태항산맥',d:'M 600 90 Q 650 250 630 410 Q 620 530 680 650'},
+  {id:'yanshan',kind:'ridge',label:'연산산맥',d:'M 830 100 Q 950 55 1120 110'}
+ ];
+ return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
+  terrain:{cellSize:1,columns,rows,cells},decor,
+  starts:{SHU:liubei.legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:jiangdong.legacyIndex},
+  metadata:{period:'서기 190년 전후',region:'관중·하내·기주·연주·서주·남양·회수 북안'}};
+})();
 
     /* ============================================================================
        1. 사운드 이펙트 (Web Audio API - 외부 URL 없음)
@@ -1659,10 +1743,22 @@ const WARLORDS_MAP_DATA = Object.freeze({
     }
 
     // 지형 타일 분류: 기존 159칸 이동 경로와 게임 규칙은 건드리지 않는 순수 시각 레이어.
+    function getActiveTrackCoords() {
+      if (state.worldMap && Array.isArray(state.worldMap.nodes)) return state.worldMap.nodes.map(node => ({ r:node.y, c:node.x }));
+      return TRACK_COORDS;
+    }
+    function getActiveMapSize() {
+      return state.worldMap && state.worldMap.size ? state.worldMap.size : { columns:GRID_COLS, rows:GRID_ROWS };
+    }
+    function getActiveBoardPixelSize() {
+      const size=getActiveMapSize();
+      return { width:24+size.columns*49-3, height:24+size.rows*49-3 };
+    }
     function getTerrainTileInfo(idx) {
-      const coord = TRACK_COORDS[idx];
+      const coord = getActiveTrackCoords()[idx];
       if (!coord) return { key: 'plains', icon: '🌾', label: '평야' };
-      const cell = WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
+      const cells = state.worldMap && state.worldMap.terrain ? state.worldMap.terrain.cells : null;
+      const cell = Array.isArray(cells) ? cells.find(item => item.x === coord.c && item.y === coord.r) : WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
       const type = cell ? cell.type : 'plains';
       const visual = {
         river: { key: 'river', icon: '🌊', label: '나루·도하' },
@@ -1677,7 +1773,9 @@ const WARLORDS_MAP_DATA = Object.freeze({
     // v33: TRACK_COORDS의 실제 상하좌우 인접 관계로 도로 연결 모양을 자동 판별한다.
     // 이동 그래프/갈림길 규칙은 변경하지 않고 지도 타일의 시각 표현에만 적용한다.
     function getRoadConnectivityArtworkHtml(idx) {
-      const here = TRACK_COORDS[idx];
+      const coords = getActiveTrackCoords();
+      if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') return '';
+      const here = coords[idx];
       if (!here) return '';
       const dirs = [
         { dr: -1, dc: 0, x: 16, y: 1 },
@@ -1685,7 +1783,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
         { dr: 1, dc: 0, x: 16, y: 17 },
         { dr: 0, dc: -1, x: 1, y: 9 }
       ];
-      const connected = dirs.map(d => TRACK_COORDS.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
+      const connected = dirs.map(d => coords.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
       const paths = connected.map((yes, i) => yes ? `<path d="M16 9 L${dirs[i].x} ${dirs[i].y}"/>` : '').join('');
       const count = connected.filter(Boolean).length;
       // 끝점·직선·코너·T자·십자 모두 같은 연결 규칙으로 자동 렌더링.
@@ -1745,15 +1843,19 @@ const WARLORDS_MAP_DATA = Object.freeze({
       DONGZHUO: { id:'DONGZHUO', name:'동탁군', short:'동', lord:'동탁', text:'text-[#7c2d12]', bg:'bg-[#ffedd5]', subBg:'bg-[#fff7ed]', border:'border-[#9a3412]', badge:'bg-[#9a3412]' },
       YUANSHAO: { id:'YUANSHAO', name:'원소군', short:'원', lord:'원소', text:'text-[#6b21a8]', bg:'bg-[#f3e8ff]', subBg:'bg-[#faf5ff]', border:'border-[#7e22ce]', badge:'bg-[#7e22ce]' },
       YUANSHU: { id:'YUANSHU', name:'원술군', short:'술', lord:'원술', text:'text-[#854d0e]', bg:'bg-[#fef9c3]', subBg:'bg-[#fefce8]', border:'border-[#a16207]', badge:'bg-[#a16207]' },
-      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' }
+      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' },
+      TAOQIAN: { id:'TAOQIAN', name:'도겸군', short:'도', lord:'도겸', text:'text-[#9f1239]', bg:'bg-[#ffe4e6]', subBg:'bg-[#fff1f2]', border:'border-[#be123c]', badge:'bg-[#be123c]' },
+      ZHANGYANG: { id:'ZHANGYANG', name:'장양군', short:'장', lord:'장양', text:'text-[#334155]', bg:'bg-[#e2e8f0]', subBg:'bg-[#f8fafc]', border:'border-[#475569]', badge:'bg-[#475569]' },
+      LIUDAI: { id:'LIUDAI', name:'유대군', short:'유', lord:'유대', text:'text-[#1d4ed8]', bg:'bg-[#dbeafe]', subBg:'bg-[#eff6ff]', border:'border-[#2563eb]', badge:'bg-[#2563eb]' }
     };
     Object.assign(FACTIONS_META, NEUTRAL_FACTION_META);
 
     const SCENARIO_META = {
       warlords: {
-        name:'군웅할거', period:'서기 190년 전후', desc:'동탁·원소·원술·공손찬이 각자의 성을 지키는 군웅할거. 중립 군주는 이동하거나 확장하지 않고 수비와 일기토만 수행합니다.',
-        owners:{ c_xuchang:'WEI', c_chengdu:'SHU', c_jianye:'WU', c_luoyang:'DONGZHUO', c_changan:'DONGZHUO', c_ye:'YUANSHAO', c_beiping:'GONGSUN', c_shouchun:'YUANSHU' },
-        neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN'], capitals:['c_xuchang','c_chengdu','c_jianye','c_luoyang','c_ye','c_shouchun','c_beiping'], starts:{ SHU:60, WEI:0, WU:30 }
+        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 플레이 세력이며 그 밖의 군주는 중립 수비 세력입니다.',
+        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'TAOQIAN', c_puyang:'LIUDAI', c_chenliu:'WEI' },
+        neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN','TAOQIAN','ZHANGYANG','LIUDAI'],
+        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
         name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
@@ -1944,7 +2046,16 @@ const WARLORDS_MAP_DATA = Object.freeze({
         { id: 'g_jiling',     name: '기령',   faction: null, isLord: false, str: 88, int: 58 },
         { id: 'g_yanxiang',   name: '염상',   faction: null, isLord: false, str: 36, int: 88 },
         { id: 'g_gongsunzan', name: '공손찬', faction: null, isLord: true,  str: 84, int: 76 },
-        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 }
+        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 },
+        { id: 'g_taoqian', name: '도겸', faction: null, isLord: true, str: 42, int: 78 },
+        { id: 'g_mizhu', name: '미축', faction: null, isLord: false, str: 28, int: 84 },
+        { id: 'g_caobao', name: '조표', faction: null, isLord: false, str: 72, int: 48 },
+        { id: 'g_zhangyang', name: '장양', faction: null, isLord: true, str: 66, int: 60 },
+        { id: 'g_yangchou', name: '양추', faction: null, isLord: false, str: 70, int: 55 },
+        { id: 'g_xuehong', name: '설홍', faction: null, isLord: false, str: 58, int: 72 },
+        { id: 'g_liudai', name: '유대', faction: null, isLord: true, str: 61, int: 68 },
+        { id: 'g_qiaomao', name: '교모', faction: null, isLord: false, str: 44, int: 80 },
+        { id: 'g_wanggong', name: '왕굉', faction: null, isLord: false, str: 64, int: 58 }
       ];
 
       return baseList.map(g => ({
@@ -2177,7 +2288,16 @@ const WARLORDS_MAP_DATA = Object.freeze({
       return { cityShare, totalGain };
     }
 
-    function createInitialWorld() {
+    function createInitialWorld(scenarioId = 'three') {
+      if (scenarioId === 'warlords') {
+        const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
+        cities.forEach(recalcCityGrade);
+        const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
+          id:index, type:node.cityId ? 'city' : 'road', name:node.name,
+          cityId:node.cityId || null, zonePart:node.cityId ? 'core' : null, mapNodeId:node.id
+        }));
+        return { tiles, cities };
+      }
       const tiles = [];
       for (let i = 0; i < TRACK_COORDS.length; i++) {
         tiles.push({
@@ -2559,11 +2679,13 @@ const WARLORDS_MAP_DATA = Object.freeze({
       ctx.clearRect(0, 0, W, H);
 
       const pad = 4;
-      const cellW = (W - pad * 2) / GRID_COLS;
-      const cellH = (H - pad * 2) / GRID_ROWS;
+      const mapSize = getActiveMapSize();
+      const coords = getActiveTrackCoords();
+      const cellW = (W - pad * 2) / mapSize.columns;
+      const cellH = (H - pad * 2) / mapSize.rows;
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = coords[idx];
         if (!coord) return;
         const x = pad + (coord.c - 1) * cellW;
         const y = pad + (coord.r - 1) * cellH;
@@ -2588,7 +2710,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       ['SHU', 'WEI', 'WU'].forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
-        const coord = TRACK_COORDS[f.pos];
+        const coord = coords[f.pos];
         if (!coord) return;
         const cx = pad + (coord.c - 0.5) * cellW;
         const cy = pad + (coord.r - 0.5) * cellH;
@@ -2605,8 +2727,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
         const viewX = Math.max(0, (-cam.x / cam.scale) / boardW * (W - pad * 2));
         const viewY = Math.max(0, (-cam.y / cam.scale) / boardH * (H - pad * 2));
         const viewW = Math.min(W - pad * 2, (rect.width / cam.scale) / boardW * (W - pad * 2));
@@ -2632,8 +2753,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
         const vp = document.getElementById('map-viewport');
         if (!vp) return;
         const vpRect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
 
         cam.x = vpRect.width / 2 - (relX * boardW) * cam.scale;
         cam.y = vpRect.height / 2 - (relY * boardH) * cam.scale;
@@ -2663,7 +2783,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       }
 
       const getSvgXY = (idx) => {
-        const c = TRACK_COORDS[idx] || { r: 12, c: 12 };
+        const c = getActiveTrackCoords()[idx] || { r: 12, c: 12 };
         return {
           x: 12 + (c.c - 0.5) * 49,
           y: 12 + (c.r - 0.5) * 49
@@ -2790,8 +2910,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-      const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+      const { width:boardW, height:boardH } = getActiveBoardPixelSize();
       const fitScale = Math.max(cam.minScale, Math.min(rect.width / boardW, rect.height / boardH) * 0.94);
 
       cam.scale = fitScale;
@@ -2804,7 +2923,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const coord = TRACK_COORDS[tileIdx] || { r: 12, c: 12 };
+      const coord = getActiveTrackCoords()[tileIdx] || { r: 12, c: 12 };
       const tileCenterX = 12 + (coord.c - 0.5) * 49;
       const tileCenterY = 12 + (coord.r - 0.5) * 49;
 
@@ -2936,7 +3055,8 @@ const WARLORDS_MAP_DATA = Object.freeze({
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-terrain-layer';
-      svg.setAttribute('viewBox', '0 0 1150 1200');
+      const boardSize = getActiveBoardPixelSize();
+      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
@@ -2956,7 +3076,7 @@ const WARLORDS_MAP_DATA = Object.freeze({
       };
       const layer = document.createElementNS(ns, 'g');
       layer.setAttribute('filter', 'url(#terrain-soft-blend)');
-      (state.worldMap.terrainCells || []).forEach(cell => {
+      (state.worldMap.terrain && state.worldMap.terrain.cells || []).forEach(cell => {
         const x = 12 + (cell.x - 1) * 49;
         const y = 12 + (cell.y - 1) * 49;
         const rect = document.createElementNS(ns, 'rect');
@@ -2971,6 +3091,12 @@ const WARLORDS_MAP_DATA = Object.freeze({
         layer.appendChild(rect);
       });
       svg.appendChild(layer);
+      (state.worldMap.decor || []).forEach(item => {
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d',item.d);
+        path.setAttribute('class',item.kind==='river'?'map-river-main':item.kind==='river-secondary'?'map-river-secondary':'map-mountain-ridge');
+        svg.appendChild(path);
+      });
       grid.insertBefore(svg, grid.firstChild);
     }
 
@@ -2982,7 +3108,8 @@ const WARLORDS_MAP_DATA = Object.freeze({
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
-      svg.setAttribute('viewBox', '0 0 1150 1200');
+      const boardSize = getActiveBoardPixelSize();
+      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
@@ -3029,10 +3156,24 @@ const WARLORDS_MAP_DATA = Object.freeze({
       if (!grid) return;
       // 시나리오 맵의 독립 데이터 모델을 구성한다. 기존 숫자 인덱스 기반 런타임은 어댑터로 호환한다.
       state.worldMap = loadWorldMapScenario(state.scenarioId || 'warlords', state.tiles, state.cities);
+      const mapSize = getActiveMapSize();
+      grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
+      grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
+      grid.dataset.mapId = state.worldMap.id;
+      const isWarlords190 = state.worldMap.id === 'map-warlords-190-v1';
+      const legacyDecor = document.getElementById('terrain-decor-svg');
+      const centerPlaque = document.getElementById('board-center-plaque');
+      const routeGuide = document.getElementById('route-guide-svg');
+      if (legacyDecor) legacyDecor.style.display = isWarlords190 ? 'none' : '';
+      if (centerPlaque) centerPlaque.style.display = isWarlords190 ? 'none' : '';
+      if (routeGuide) {
+        const boardSize = getActiveBoardPixelSize();
+        routeGuide.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      }
       grid.querySelectorAll('.map-tile').forEach(el => el.remove());
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = getActiveTrackCoords()[idx];
         if (!coord) return;
         const cell = document.createElement('div');
         cell.id = `tile-el-${idx}`;
@@ -3153,8 +3294,33 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
   };
 }
 
+function createWarlords190MapDefinition(tiles, cities, scenarioId) {
+  const source = WARLORDS_190_MAP;
+  if (!Array.isArray(tiles) || tiles.length !== source.nodes.length) {
+    throw new Error('Warlords 190 map tile count does not match its independent node graph.');
+  }
+  const indexToNodeId = {}, nodeIdToIndex = {};
+  const nodes = source.nodes.map((node, index) => {
+    indexToNodeId[index] = node.id;
+    nodeIdToIndex[node.id] = index;
+    return { ...node, legacyIndex:index };
+  });
+  const cityEntities = cities.map(city => ({
+    id:city.id, nodeId:indexToNodeId[city.centerIdx], name:city.name,
+    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1
+  }));
+  return {
+    schemaVersion:1, id:source.id, scenarioId, size:{...source.size},
+    terrain:{...source.terrain,cells:source.terrain.cells.map(cell=>({...cell,animationTags:(cell.animationTags||[]).slice()}))},
+    nodes,
+    edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
+    cities:cityEntities, facilities:[], decor:source.decor.map(item=>({...item})),
+    legacy:{indexToNodeId,nodeIdToIndex}
+  };
+}
+
 const WORLD_MAP_SCENARIO_REGISTRY = {
-  warlords: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
+  warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
   guandu: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
@@ -3207,7 +3373,7 @@ function validateWorldMapDefinition(definition) {
         const points = [geometry.start, geometry.control, geometry.end];
         if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
           errors.push('Edge ' + index + ' has invalid quadratic path coordinates.');
-        } else if (points.some(point => point.x < 0 || point.x > 1150 || point.y < 0 || point.y > 1200)) {
+        } else const maxX = 24 + size.columns * 49 - 3;\n        const maxY = 24 + size.rows * 49 - 3;\n        if (points.some(point => point.x < 0 || point.x > maxX || point.y < 0 || point.y > maxY)) {
           errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
         }
       } else if (geometry.type === 'cubic') {
@@ -3326,7 +3492,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       SoundFX.click();
       openModal(
         '📜 삼국지 천하쟁패 병법서 (규칙)',
-        '역사 시나리오 4종 · 159칸 복합 갈림길 맵 · 5종 돌발 미니게임',
+        '역사 시나리오 4종 · 시나리오별 독립 지리 지도 · 5종 돌발 미니게임',
         `
           <div class="space-y-2.5 text-[11px] leading-relaxed text-[#3a2e23]">
             <div class="p-2.5 rounded-xl bg-[#fef3c7]/80 border border-[#c5a059]">
@@ -3338,10 +3504,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/50">
-              <div class="font-royal font-black text-[#6b21a8] mb-1">🔀 159칸 복합 갈림길 맵 & 지리도</div>
+              <div class="font-royal font-black text-[#6b21a8] mb-1">🗺️ 시나리오별 지리 지도 & 전략 이동망</div>
               <ul class="list-disc pl-4 space-y-0.5">
-                <li><b>5대 내륙 연속 가도</b>: 외곽 90칸 순환로와 5개 내륙 지름길 가도가 빈틈없이 연결됩니다.</li>
-                <li><b>6곳의 랜덤 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
+                <li><b>시나리오별 도로망</b>: 도시·관문·나루·산길을 연결하는 전략 이동망을 사용합니다.</li>
+                <li><b>다양한 전략 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#f6efe2] border border-[#cbb99b]">
@@ -3419,7 +3585,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         DONGZHUO: ['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
         YUANSHAO: ['g_yuanshao','g_yanliang','g_wenchou'],
         YUANSHU: ['g_yuanshu','g_jiling','g_yanxiang'],
-        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun']
+        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+        TAOQIAN: ['g_taoqian','g_mizhu','g_caobao'],
+        ZHANGYANG: ['g_zhangyang','g_yangchou','g_xuehong'],
+        LIUDAI: ['g_liudai','g_qiaomao','g_wanggong']
       };
       state.generals.forEach(g => {
         if (Object.values(neutralRoster).some(ids => ids.includes(g.id))) g.faction = null;
@@ -3477,9 +3646,11 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.activeToggles = createDefaultActiveToggles();
       state.logHistory = [];
 
-      const world = createInitialWorld();
+      const selectedScenario = window.selectedScenarioId || 'warlords';
+      const world = createInitialWorld(selectedScenario);
       state.tiles = world.tiles;
       state.cities = world.cities;
+      state.worldMap = loadWorldMapScenario(selectedScenario, state.tiles, state.cities);
       state.roadCorridors = buildRoadCorridors(state.tiles);
       recalculateRoadCorridors(true);
       state.generals = createInitialGenerals();
@@ -3489,7 +3660,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         WEI: { id: 'WEI', gold: 10000, troops: 10000, pos: 0, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
         WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] }
       };
-      applyScenarioSetup(window.selectedScenarioId || 'warlords');
+      applyScenarioSetup(selectedScenario);
 
       const logBox = document.getElementById('battle-log-box');
       if (logBox) logBox.innerHTML = '';
@@ -4871,8 +5042,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           }
         }
 
-        const fromCoord = TRACK_COORDS[f.pos];
-        const toCoord = TRACK_COORDS[picked.to];
+        const fromCoord = getActiveTrackCoords()[f.pos];
+        const toCoord = getActiveTrackCoords()[picked.to];
         if (fromCoord && toCoord) {
           if (toCoord.c < fromCoord.c) f.facing = 'left';
           else if (toCoord.c > fromCoord.c) f.facing = 'right';
@@ -4947,8 +5118,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const c1 = TRACK_COORDS[currIdx] || { r: 12, c: 12 };
-        const c2 = TRACK_COORDS[nextEdges[0].to] || { r: 12, c: 12 };
+        const c1 = getActiveTrackCoords()[currIdx] || { r: 12, c: 12 };
+        const c2 = getActiveTrackCoords()[nextEdges[0].to] || { r: 12, c: 12 };
         const midX = 12 + ((c1.c + c2.c) / 2 - 0.5) * 49;
         const midY = 12 + ((c1.r + c2.r) / 2 - 0.5) * 49;
 
@@ -8651,6 +8822,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function isValidSavePayload(saved) {
       if (!saved || typeof saved !== 'object') return false;
       const validFactions = ['SHU', 'WEI', 'WU'];
+      const expectedTileCount = saved.scenarioId === 'warlords' ? WARLORDS_190_MAP.nodes.length : TRACK_COORDS.length;
       const playerKey = String(saved.playerFaction || '').toUpperCase();
       if (!validFactions.includes(playerKey)) return false;
       if (!saved.factions || typeof saved.factions !== 'object') return false;
@@ -8662,7 +8834,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       for (const key of validFactions) {
         const faction = saved.factions[key];
         if (!faction || typeof faction !== 'object') return false;
-        if (faction.pos !== undefined && (!Number.isFinite(Number(faction.pos)) || Number(faction.pos) < 0 || Number(faction.pos) >= TRACK_COORDS.length)) return false;
+        if (faction.pos !== undefined && (!Number.isFinite(Number(faction.pos)) || Number(faction.pos) < 0 || Number(faction.pos) >= expectedTileCount)) return false;
         for (const field of ['gold', 'troops']) {
           if (faction[field] !== undefined && (!Number.isFinite(Number(faction[field])) || Number(faction[field]) < 0)) return false;
         }
@@ -8734,20 +8906,24 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       });
       NEUTRAL_FACTION_KEYS.forEach(k => {
         if (!rawFactions[k]) return;
-        state.factions[k] = { ...createNeutralFactionState(k, null), ...rawFactions[k], id:k, isNeutralLord:true };
+        state.factions[k] = { ...createNeutralFactionState(k, null), ...rawFactions[k], id:k, isNeutralLord:true, canTakeTurn:false, canMove:false };
       });
 
-      const baseWorld = createInitialWorld();
-      if (saved.tiles.length < TRACK_COORDS.length) {
+      const baseWorld = createInitialWorld(state.scenarioId);
+      const expectedTileCount = baseWorld.tiles.length;
+      const mapShapeChanged = saved.tiles.length !== expectedTileCount;
+      if (mapShapeChanged) {
         state.tiles = baseWorld.tiles;
-        const savedCityMap = new Map(saved.cities.map(c => [c.id, c]));
-        state.cities = baseWorld.cities.map(bc => {
-          const sc = savedCityMap.get(bc.id);
-          return sc ? { ...bc, ...sc, owner: sc.owner ? String(sc.owner).toUpperCase() : null } : bc;
-        });
+        const scenarioDefinition = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+        state.cities = baseWorld.cities.map(bc => ({
+          ...bc,
+          owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
+          isCapital:Array.isArray(scenarioDefinition.capitals) && scenarioDefinition.capitals.includes(bc.id)
+        }));
         ['SHU', 'WEI', 'WU'].forEach(k => {
-          if (state.factions[k].pos >= TRACK_COORDS.length) {
-            state.factions[k].pos = k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30;
+          if (state.factions[k].pos >= expectedTileCount) {
+            const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
+            state.factions[k].pos = scenarioStarts[k] !== undefined ? scenarioStarts[k] : (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30);
             state.factions[k].prevPos = null;
           }
         });
@@ -8768,9 +8944,34 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         loyalty: Math.max(0, Math.min(100, Number(g.loyalty ?? 80))),
         relationships: g.relationships && typeof g.relationships === 'object' ? g.relationships : {}
       }));
+      if (mapShapeChanged && state.scenarioId === 'warlords') {
+        const knownGeneralIds = new Set(state.generals.map(g => g.id));
+        createInitialGenerals().forEach(g => { if (!knownGeneralIds.has(g.id)) state.generals.push(g); });
+        const scenarioNeutralRoster = {
+          DONGZHUO:['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
+          YUANSHAO:['g_yuanshao','g_yanliang','g_wenchou'],
+          YUANSHU:['g_yuanshu','g_jiling','g_yanxiang'],
+          GONGSUN:['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+          TAOQIAN:['g_taoqian','g_mizhu','g_caobao'],
+          ZHANGYANG:['g_zhangyang','g_yangchou','g_xuehong'],
+          LIUDAI:['g_liudai','g_qiaomao','g_wanggong']
+        };
+        (SCENARIO_META.warlords.neutrals || []).forEach(key => {
+          const city=state.cities.find(item=>item.owner===key);
+          if (!state.factions[key]) state.factions[key]=createNeutralFactionState(key,city);
+          scenarioNeutralRoster[key].forEach(id=>{
+            const general=state.generals.find(item=>item.id===id);
+            if(general){general.faction=key;general.loyalty=Math.max(88,Number(general.loyalty)||0);}
+          });
+        });
+      }
       state.logHistory = Array.isArray(saved.logHistory) ? JSON.parse(JSON.stringify(saved.logHistory)) : [];
 
       state.cities.forEach(c => recalcCityGrade(c));
+      state.worldMap = loadWorldMapScenario(state.scenarioId, state.tiles, state.cities);
+      state.roadCorridors = buildRoadCorridors(state.tiles);
+      recalculateRoadCorridors(true);
+      state.neutralFactionKeys = NEUTRAL_FACTION_KEYS.filter(key => state.factions[key] && state.factions[key].isNeutralLord);
       const loadedScenario = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${loadedScenario.name} · ${loadedScenario.period}`;
