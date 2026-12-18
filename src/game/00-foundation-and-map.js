@@ -1583,7 +1583,7 @@
       svg.setAttribute('viewBox', '0 0 1150 1200');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
-      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
+      const groups = ['road-shadow','road-earth','road-center','road-wear','bridge-decks','bridge-planks'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const seen = new Set();
@@ -1609,6 +1609,22 @@
           d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
         }
         if (!d) return;
+        (edge.infrastructure || []).forEach(item => {
+          if (item.type !== 'bridge' || !Number.isFinite(item.x) || !Number.isFinite(item.y)) return;
+          const deck = document.createElementNS(ns, 'rect');
+          deck.setAttribute('x', '-16'); deck.setAttribute('y', '-9');
+          deck.setAttribute('width', '32'); deck.setAttribute('height', '18');
+          deck.setAttribute('rx', '2'); deck.setAttribute('transform', `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) rotate(${item.angle.toFixed(1)})`);
+          deck.setAttribute('data-bridge-edge', key);
+          groups[4].appendChild(deck);
+          [-8, 0, 8].forEach(offset => {
+            const plank = document.createElementNS(ns, 'path');
+            plank.setAttribute('d', `M ${offset} -7 L ${offset} 7`);
+            plank.setAttribute('transform', `translate(${item.x.toFixed(1)} ${item.y.toFixed(1)}) rotate(${item.angle.toFixed(1)})`);
+            plank.setAttribute('data-bridge-edge', key);
+            groups[5].appendChild(plank);
+          });
+        });
         groups.forEach(g => {
           const path = document.createElementNS(ns, 'path');
           path.setAttribute('d', d);
