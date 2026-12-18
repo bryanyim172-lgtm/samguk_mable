@@ -1,3 +1,90 @@
+    // 손권 기본 스프라이트의 캐릭터 내부에 뚫린 투명 픽셀만 메워 배경 비침을 방지한다.
+    // 이미지 바깥과 연결된 투명 배경은 그대로 보존하며, 유비·조조 및 사용자 지정 이미지는 건드리지 않는다.
+    const SUNQUAN_OPAQUE_SPRITE_CACHE = new Map();
+
+    function repairSunquanSpriteOpacity(img) {
+      if (!img || img.dataset.sunquanOpacityFixed === '1') return;
+      const originalSrc = img.dataset.sunquanOriginalSrc || img.src;
+      if (SUNQUAN_OPAQUE_SPRITE_CACHE.has(originalSrc)) {
+        img.dataset.sunquanOpacityFixed = '1';
+        img.src = SUNQUAN_OPAQUE_SPRITE_CACHE.get(originalSrc);
+        return;
+      }
+
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      if (!width || !height) return;
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const image = ctx.getImageData(0, 0, width, height);
+        const pixels = image.data;
+        const count = width * height;
+        const exterior = new Uint8Array(count);
+        const queue = new Int32Array(count);
+        let head = 0;
+        let tail = 0;
+
+        const addExterior = (index) => {
+          if (!exterior[index] && pixels[index * 4 + 3] < 16) {
+            exterior[index] = 1;
+            queue[tail++] = index;
+          }
+        };
+
+        // 가장자리에서 이어지는 투명 영역만 외부 배경으로 판정한다.
+        for (let x = 0; x < width; x++) {
+          addExterior(x);
+          addExterior((height - 1) * width + x);
+        }
+        for (let y = 1; y < height - 1; y++) {
+          addExterior(y * width);
+          addExterior(y * width + width - 1);
+        }
+
+        while (head < tail) {
+          const index = queue[head++];
+          const x = index % width;
+          const y = Math.floor(index / width);
+          if (x > 0) addExterior(index - 1);
+          if (x + 1 < width) addExterior(index + 1);
+          if (y > 0) addExterior(index - width);
+          if (y + 1 < height) addExterior(index + width);
+        }
+
+        // 외부와 연결되지 않은 내부 픽셀은 캐릭터의 일부로 보고 완전 불투명하게 만든다.
+        let changed = false;
+        for (let i = 0; i < count; i++) {
+          const alphaIndex = i * 4 + 3;
+          if (!exterior[i] && pixels[alphaIndex] !== 255) {
+            pixels[alphaIndex] = 255;
+            changed = true;
+          }
+        }
+
+        if (!changed) {
+          SUNQUAN_OPAQUE_SPRITE_CACHE.set(originalSrc, originalSrc);
+          img.dataset.sunquanOpacityFixed = '1';
+          img.dataset.sunquanOriginalSrc = originalSrc;
+          return;
+        }
+
+        ctx.putImageData(image, 0, 0);
+        const repairedSrc = canvas.toDataURL('image/png');
+        SUNQUAN_OPAQUE_SPRITE_CACHE.set(originalSrc, repairedSrc);
+        img.dataset.sunquanOriginalSrc = originalSrc;
+        img.dataset.sunquanOpacityFixed = '1';
+        img.src = repairedSrc;
+      } catch (error) {
+        // Canvas를 사용할 수 없는 환경에서는 원본 이미지를 유지한다.
+        img.dataset.sunquanOpacityFixed = '1';
+      }
+    }
+
     function getBoardCharacterTokenHtml(fKey) {
       const fObj = state.factions && state.factions[fKey];
       const facing = (fObj && fObj.facing === 'left') ? 'left' : 'right';
@@ -31,7 +118,7 @@
         const src = frames[frameIdx] || frames[0];
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="오나라 · 손권 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${src}" alt="손권" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
+            <img src="${src}" alt="손권" onload="repairSunquanSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
           </div>
         `;
       }
