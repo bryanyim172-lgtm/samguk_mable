@@ -1315,8 +1315,7 @@
         const vp = document.getElementById('map-viewport');
         if (!vp) return;
         const vpRect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
 
         cam.x = vpRect.width / 2 - (relX * boardW) * cam.scale;
         cam.y = vpRect.height / 2 - (relY * boardH) * cam.scale;
@@ -1671,7 +1670,8 @@
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
-      svg.setAttribute('viewBox', '0 0 1150 1200');
+      const boardSize = getActiveBoardPixelSize();
+      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
