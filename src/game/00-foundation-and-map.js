@@ -405,7 +405,10 @@
       DONGZHUO: { id:'DONGZHUO', name:'동탁군', short:'동', lord:'동탁', text:'text-[#7c2d12]', bg:'bg-[#ffedd5]', subBg:'bg-[#fff7ed]', border:'border-[#9a3412]', badge:'bg-[#9a3412]' },
       YUANSHAO: { id:'YUANSHAO', name:'원소군', short:'원', lord:'원소', text:'text-[#6b21a8]', bg:'bg-[#f3e8ff]', subBg:'bg-[#faf5ff]', border:'border-[#7e22ce]', badge:'bg-[#7e22ce]' },
       YUANSHU: { id:'YUANSHU', name:'원술군', short:'술', lord:'원술', text:'text-[#854d0e]', bg:'bg-[#fef9c3]', subBg:'bg-[#fefce8]', border:'border-[#a16207]', badge:'bg-[#a16207]' },
-      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' }
+      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' },
+      TAOQIAN: { id:'TAOQIAN', name:'도겸군', short:'도', lord:'도겸', text:'text-[#9f1239]', bg:'bg-[#ffe4e6]', subBg:'bg-[#fff1f2]', border:'border-[#be123c]', badge:'bg-[#be123c]' },
+      ZHANGYANG: { id:'ZHANGYANG', name:'장양군', short:'장', lord:'장양', text:'text-[#334155]', bg:'bg-[#e2e8f0]', subBg:'bg-[#f8fafc]', border:'border-[#475569]', badge:'bg-[#475569]' },
+      LIUDAI: { id:'LIUDAI', name:'유대군', short:'유', lord:'유대', text:'text-[#1d4ed8]', bg:'bg-[#dbeafe]', subBg:'bg-[#eff6ff]', border:'border-[#2563eb]', badge:'bg-[#2563eb]' }
     };
     Object.assign(FACTIONS_META, NEUTRAL_FACTION_META);
 
@@ -604,7 +607,16 @@
         { id: 'g_jiling',     name: '기령',   faction: null, isLord: false, str: 88, int: 58 },
         { id: 'g_yanxiang',   name: '염상',   faction: null, isLord: false, str: 36, int: 88 },
         { id: 'g_gongsunzan', name: '공손찬', faction: null, isLord: true,  str: 84, int: 76 },
-        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 }
+        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 },
+        { id: 'g_taoqian', name: '도겸', faction: null, isLord: true, str: 42, int: 78 },
+        { id: 'g_mizhu', name: '미축', faction: null, isLord: false, str: 28, int: 84 },
+        { id: 'g_caobao', name: '조표', faction: null, isLord: false, str: 72, int: 48 },
+        { id: 'g_zhangyang', name: '장양', faction: null, isLord: true, str: 66, int: 60 },
+        { id: 'g_yangchou', name: '양추', faction: null, isLord: false, str: 70, int: 55 },
+        { id: 'g_xuehong', name: '설홍', faction: null, isLord: false, str: 58, int: 72 },
+        { id: 'g_liudai', name: '유대', faction: null, isLord: true, str: 61, int: 68 },
+        { id: 'g_qiaomao', name: '교모', faction: null, isLord: false, str: 44, int: 80 },
+        { id: 'g_wanggong', name: '왕굉', faction: null, isLord: false, str: 64, int: 58 }
       ];
 
       return baseList.map(g => ({
