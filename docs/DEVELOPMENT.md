@@ -19,7 +19,7 @@ samguk_mable/
 │   ├── assets/
 │   │   └── lord-walk-sprites.js
 │   └── game/
-│       ├── 00-foundation-and-map.js
+│       ├── scenarios/\n│       │   └── warlords-map.js\n│       ├── 00-foundation-and-map.js
 │       ├── 10-board-ui-and-turns.js
 │       ├── 20-movement-and-events.js
 │       ├── 30-city-diplomacy-and-battle.js
@@ -119,3 +119,11 @@ GitHub Actions도 같은 빌드와 구문 검사를 실행하고, 생성된 `ind
 - 현재 `warlords`, `guandu`, `redcliffs`, `three`는 같은 `map-warlords-legacy-v1` 맵 데이터를 공유한다. 독립 맵이 이미 구현된 것으로 간주하지 않는다.
 - 새 맵을 등록할 때는 고유 맵 ID와 팩토리를 추가하고, 노드/간선/지형/도시/시설 참조 검증을 통과시킨다.
 - 렌더러와 게임 로직은 아직 기존 24×23 좌표 및 숫자형 위치 호환 계층을 사용한다.
+
+
+## 11. 군웅할거 맵 원본 데이터 (v73)
+
+- 맵 좌표와 이동 그래프 원본은 `src/game/scenarios/warlords-map.js`에서 관리한다.
+- `WARLORDS_MAP_DATA`를 맵 팩토리와 검증 코드의 기준 데이터로 사용한다.
+- 기존 렌더러/게임 로직이 사용하는 숫자형 인덱스 상수는 호환 별칭으로 유지하며, 신규 시나리오 데이터는 이 레거시 별칭에 의존하지 않도록 별도 정의한다.
+- 데이터 파일은 `00-foundation-and-map.js`보다 먼저 빌드되어야 한다.
