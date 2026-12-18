@@ -127,6 +127,9 @@
       const c = { x:(a.x+b.x)/2-(dy/len)*bend, y:(a.y+b.y)/2+(dx/len)*bend };
       const started = performance.now();
       const duration = Math.max(340, Math.min(500, getStepDelay(390)));
+      const followCameraInLockstep = Boolean(state.cameraFollow);
+      let previousX = a.x;
+      let previousY = a.y;
       activeRoadMarch = { factionKey, fromIndex, toIndex, a, b, c, progress:0, frame:0, started, duration };
       renderAll();
       let lastFrame = started;
@@ -135,10 +138,27 @@
         const m = activeRoadMarch;
         m.progress = Math.min(1, (now - m.started) / m.duration);
         if (now - lastFrame >= 105) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
+
+        const t = m.progress;
+        const q = 1 - t;
+        const currentX = q*q*m.a.x + 2*q*t*m.c.x + t*t*m.b.x;
+        const currentY = q*q*m.a.y + 2*q*t*m.c.y + t*t*m.b.y;
+
+        // 군주 스프라이트의 실제 프레임 이동량만큼 카메라를 같은 프레임에 반대 방향으로 이동한다.
+        // 별도의 추적 지연이나 도착 후 재중앙 이동 없이 군주가 화면에서 같은 자리를 유지한다.
+        if (followCameraInLockstep) {
+          cam.x -= (currentX - previousX) * cam.scale;
+          cam.y -= (currentY - previousY) * cam.scale;
+          applyCameraTransform(false, false);
+        }
+        previousX = currentX;
+        previousY = currentY;
+
         renderCharacterCanvas();
         if (m.progress < 1) requestAnimationFrame(tick);
         else {
           activeRoadMarch = null;
+          if (followCameraInLockstep) renderMinimap();
           renderAll();
           done();
         }
@@ -161,8 +181,7 @@
             if (factionKey === state.playerFaction && f.stratagems.includes('compass') && isItemToggleOn('compass')) {
               state.phase = 'MODAL';
               renderAll();
-              if (state.cameraFollow) centerCameraOnTile(f.pos, true);
-              const currTile = state.tiles[f.pos];
+                  const currTile = state.tiles[f.pos];
               const forkName = currTile ? currTile.name : `${f.pos + 1}번 갈림길`;
               const numBadges = ['①', '②', '③', '④'];
 
