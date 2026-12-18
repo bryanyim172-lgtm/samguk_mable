@@ -174,7 +174,8 @@
         else {
           activeRoadMarch = null;
           if (followCameraInLockstep) renderMinimap();
-          renderAll();
+          // 위치 데이터 갱신은 done 콜백에서 수행한다. 갱신 전 renderAll()을 호출하면
+          // 이전 타일 위치에 정지 캐릭터가 다시 그려져 잔상으로 남는다.
           done();
         }
       }
@@ -267,6 +268,8 @@
         animateFactionAlongRoad(factionKey, stepFrom, picked.to, () => {
           f.prevPos = stepFrom;
           f.pos = picked.to;
+          // 행군 Canvas의 정지 렌더링 좌표를 새 위치로 즉시 동기화한다.
+          renderCharacterCanvas();
           tryCollectPassByTax(factionKey, f.pos);
           remaining--;
           if (remaining <= 0) {
