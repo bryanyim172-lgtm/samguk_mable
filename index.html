@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v74 · 지형·가도 표현 데이터 분리</title>
+  <title>삼국지 천하쟁패 261219 v75 · 가도 곡선 경로 데이터화</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1097,7 +1097,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v74</span><span>·</span><span>시나리오 맵 스키마 및 로더</span>
+            <span>BUILD</span><span>v75</span><span>·</span><span>가도 곡선 경로 데이터화</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1280,6 +1280,33 @@
       return adj;
     })();
 
+/* v75: 도로 화면 경로를 이동 그래프와 분리한 독립 기하 데이터로 확정한다.
+   좌표계는 월드맵 SVG viewBox(1150x1200)이며 v74 렌더링과 동일한 곡선을 보존한다. */
+Object.keys(GRAPH_ADJ).forEach(rawFrom => {
+  const from = Number(rawFrom);
+  (GRAPH_ADJ[rawFrom] || []).forEach(edge => {
+    const low = Math.min(from, edge.to), high = Math.max(from, edge.to);
+    const a = TRACK_COORDS[low], b = TRACK_COORDS[high];
+    if (!a || !b) return;
+    const x1 = 12 + (a.c - 1) * 49 + 23;
+    const y1 = 12 + (a.r - 1) * 49 + 29;
+    const x2 = 12 + (b.c - 1) * 49 + 23;
+    const y2 = 12 + (b.r - 1) * 49 + 29;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const bendSeed = ((low * 17 + high * 11) % 9) - 4;
+    const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
+    const cx = (x1 + x2) / 2 - (dy / len) * bend;
+    const cy = (y1 + y2) / 2 + (dx / len) * bend;
+    edge.geometry = {
+      type: 'quadratic',
+      coordinateSpace: 'board-svg',
+      start: { x: x1, y: y1 },
+      control: { x: cx, y: cy },
+      end: { x: x2, y: y2 }
+    };
+  });
+});
 
 const WARLORDS_TERRAIN_CELLS = (() => {
   const cells = [];
@@ -2888,32 +2915,11 @@ const WARLORDS_MAP_DATA = Object.freeze({
       });
     }
 
-    // v55: 행군 애니메이션은 실제 타일 DOM 좌표를 직접 사용한다.
-    // 두 칸 번호를 정규화해 호출 방향과 무관하게 같은 베지어 곡선을 반환한다.
-    function getWorldRoadCurveGeometry(indexA, indexB) {
-      const low = Math.min(indexA, indexB), high = Math.max(indexA, indexB);
-      const a = TRACK_COORDS[low], b = TRACK_COORDS[high];
-      if (!a || !b) return null;
-      const x1 = 12 + (a.c - 1) * 49 + 23;
-      const y1 = 12 + (a.r - 1) * 49 + 29;
-      const x2 = 12 + (b.c - 1) * 49 + 23;
-      const y2 = 12 + (b.r - 1) * 49 + 29;
-      const dx = x2 - x1, dy = y2 - y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      // 시각용 가도는 가로·세로 구간도 완만하게 휘어지도록 한다.
-      // 실제 행군 애니메이션은 별도 좌표 보간을 사용하므로 이동 동작에는 영향이 없다.
-      const bendSeed = ((low * 17 + high * 11) % 9) - 4;
-      const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
-      const cx = (x1 + x2) / 2 - (dy / len) * bend;
-      const cy = (y1 + y2) / 2 + (dx / len) * bend;
-      return { low, high, x1, y1, cx, cy, x2, y2 };
-    }
-
-    /* v45: 기존 GRAPH_ADJ와 TRACK_COORDS를 읽어 시각 전용의 곡선형 도로망을 만든다.
-       이동 규칙과 간선 데이터는 수정하지 않고, 각 전략 구역의 중심을 부드러운 곡선으로 연결한다. */
+    // v75: 도로는 WorldMap 간선에 저장된 명시적 기하 데이터를 그대로 렌더링한다.
+    // 이동 그래프의 from/to 및 movementCost와 화면 경로는 독립적으로 유지된다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
-      if (!grid) return;
+      if (!grid || !state.worldMap) return;
       const prior = document.getElementById('worldmap-road-network');
       if (prior) prior.remove();
       const ns = 'http://www.w3.org/2000/svg';
@@ -2926,17 +2932,33 @@ const WARLORDS_MAP_DATA = Object.freeze({
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const seen = new Set();
-      Object.keys(GRAPH_ADJ).map(Number).sort((a,b)=>a-b).forEach(from => {
-        (GRAPH_ADJ[from] || []).forEach(edge => {
-          const to = edge.to;
-          const key = from < to ? `${from}-${to}` : `${to}-${from}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          const curve = getWorldRoadCurveGeometry(from, to);
-          if (!curve) return;
-          const { x1, y1, cx, cy, x2, y2 } = curve;
-          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-          groups.forEach(g => { const p=document.createElementNS(ns,'path'); p.setAttribute('d',d); p.setAttribute('data-edge-key', key); g.appendChild(p); });
+      (state.worldMap.edges || []).forEach(edge => {
+        const fromIndex = state.worldMap.getLegacyIndex(edge.from);
+        const toIndex = state.worldMap.getLegacyIndex(edge.to);
+        if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return;
+        const key = fromIndex < toIndex ? `${fromIndex}-${toIndex}` : `${toIndex}-${fromIndex}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const geometry = edge.geometry;
+        if (!geometry) return;
+        let d = '';
+        if (geometry.type === 'quadratic' && geometry.start && geometry.control && geometry.end) {
+          const p = [geometry.start, geometry.control, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} Q ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)}`;
+        } else if (geometry.type === 'cubic' && geometry.start && geometry.control1 && geometry.control2 && geometry.end) {
+          const p = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} C ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)} ${p[3].x.toFixed(1)} ${p[3].y.toFixed(1)}`;
+        } else if (geometry.type === 'straight' && geometry.start && geometry.end) {
+          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} L ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+        } else if (geometry.type === 'polyline' && Array.isArray(geometry.points) && geometry.points.length >= 2) {
+          d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+        }
+        if (!d) return;
+        groups.forEach(g => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('data-edge-key', key);
+          g.appendChild(path);
         });
       });
       grid.appendChild(svg);
@@ -3019,7 +3041,15 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
-        geometry: edge.geometry ? { ...edge.geometry } : { type: 'auto-curve' }
+        geometry: edge.geometry ? {
+          ...edge.geometry,
+          start: edge.geometry.start ? { ...edge.geometry.start } : undefined,
+          control: edge.geometry.control ? { ...edge.geometry.control } : undefined,
+          end: edge.geometry.end ? { ...edge.geometry.end } : undefined,
+          control1: edge.geometry.control1 ? { ...edge.geometry.control1 } : undefined,
+          control2: edge.geometry.control2 ? { ...edge.geometry.control2 } : undefined,
+          points: Array.isArray(edge.geometry.points) ? edge.geometry.points.map(point => ({ ...point })) : undefined
+        } : { type: 'auto-curve' }
       });
     });
   });
@@ -3111,7 +3141,28 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
-    if (edge && edge.geometry && (!edge.geometry || typeof edge.geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(edge.geometry.type))) errors.push('Edge ' + index + ' has an unsupported geometry type.');
+    if (edge && edge.geometry) {
+      const geometry = edge.geometry;
+      if (typeof geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(geometry.type)) {
+        errors.push('Edge ' + index + ' has an unsupported geometry type.');
+      } else if (geometry.type === 'quadratic') {
+        const points = [geometry.start, geometry.control, geometry.end];
+        if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid quadratic path coordinates.');
+        } else if (points.some(point => point.x < 0 || point.x > 1150 || point.y < 0 || point.y > 1200)) {
+          errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
+        }
+      } else if (geometry.type === 'cubic') {
+        const points = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+        if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid cubic path coordinates.');
+        }
+      } else if (geometry.type === 'polyline') {
+        if (!Array.isArray(geometry.points) || geometry.points.length < 2 || geometry.points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid polyline points.');
+        }
+      }
+    }
   });
 
   const terrainIds = new Set();
