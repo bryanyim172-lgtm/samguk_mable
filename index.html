@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v73 · 군웅할거 맵 데이터 독립화</title>
+  <title>삼국지 천하쟁패 261219 v74 · 지형·가도 표현 데이터 분리</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1097,7 +1097,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v73</span><span>·</span><span>시나리오 맵 스키마 및 로더</span>
+            <span>BUILD</span><span>v74</span><span>·</span><span>시나리오 맵 스키마 및 로더</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1232,8 +1232,8 @@
       const addBiEdge = (u, v, labelUV, labelVU) => {
         if (!adj[u]) adj[u] = [];
         if (!adj[v]) adj[v] = [];
-        if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, label: labelUV });
-        if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, label: labelVU });
+        if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, label: labelUV, geometry: { type: 'auto-curve' } });
+        if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, label: labelVU, geometry: { type: 'auto-curve' } });
       };
 
       for (let i = 0; i < 90; i++) {
@@ -1280,12 +1280,41 @@
       return adj;
     })();
 
+
+const WARLORDS_TERRAIN_CELLS = (() => {
+  const cells = [];
+  for (let y = 1; y <= GRID_ROWS; y++) {
+    for (let x = 1; x <= GRID_COLS; x++) {
+      let type = 'plains';
+      if ((y === 12 && x >= 8 && x <= 10) || (x === 12 && (y === 8 || y === 17))) type = 'river';
+      else if ((x >= 21 && y >= 15) || (y >= 23 && x >= 15) || (x === 23 && y >= 8 && y <= 11)) type = 'coast';
+      else if ((x <= 7 && y >= 2 && y <= 9) || (x >= 17 && y >= 2 && y <= 6) || (x <= 4 && y >= 19)) type = 'mountain';
+      else if ((x >= 16 && y >= 14 && y <= 22) || (x <= 5 && y >= 14 && y <= 18) || (x >= 18 && y >= 7 && y <= 10)) type = 'forest';
+      cells.push({
+        id: 'terrain-' + y + '-' + x,
+        x,
+        y,
+        type,
+        animationTags: type === 'river' ? ['water-flow'] : type === 'forest' ? ['foliage-sway'] : []
+      });
+    }
+  }
+  return cells;
+})();
+
+const WARLORDS_TERRAIN_BY_COORD = Object.create(null);
+WARLORDS_TERRAIN_CELLS.forEach(cell => {
+  WARLORDS_TERRAIN_BY_COORD[cell.y + ':' + cell.x] = cell;
+});
+
 const WARLORDS_MAP_DATA = Object.freeze({
   id: 'map-warlords-legacy-v1',
-  schemaVersion: 1,
+  schemaVersion: 2,
   grid: Object.freeze({ rows: GRID_ROWS, columns: GRID_COLS }),
   trackCoords: TRACK_COORDS,
-  graphAdj: GRAPH_ADJ
+  graphAdj: GRAPH_ADJ,
+  terrainCells: WARLORDS_TERRAIN_CELLS,
+  terrainByCoord: WARLORDS_TERRAIN_BY_COORD
 });
 
     /* ============================================================================
@@ -1597,17 +1626,16 @@ const WARLORDS_MAP_DATA = Object.freeze({
     function getTerrainTileInfo(idx) {
       const coord = TRACK_COORDS[idx];
       if (!coord) return { key: 'plains', icon: '🌾', label: '평야' };
-      const { r, c } = coord;
-      // 강 도하 지점은 기존 중앙 가도에 배치해 이동 경로를 그대로 유지한다.
-      if ((r === 12 && c >= 8 && c <= 10) || (c === 12 && (r === 8 || r === 17)))
-        return { key: 'river', icon: '🌊', label: '나루·도하' };
-      if ((c >= 21 && r >= 15) || (r >= 23 && c >= 15) || (c === 23 && r >= 8 && r <= 11))
-        return { key: 'coast', icon: '🏖️', label: '연안' };
-      if ((c <= 7 && r >= 2 && r <= 9) || (c >= 17 && r >= 2 && r <= 6) || (c <= 4 && r >= 19))
-        return { key: 'mountain', icon: '⛰️', label: '산악' };
-      if ((c >= 16 && r >= 14 && r <= 22) || (c <= 5 && r >= 14 && r <= 18) || (c >= 18 && r >= 7 && r <= 10))
-        return { key: 'forest', icon: '🌲', label: '삼림' };
-      return { key: 'plains', icon: '🌾', label: '평야' };
+      const cell = WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
+      const type = cell ? cell.type : 'plains';
+      const visual = {
+        river: { key: 'river', icon: '🌊', label: '나루·도하' },
+        coast: { key: 'coast', icon: '🏖️', label: '연안' },
+        mountain: { key: 'mountain', icon: '⛰️', label: '산악' },
+        forest: { key: 'forest', icon: '🌲', label: '삼림' },
+        plains: { key: 'plains', icon: '🌾', label: '평야' }
+      };
+      return visual[type] || visual.plains;
     }
 
     // v33: TRACK_COORDS의 실제 상하좌우 인접 관계로 도로 연결 모양을 자동 판별한다.
@@ -2991,30 +3019,17 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
-        geometry: { type: 'auto-curve' }
+        geometry: edge.geometry ? { ...edge.geometry } : { type: 'auto-curve' }
       });
     });
   });
 
   const columns = WARLORDS_MAP_DATA.grid.columns;
   const rows = WARLORDS_MAP_DATA.grid.rows;
-  const terrainCells = [];
-  for (let y = 1; y <= rows; y++) {
-    for (let x = 1; x <= columns; x++) {
-      let type = 'plains';
-      if ((y === 12 && x >= 8 && x <= 10) || (x === 12 && (y === 8 || y === 17))) type = 'river';
-      else if ((x >= 21 && y >= 15) || (y >= 23 && x >= 15) || (x === 23 && y >= 8 && y <= 11)) type = 'coast';
-      else if ((x <= 7 && y >= 2 && y <= 9) || (x >= 17 && y >= 2 && y <= 6) || (x <= 4 && y >= 19)) type = 'mountain';
-      else if ((x >= 16 && y >= 14 && y <= 22) || (x <= 5 && y >= 14 && y <= 18) || (x >= 18 && y >= 7 && y <= 10)) type = 'forest';
-      terrainCells.push({
-        id: 'terrain-' + y + '-' + x,
-        x,
-        y,
-        type,
-        animationTags: type === 'river' ? ['water-flow'] : type === 'forest' ? ['foliage-sway'] : []
-      });
-    }
-  }
+  const terrainCells = WARLORDS_MAP_DATA.terrainCells.map(cell => ({
+    ...cell,
+    animationTags: Array.isArray(cell.animationTags) ? cell.animationTags.slice() : []
+  }));
 
   const cityEntities = cities.map(city => ({
     id: city.id,
@@ -3096,6 +3111,7 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
+    if (edge && edge.geometry && (!edge.geometry || typeof edge.geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(edge.geometry.type))) errors.push('Edge ' + index + ' has an unsupported geometry type.');
   });
 
   const terrainIds = new Set();
