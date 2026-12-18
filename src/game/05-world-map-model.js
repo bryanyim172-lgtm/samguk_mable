@@ -46,7 +46,15 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
         label: edge.label || '',
         bidirectional: true,
         movementCost: 1,
-        geometry: edge.geometry ? { ...edge.geometry } : { type: 'auto-curve' }
+        geometry: edge.geometry ? {
+          ...edge.geometry,
+          start: edge.geometry.start ? { ...edge.geometry.start } : undefined,
+          control: edge.geometry.control ? { ...edge.geometry.control } : undefined,
+          end: edge.geometry.end ? { ...edge.geometry.end } : undefined,
+          control1: edge.geometry.control1 ? { ...edge.geometry.control1 } : undefined,
+          control2: edge.geometry.control2 ? { ...edge.geometry.control2 } : undefined,
+          points: Array.isArray(edge.geometry.points) ? edge.geometry.points.map(point => ({ ...point })) : undefined
+        } : { type: 'auto-curve' }
       });
     });
   });
@@ -138,7 +146,28 @@ function validateWorldMapDefinition(definition) {
     if (edge && edge.from === edge.to) errors.push('Edge ' + index + ' cannot connect a node to itself.');
     if (!edge || !Number.isFinite(edge.movementCost) || edge.movementCost <= 0) errors.push('Edge ' + index + ' has invalid movementCost.');
     if (edge && typeof edge.bidirectional !== 'boolean') errors.push('Edge ' + index + ' must declare bidirectional.');
-    if (edge && edge.geometry && (!edge.geometry || typeof edge.geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(edge.geometry.type))) errors.push('Edge ' + index + ' has an unsupported geometry type.');
+    if (edge && edge.geometry) {
+      const geometry = edge.geometry;
+      if (typeof geometry.type !== 'string' || !['auto-curve', 'straight', 'polyline', 'quadratic', 'cubic'].includes(geometry.type)) {
+        errors.push('Edge ' + index + ' has an unsupported geometry type.');
+      } else if (geometry.type === 'quadratic') {
+        const points = [geometry.start, geometry.control, geometry.end];
+        if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid quadratic path coordinates.');
+        } else if (points.some(point => point.x < 0 || point.x > 1150 || point.y < 0 || point.y > 1200)) {
+          errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
+        }
+      } else if (geometry.type === 'cubic') {
+        const points = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+        if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid cubic path coordinates.');
+        }
+      } else if (geometry.type === 'polyline') {
+        if (!Array.isArray(geometry.points) || geometry.points.length < 2 || geometry.points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+          errors.push('Edge ' + index + ' has invalid polyline points.');
+        }
+      }
+    }
   });
 
   const terrainIds = new Set();
