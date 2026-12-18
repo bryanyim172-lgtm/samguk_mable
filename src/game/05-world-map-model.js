@@ -179,8 +179,12 @@ function validateWorldMapDefinition(definition) {
         const points = [geometry.start, geometry.control, geometry.end];
         if (geometry.coordinateSpace !== 'board-svg' || points.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
           errors.push('Edge ' + index + ' has invalid quadratic path coordinates.');
-        } else const maxX = 24 + size.columns * 49 - 3;\n        const maxY = 24 + size.rows * 49 - 3;\n        if (points.some(point => point.x < 0 || point.x > maxX || point.y < 0 || point.y > maxY)) {
-          errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
+        } else {
+          const maxX = 24 + size.columns * 49 - 3;
+          const maxY = 24 + size.rows * 49 - 3;
+          if (points.some(point => point.x < 0 || point.x > maxX || point.y < 0 || point.y > maxY)) {
+            errors.push('Edge ' + index + ' has quadratic path coordinates outside board-svg bounds.');
+          }
         }
       } else if (geometry.type === 'cubic') {
         const points = [geometry.start, geometry.control1, geometry.control2, geometry.end];
