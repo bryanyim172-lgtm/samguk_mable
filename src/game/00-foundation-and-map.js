@@ -1654,10 +1654,32 @@
       });
       svg.appendChild(layer);
       (state.worldMap.decor || []).forEach(item => {
+        if (item.kind === 'label') {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.x);
+          label.setAttribute('y',item.y);
+          label.setAttribute('class','map-region-label');
+          label.textContent=item.label || '';
+          svg.appendChild(label);
+          return;
+        }
         const path=document.createElementNS(ns,'path');
         path.setAttribute('d',item.d);
-        path.setAttribute('class',item.kind==='river'?'map-river-main':item.kind==='river-secondary'?'map-river-secondary':'map-mountain-ridge');
+        const className = item.kind==='river' ? 'map-river-main'
+          : item.kind==='river-secondary' ? 'map-river-secondary'
+          : item.kind==='mountain-mass' ? 'map-mountain-mass'
+          : item.kind==='forest-mass' ? 'map-forest-mass'
+          : 'map-mountain-ridge';
+        path.setAttribute('class',className);
         svg.appendChild(path);
+        if (item.label && Number.isFinite(item.labelX) && Number.isFinite(item.labelY)) {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.labelX);
+          label.setAttribute('y',item.labelY);
+          label.setAttribute('class','map-river-label');
+          label.textContent=item.label;
+          svg.appendChild(label);
+        }
       });
       grid.insertBefore(svg, grid.firstChild);
     }
