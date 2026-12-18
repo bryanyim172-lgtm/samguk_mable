@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261218 v70 · 거점 ID 기반 이동 그래프 연결</title>
+  <title>삼국지 천하쟁패 261219 v71 · 갈림길 역주행 방지</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1097,7 +1097,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v70</span><span>·</span><span>거점 ID 기반 이동 그래프 연결</span>
+            <span>BUILD</span><span>v71</span><span>·</span><span>갈림길 역주행 방지</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1924,19 +1924,19 @@
     }
 
     function getForwardEdges(tileIdx, prevIdx = null) {
-      // 실제 경로 선택은 ID 기반 WorldMap 그래프에서 수행하고,
-      // 기존 AI/이동 콜백에는 어댑터를 통해 숫자형 인덱스를 전달한다.
+      // ID 그래프에서 후보를 가져오되, 마지막 역주행 방지는 숫자 인덱스
+      // 어댑터에서도 한 번 더 적용해 모든 호출 경로에 동일한 규칙을 보장한다.
       const idEdges = getWorldMapForwardEdges(tileIdx, prevIdx);
-      if (idEdges.length) {
-        return idEdges.map(edge => ({
-          to: state.worldMap.getLegacyIndex(edge.to),
-          label: edge.label || ''
-        })).filter(edge => Number.isInteger(edge.to));
-      }
-      const all = getAllNeighbors(tileIdx);
+      const all = idEdges.length
+        ? idEdges.map(edge => ({
+            to: state.worldMap.getLegacyIndex(edge.to),
+            label: edge.label || ''
+          })).filter(edge => Number.isInteger(edge.to))
+        : getAllNeighbors(tileIdx);
       if (prevIdx === null || prevIdx === undefined || all.length <= 1) return all;
-      const filtered = all.filter(e => e.to !== prevIdx);
-      return filtered.length > 0 ? filtered : all;
+      const forward = all.filter(edge => edge.to !== prevIdx);
+      // 막다른 길처럼 전진 후보가 전혀 없을 때만 되돌아가기를 허용한다.
+      return forward.length ? forward : all;
     }
 
     function isForkTile(tileIdx) {
@@ -4525,8 +4525,17 @@ function createWorldMapModel(tiles, cities, scenarioId = 'warlords') {
       renderAll();
 
       function advanceOneStep(chosenEdge = null) {
-        const edges = getForwardEdges(f.pos, f.prevPos);
-        let picked = chosenEdge;
+        // 갈림길에서는 직전 거점으로 돌아가는 간선을 이동 후보에서 확실히 제외한다.
+        // ID 그래프/호환 어댑터의 반환 상태와 관계없이 실제 이탈 후보를 한 번 더 검증한다.
+        const adjacentEdges = getAllNeighbors(f.pos);
+        const hasForwardAlternative = f.prevPos !== null && f.prevPos !== undefined
+          && adjacentEdges.some(edge => edge.to !== f.prevPos);
+        const edges = hasForwardAlternative
+          ? adjacentEdges.filter(edge => edge.to !== f.prevPos)
+          : getForwardEdges(f.pos, f.prevPos);
+        let picked = chosenEdge && hasForwardAlternative && chosenEdge.to === f.prevPos
+          ? null
+          : chosenEdge;
 
         if (!picked) {
           if (edges.length > 1) {
