@@ -108,7 +108,10 @@
         DONGZHUO: ['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
         YUANSHAO: ['g_yuanshao','g_yanliang','g_wenchou'],
         YUANSHU: ['g_yuanshu','g_jiling','g_yanxiang'],
-        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun']
+        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+        TAOQIAN: ['g_taoqian','g_mizhu','g_caobao'],
+        ZHANGYANG: ['g_zhangyang','g_yangchou','g_xuehong'],
+        LIUDAI: ['g_liudai','g_qiaomao','g_wanggong']
       };
       state.generals.forEach(g => {
         if (Object.values(neutralRoster).some(ids => ids.includes(g.id))) g.faction = null;
@@ -166,9 +169,11 @@
       state.activeToggles = createDefaultActiveToggles();
       state.logHistory = [];
 
-      const world = createInitialWorld();
+      const selectedScenario = window.selectedScenarioId || 'warlords';
+      const world = createInitialWorld(selectedScenario);
       state.tiles = world.tiles;
       state.cities = world.cities;
+      state.worldMap = loadWorldMapScenario(selectedScenario, state.tiles, state.cities);
       state.roadCorridors = buildRoadCorridors(state.tiles);
       recalculateRoadCorridors(true);
       state.generals = createInitialGenerals();
@@ -178,7 +183,7 @@
         WEI: { id: 'WEI', gold: 10000, troops: 10000, pos: 0, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
         WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] }
       };
-      applyScenarioSetup(window.selectedScenarioId || 'warlords');
+      applyScenarioSetup(selectedScenario);
 
       const logBox = document.getElementById('battle-log-box');
       if (logBox) logBox.innerHTML = '';
