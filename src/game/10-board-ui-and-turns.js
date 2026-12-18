@@ -15,7 +15,7 @@
       SoundFX.click();
       openModal(
         '📜 삼국지 천하쟁패 병법서 (규칙)',
-        '역사 시나리오 4종 · 159칸 복합 갈림길 맵 · 5종 돌발 미니게임',
+        '역사 시나리오 4종 · 시나리오별 독립 지리 지도 · 5종 돌발 미니게임',
         `
           <div class="space-y-2.5 text-[11px] leading-relaxed text-[#3a2e23]">
             <div class="p-2.5 rounded-xl bg-[#fef3c7]/80 border border-[#c5a059]">
@@ -27,10 +27,10 @@
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/50">
-              <div class="font-royal font-black text-[#6b21a8] mb-1">🔀 159칸 복합 갈림길 맵 & 지리도</div>
+              <div class="font-royal font-black text-[#6b21a8] mb-1">🗺️ 시나리오별 지리 지도 & 전략 이동망</div>
               <ul class="list-disc pl-4 space-y-0.5">
-                <li><b>5대 내륙 연속 가도</b>: 외곽 90칸 순환로와 5개 내륙 지름길 가도가 빈틈없이 연결됩니다.</li>
-                <li><b>6곳의 랜덤 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
+                <li><b>시나리오별 도로망</b>: 도시·관문·나루·산길을 연결하는 전략 이동망을 사용합니다.</li>
+                <li><b>다양한 전략 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#f6efe2] border border-[#cbb99b]">
