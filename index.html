@@ -3169,8 +3169,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
   if (definition.id !== entry.mapId) throw new Error('Scenario map registry id mismatch: ' + scenarioId);
   return createWorldMapModel(definition);
 }
-
-
     function openStartModal() {
       SoundFX.click();
       cleanupActiveMiniGame();
