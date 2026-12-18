@@ -1714,7 +1714,7 @@
       const grid = document.getElementById('board-grid');
       if (!grid) return;
       // 시나리오 맵의 독립 데이터 모델을 구성한다. 기존 숫자 인덱스 기반 런타임은 어댑터로 호환한다.
-      state.worldMap = createWorldMapModel(state.tiles, state.cities, state.scenarioId || 'warlords');
+      state.worldMap = loadWorldMapScenario(state.scenarioId || 'warlords', state.tiles, state.cities);
       grid.querySelectorAll('.map-tile').forEach(el => el.remove());
 
       state.tiles.forEach((tile, idx) => {
