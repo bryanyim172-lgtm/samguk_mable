@@ -13,7 +13,7 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
   const legacyIndexToNodeId = {};
   const nodeIdToLegacyIndex = {};
   const nodes = tiles.map((tile, index) => {
-    const coord = TRACK_COORDS[index];
+    const coord = WARLORDS_MAP_DATA.trackCoords[index];
     if (!coord) throw new Error('Missing legacy coordinate for tile ' + index + '.');
     const id = nodeIdForIndex(index);
     legacyIndexToNodeId[index] = id;
@@ -33,9 +33,9 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
   });
 
   const edges = [];
-  Object.keys(GRAPH_ADJ).forEach(rawFrom => {
+  Object.keys(WARLORDS_MAP_DATA.graphAdj).forEach(rawFrom => {
     const fromIndex = Number(rawFrom);
-    (GRAPH_ADJ[rawFrom] || []).forEach(edge => {
+    (WARLORDS_MAP_DATA.graphAdj[rawFrom] || []).forEach(edge => {
       const toIndex = Number(edge.to);
       if (!legacyIndexToNodeId[fromIndex] || !legacyIndexToNodeId[toIndex]) return;
       edges.push({
@@ -51,8 +51,8 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
     });
   });
 
-  const columns = GRID_COLS;
-  const rows = GRID_ROWS;
+  const columns = WARLORDS_MAP_DATA.grid.columns;
+  const rows = WARLORDS_MAP_DATA.grid.rows;
   const terrainCells = [];
   for (let y = 1; y <= rows; y++) {
     for (let x = 1; x <= columns; x++) {
