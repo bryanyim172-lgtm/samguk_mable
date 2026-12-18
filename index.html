@@ -822,6 +822,11 @@
 #worldmap-terrain-layer .map-river-secondary { fill:none; stroke:#6ba5b2; stroke-width:17; stroke-linecap:round; stroke-linejoin:round; opacity:.68; }
 #worldmap-terrain-layer .map-mountain-ridge { fill:none; stroke:#716d60; stroke-width:25; stroke-linecap:round; stroke-linejoin:round; opacity:.38; stroke-dasharray:2 8; }
 #board-grid[data-map-id="map-warlords-190-v1"] { background:radial-gradient(ellipse at 48% 48%,#e5dfb9 0%,#d4d0a5 50%,#c6c49a 100%) !important; }
+
+#worldmap-terrain-layer .map-mountain-mass { fill:#777968; stroke:#5d5a4e; stroke-width:3; opacity:.23; }
+#worldmap-terrain-layer .map-forest-mass { fill:#557451; stroke:#3f6544; stroke-width:2; opacity:.22; }
+#worldmap-terrain-layer .map-region-label { fill:#6f624a; font-family:'Noto Serif KR',serif; font-size:18px; font-weight:900; letter-spacing:7px; opacity:.54; text-anchor:middle; }
+#worldmap-terrain-layer .map-river-label { fill:#245d78; font-family:'Noto Serif KR',serif; font-size:15px; font-weight:900; letter-spacing:5px; opacity:.72; text-anchor:middle; }
 </style>
 
   </head>
@@ -1425,11 +1430,22 @@ const WARLORDS_190_MAP = (() => {
  const center=(x,y)=>({x:12+(x-.5)*49,y:12+(y-.5)*49});
  const path=pts=>pts.map((p,i)=>{const q=center(p[0],p[1]);return(i?'L ':'M ')+q.x.toFixed(1)+' '+q.y.toFixed(1);}).join(' ');
  const decor=[
-  {id:'huanghe',kind:'river',label:'황하',d:path(rivers.huanghe)},
-  {id:'huai',kind:'river-secondary',label:'회수',d:path(rivers.huai)},
+  {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
+  {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
   {id:'qinling',kind:'ridge',label:'진령산맥',d:'M 24 790 Q 130 760 250 810 Q 320 835 390 790'},
   {id:'taihang',kind:'ridge',label:'태항산맥',d:'M 600 90 Q 650 250 630 410 Q 620 530 680 650'},
-  {id:'yanshan',kind:'ridge',label:'연산산맥',d:'M 830 100 Q 950 55 1120 110'}
+  {id:'yanshan',kind:'ridge',label:'연산산맥',d:'M 830 100 Q 950 55 1120 110'},
+  {id:'qinling-mass',kind:'mountain-mass',d:'M 18 670 Q 110 635 180 690 Q 260 660 350 720 L 390 835 Q 280 880 155 850 L 55 820 Z'},
+  {id:'taihang-mass',kind:'mountain-mass',d:'M 565 70 Q 625 105 620 230 L 660 365 Q 690 490 655 615 L 590 560 Q 560 430 575 310 Z'},
+  {id:'yanshan-mass',kind:'mountain-mass',d:'M 820 45 Q 960 18 1148 88 L 1115 215 Q 980 175 860 205 Z'},
+  {id:'west-forest',kind:'forest-mass',d:'M 95 270 Q 175 230 250 285 Q 285 340 225 415 Q 145 445 82 385 Z'},
+  {id:'east-forest',kind:'forest-mass',d:'M 855 470 Q 940 430 1030 500 Q 1075 570 1000 640 Q 900 650 840 575 Z'},
+  {id:'south-forest',kind:'forest-mass',d:'M 385 800 Q 455 760 525 810 Q 560 860 505 900 L 405 890 Z'},
+  {id:'label-guanzhong',kind:'label',label:'關中',x:165,y:585},
+  {id:'label-jizhou',kind:'label',label:'冀州',x:850,y:310},
+  {id:'label-yanzhou',kind:'label',label:'兗州',x:700,y:610},
+  {id:'label-yuzhou',kind:'label',label:'豫州',x:610,y:755},
+  {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735}
  ];
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,
@@ -3092,10 +3108,32 @@ const WARLORDS_190_MAP = (() => {
       });
       svg.appendChild(layer);
       (state.worldMap.decor || []).forEach(item => {
+        if (item.kind === 'label') {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.x);
+          label.setAttribute('y',item.y);
+          label.setAttribute('class','map-region-label');
+          label.textContent=item.label || '';
+          svg.appendChild(label);
+          return;
+        }
         const path=document.createElementNS(ns,'path');
         path.setAttribute('d',item.d);
-        path.setAttribute('class',item.kind==='river'?'map-river-main':item.kind==='river-secondary'?'map-river-secondary':'map-mountain-ridge');
+        const className = item.kind==='river' ? 'map-river-main'
+          : item.kind==='river-secondary' ? 'map-river-secondary'
+          : item.kind==='mountain-mass' ? 'map-mountain-mass'
+          : item.kind==='forest-mass' ? 'map-forest-mass'
+          : 'map-mountain-ridge';
+        path.setAttribute('class',className);
         svg.appendChild(path);
+        if (item.label && Number.isFinite(item.labelX) && Number.isFinite(item.labelY)) {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.labelX);
+          label.setAttribute('y',item.labelY);
+          label.setAttribute('class','map-river-label');
+          label.textContent=item.label;
+          svg.appendChild(label);
+        }
       });
       grid.insertBefore(svg, grid.firstChild);
     }
