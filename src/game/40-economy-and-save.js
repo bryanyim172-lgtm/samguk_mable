@@ -1025,13 +1025,15 @@
 
       const baseWorld = createInitialWorld(state.scenarioId);
       const expectedTileCount = baseWorld.tiles.length;
-      if (saved.tiles.length !== expectedTileCount) {
+      const mapShapeChanged = saved.tiles.length !== expectedTileCount;
+      if (mapShapeChanged) {
         state.tiles = baseWorld.tiles;
-        const savedCityMap = new Map(saved.cities.map(c => [c.id, c]));
-        state.cities = baseWorld.cities.map(bc => {
-          const sc = savedCityMap.get(bc.id);
-          return sc ? { ...bc, ...sc, owner: sc.owner ? String(sc.owner).toUpperCase() : null } : bc;
-        });
+        const scenarioDefinition = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+        state.cities = baseWorld.cities.map(bc => ({
+          ...bc,
+          owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
+          isCapital:Array.isArray(scenarioDefinition.capitals) && scenarioDefinition.capitals.includes(bc.id)
+        }));
         ['SHU', 'WEI', 'WU'].forEach(k => {
           if (state.factions[k].pos >= expectedTileCount) {
             const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
@@ -1056,6 +1058,27 @@
         loyalty: Math.max(0, Math.min(100, Number(g.loyalty ?? 80))),
         relationships: g.relationships && typeof g.relationships === 'object' ? g.relationships : {}
       }));
+      if (mapShapeChanged && state.scenarioId === 'warlords') {
+        const knownGeneralIds = new Set(state.generals.map(g => g.id));
+        createInitialGenerals().forEach(g => { if (!knownGeneralIds.has(g.id)) state.generals.push(g); });
+        const scenarioNeutralRoster = {
+          DONGZHUO:['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
+          YUANSHAO:['g_yuanshao','g_yanliang','g_wenchou'],
+          YUANSHU:['g_yuanshu','g_jiling','g_yanxiang'],
+          GONGSUN:['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+          TAOQIAN:['g_taoqian','g_mizhu','g_caobao'],
+          ZHANGYANG:['g_zhangyang','g_yangchou','g_xuehong'],
+          LIUDAI:['g_liudai','g_qiaomao','g_wanggong']
+        };
+        (SCENARIO_META.warlords.neutrals || []).forEach(key => {
+          const city=state.cities.find(item=>item.owner===key);
+          if (!state.factions[key]) state.factions[key]=createNeutralFactionState(key,city);
+          scenarioNeutralRoster[key].forEach(id=>{
+            const general=state.generals.find(item=>item.id===id);
+            if(general){general.faction=key;general.loyalty=Math.max(88,Number(general.loyalty)||0);}
+          });
+        });
+      }
       state.logHistory = Array.isArray(saved.logHistory) ? JSON.parse(JSON.stringify(saved.logHistory)) : [];
 
       state.cities.forEach(c => recalcCityGrade(c));
