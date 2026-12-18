@@ -18,7 +18,7 @@ jobs:
         run: node scripts/build.mjs
       - name: Check JavaScript syntax
         run: |
-          node --check src/game.js
+          node --check .build/game.js
           node --check src/mobile-diagnostics.js
       - name: Ensure committed index.html matches source build
         run: git diff --exit-code -- index.html
