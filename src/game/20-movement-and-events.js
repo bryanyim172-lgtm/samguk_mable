@@ -63,9 +63,18 @@
     }
 
     function drawCharacterAt(ctx, factionKey, x, y, frame = 0) {
-      const img = getCharacterSprite(factionKey, frame);
-      if (!img || !img.complete || !img.naturalWidth) return;
       const faction = state.factions[factionKey];
+      const facing = faction && faction.facing === 'left' ? 'left' : 'right';
+      let img = getCharacterSprite(factionKey, frame);
+      // 새 걷기 프레임이 로딩 중이면 이미 준비된 인접 프레임을 대신 그려 캐릭터가 사라지지 않게 한다.
+      if (!img || !img.complete || !img.naturalWidth) {
+        for (let offset = 1; offset <= 8; offset++) {
+          const fallbackFrame = (frame - offset + 8) % 8;
+          const fallback = characterSpriteCache[factionKey + '_' + facing + '_' + fallbackFrame];
+          if (fallback && fallback.complete && fallback.naturalWidth) { img = fallback; break; }
+        }
+      }
+      if (!img || !img.complete || !img.naturalWidth) return;
       const flip = faction && faction.facing === 'left' && CUSTOM_3D_PIXEL_ASSETS[factionKey];
       // 유비·조조·손권 기본 스프라이트의 표시 영역과 발바닥 기준을 통일한다.
       const drawWidth = 40;
@@ -94,8 +103,13 @@
     function renderCharacterCanvas() {
       const layer = ensureCharacterCanvas();
       if (!layer) return;
-      const { grid, ctx, width, height } = layer;
-      ctx.clearRect(0, 0, width, height);
+      const { grid, canvas, ctx, dpr } = layer;
+      // 실제 backing store 전체를 초기화한 뒤 DPR 좌표계를 복원해 이전 프레임 잔상을 방지한다.
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ['SHU', 'WEI', 'WU'].forEach(key => {
         const faction = state.factions[key];
         if (!faction || faction.eliminated) return;
@@ -125,6 +139,8 @@
       const len = Math.max(1, Math.hypot(dx,dy));
       const bend = axisAligned ? 0 : seed * 1.4;
       const c = { x:(a.x+b.x)/2-(dy/len)*bend, y:(a.y+b.y)/2+(dx/len)*bend };
+      // 행군 시작 시 8개 보행 프레임을 미리 요청한다. 로딩 중인 프레임은 준비된 프레임으로 대체 표시한다.
+      for (let frame = 0; frame < 8; frame++) getCharacterSprite(factionKey, frame);
       const started = performance.now();
       const duration = Math.max(100, getStepDelay(390));
       const followCameraInLockstep = Boolean(state.cameraFollow);
