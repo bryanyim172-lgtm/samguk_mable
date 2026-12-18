@@ -85,8 +85,14 @@ function createWorldMapModel(tiles, cities, scenarioId = 'warlords') {
       name: tile.name
     }));
 
+  const edgesByFrom = {};
+  edges.forEach(edge => {
+    if (!edgesByFrom[edge.from]) edgesByFrom[edge.from] = [];
+    edgesByFrom[edge.from].push(edge);
+  });
+
   const worldMap = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: `map-${scenarioId}-legacy-v68`,
     scenarioId,
     size: { columns, rows },
@@ -99,6 +105,26 @@ function createWorldMapModel(tiles, cities, scenarioId = 'warlords') {
     legacy: {
       indexToNodeId: legacyIndexToNodeId,
       nodeIdToIndex: nodeIdToLegacyIndex
+    },
+    // Public ID-based graph API. Legacy numeric positions are isolated in the adapter.
+    getNodeId(index) {
+      return legacyIndexToNodeId[index] || null;
+    },
+    getLegacyIndex(nodeId) {
+      const index = nodeIdToLegacyIndex[nodeId];
+      return Number.isInteger(index) ? index : null;
+    },
+    getNode(nodeId) {
+      return nodeById[nodeId] || null;
+    },
+    getEdgesFrom(nodeId) {
+      return (edgesByFrom[nodeId] || []).slice();
+    },
+    getForwardEdges(nodeId, previousNodeId = null) {
+      const all = this.getEdgesFrom(nodeId);
+      if (!previousNodeId || all.length <= 1) return all;
+      const forward = all.filter(edge => edge.to !== previousNodeId);
+      return forward.length ? forward : all;
     }
   };
 
