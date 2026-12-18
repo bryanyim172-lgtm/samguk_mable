@@ -1,0 +1,24 @@
+name: Validate game source
+
+on:
+  push:
+    branches: ["main", "ai/chatgpt-development"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build mobile single-file HTML
+        run: node scripts/build.mjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check .build/game.js
+          node --check src/mobile-diagnostics.js
+      - name: Ensure committed index.html matches source build
+        run: git diff --exit-code -- index.html
