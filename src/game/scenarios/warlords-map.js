@@ -40,8 +40,8 @@
       const addBiEdge = (u, v, labelUV, labelVU) => {
         if (!adj[u]) adj[u] = [];
         if (!adj[v]) adj[v] = [];
-        if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, label: labelUV });
-        if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, label: labelVU });
+        if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, label: labelUV, geometry: { type: 'auto-curve' } });
+        if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, label: labelVU, geometry: { type: 'auto-curve' } });
       };
 
       for (let i = 0; i < 90; i++) {
@@ -88,10 +88,39 @@
       return adj;
     })();
 
+
+const WARLORDS_TERRAIN_CELLS = (() => {
+  const cells = [];
+  for (let y = 1; y <= GRID_ROWS; y++) {
+    for (let x = 1; x <= GRID_COLS; x++) {
+      let type = 'plains';
+      if ((y === 12 && x >= 8 && x <= 10) || (x === 12 && (y === 8 || y === 17))) type = 'river';
+      else if ((x >= 21 && y >= 15) || (y >= 23 && x >= 15) || (x === 23 && y >= 8 && y <= 11)) type = 'coast';
+      else if ((x <= 7 && y >= 2 && y <= 9) || (x >= 17 && y >= 2 && y <= 6) || (x <= 4 && y >= 19)) type = 'mountain';
+      else if ((x >= 16 && y >= 14 && y <= 22) || (x <= 5 && y >= 14 && y <= 18) || (x >= 18 && y >= 7 && y <= 10)) type = 'forest';
+      cells.push({
+        id: 'terrain-' + y + '-' + x,
+        x,
+        y,
+        type,
+        animationTags: type === 'river' ? ['water-flow'] : type === 'forest' ? ['foliage-sway'] : []
+      });
+    }
+  }
+  return cells;
+})();
+
+const WARLORDS_TERRAIN_BY_COORD = Object.create(null);
+WARLORDS_TERRAIN_CELLS.forEach(cell => {
+  WARLORDS_TERRAIN_BY_COORD[cell.y + ':' + cell.x] = cell;
+});
+
 const WARLORDS_MAP_DATA = Object.freeze({
   id: 'map-warlords-legacy-v1',
-  schemaVersion: 1,
+  schemaVersion: 2,
   grid: Object.freeze({ rows: GRID_ROWS, columns: GRID_COLS }),
   trackCoords: TRACK_COORDS,
-  graphAdj: GRAPH_ADJ
+  graphAdj: GRAPH_ADJ,
+  terrainCells: WARLORDS_TERRAIN_CELLS,
+  terrainByCoord: WARLORDS_TERRAIN_BY_COORD
 });
