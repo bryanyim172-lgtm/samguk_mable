@@ -1,0 +1,1371 @@
+    function openFacilityModal(tile) {
+      state.phase = 'MODAL';
+      const pKey = state.playerFaction;
+      const pF = state.factions[pKey];
+      const strat = getStrategistInfo(pKey);
+      const exitLabel = state.hasDoubleBonus ? '나가기 (더블 보너스 턴)' : '나가기 (턴 종료)';
+
+      if (tile.subtype === 'barracks') {
+        const packs = [
+          { troops: 1000, cost: 800 },
+          { troops: 3000, cost: 2200 },
+          { troops: 5000, cost: 3500 }
+        ];
+        const html = packs.map(pk => {
+          const ok = pF.gold >= pk.cost;
+          return `
+            <div class="p-3 rounded-xl bg-[#f6efe2] border border-[#cbb99b] flex items-center justify-between">
+              <div>
+                <div class="font-black text-sm text-[#166534]">정예 병사 +${pk.troops.toLocaleString()}명 모집</div>
+                <div class="text-[11px] text-[#5c4d3c]">군주 본대 병력에 즉시 합류합니다.</div>
+              </div>
+              <button type="button" onclick="buyTroops(${pk.troops}, ${pk.cost})" ${ok ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black ${ok ? 'bg-[#166534] hover:bg-[#14532d] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                ${pk.cost.toLocaleString()}냥
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        openModal('병영 · 신병 모집', '군자금을 들여 정예 병력을 확충합니다.', `<div class="space-y-2">${html}</div>`, [
+          { label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }
+        ]);
+      } else if (tile.subtype === 'armory') {
+        const html = WEAPON_CATALOG.map(w => {
+          const ok = pF.gold >= w.cost;
+          return `
+            <div class="p-3 rounded-xl bg-[#f6efe2] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#fffdf8] border border-[#c5a059] flex items-center justify-center shrink-0 shadow-2xs">
+                  ${getWeaponIconHtml(w.id, 'w-6 h-6')}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-black text-sm text-[#b8862d]">${w.name} <span class="text-[11px] text-[#3a2e23]">(${w.desc})</span></div>
+                  <div class="text-[11px] text-[#5c4d3c] truncate">구매 시 무기고에 보관되며 장수에게 장착 가능</div>
+                </div>
+              </div>
+              <button type="button" onclick="buyWeapon('${w.id}')" ${ok ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ml-2 ${ok ? 'bg-[#b45309] hover:bg-[#92400e] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                ${w.cost.toLocaleString()}냥
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        openModal('무기점 · 명품 병기 구매', '구매한 무기는 무기고에 저장되어 언제든 장착·교체할 수 있습니다.', `<div class="space-y-2">${html}</div>`, [
+          { label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }
+        ]);
+      } else if (tile.subtype === 'strategy') {
+        const html = STRATAGEM_CATALOG.map(s => {
+          const ok = pF.gold >= s.cost;
+          const cnt = pF.stratagems.filter(id => id === s.id).length;
+          return `
+            <div class="p-2.5 rounded-xl bg-[#f6efe2] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-black text-sm text-[#1e40af]">${s.name}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#fef3c7] border border-[#c5a059]/40 text-[10px] text-[#92400e] font-bold">${s.tag}</span>
+                  ${cnt > 0 ? `<span class="text-[10px] text-[#166534] font-black">보유 ${cnt}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-[#5c4d3c] mt-0.5 leading-snug">${s.desc}</p>
+              </div>
+              <button type="button" onclick="buyStratagem('${s.id}')" ${ok ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ${ok ? 'bg-[#1e40af] hover:bg-[#1e3a8a] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                ${s.cost.toLocaleString()}냥
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        openModal(
+          '지략실 · 14대 비책 상점',
+          `아군 군사 ${strat.name}(지력 ${strat.int}) 기준 책략 위력 ${strat.mult.toFixed(2)}배 적용`,
+          `<div class="space-y-2">${html}</div>`,
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
+      } else if (tile.subtype === 'tavern') {
+        const injured = state.generals.filter(g => g.faction === pKey && g.hp > 0 && g.hp < g.maxHp);
+        const freePool = state.generals.filter(g => g.faction === null && g.hp > 0);
+        const canHeal = injured.length > 0 && pF.gold >= 800;
+
+        const freeHtml = freePool.length > 0 ? freePool.map(fg => {
+          const cost = 2500 + Math.max(0, (Math.max(fg.str, fg.int) - 85) * 80);
+          const ok = pF.gold >= cost;
+          return `
+            <div class="p-2.5 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="shrink-0">${getGeneralPortraitSvg(fg)}</div>
+                <div class="min-w-0">
+                  <div class="font-royal font-black text-sm text-[#2d2218]">${fg.name}</div>
+                  <div class="text-[11px] text-[#5c4d3c]">무력 <b class="text-[#991b1b]">${fg.str}</b> · 지력 <b class="text-[#1e40af]">${fg.int}</b> · 체력 ${fg.hp}/${fg.maxHp}</div>
+                </div>
+              </div>
+              <button type="button" onclick="recruitFreeGeneral('${fg.id}', ${cost})" ${ok ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg text-xs font-black shrink-0 ${ok ? 'imperial-seal-btn' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                등용 (${cost.toLocaleString()}냥)
+              </button>
+            </div>
+          `;
+        }).join('') : '<div class="text-[#6b5b4b] text-center py-2">현재 등용 가능한 재야 명장이 모두 합류했습니다.</div>';
+
+        openModal(
+          '객잔 · 휴양 및 명장 등용',
+          '부상당한 장수를 치료하거나 천하의 재야 인재를 등용합니다.',
+          `
+            <div class="space-y-3">
+              <div class="p-3 rounded-xl bg-[#f0fdf4] border border-[#166534]/40 flex items-center justify-between">
+                <div>
+                  <div class="font-black text-sm text-[#166534]">부상 장수 전원 치료</div>
+                  <div class="text-[11px] text-[#3a2e23]">부상 중인 아군 장수(${injured.length}명) 최대 체력 완치</div>
+                </div>
+                <button type="button" onclick="healAllGenerals()" ${canHeal ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black ${canHeal ? 'bg-[#166534] hover:bg-[#14532d] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                  800냥
+                </button>
+              </div>
+              <div class="font-black text-[#b8862d] text-xs">전역 유일 재야 명장 목록</div>
+              <div class="space-y-1.5">${freeHtml}</div>
+            </div>
+          `,
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
+      } else if (tile.subtype === 'blackmarket') {
+        const treasureHtml = REPLICA_TREASURE_CATALOG.map(rep => {
+          const alreadyOwned = Array.isArray(pF.replicas) && pF.replicas.includes(rep.id);
+          const ok = !alreadyOwned && pF.gold >= rep.cost;
+          const origHolder = findTreasureHolderFaction(rep.baseId);
+          const holderBadge = origHolder ? ` · 원본:${FACTIONS_META[origHolder].short}` : ' · 원본미출현';
+          return `
+            <div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-royal font-black text-sm text-[#581c87]">${rep.icon} ${rep.name} <span class="text-[10px] font-sans text-[#6b21a8]">(${alreadyOwned ? '구매완료 · 1개한정' : '군주별1개한정'}${holderBadge})</span></div>
+                <p class="text-[11px] text-[#4a3f35] mt-0.5 leading-snug">${rep.desc}</p>
+              </div>
+              <button type="button" onclick="buyReplicaFromBlackMarket('${rep.id}')" ${ok ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ${alreadyOwned ? 'bg-[#cbb99b] text-[#5c4d3c] cursor-not-allowed' : ok ? 'bg-[#6b21a8] hover:bg-[#581c87] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                ${alreadyOwned ? '보유중' : `${rep.cost.toLocaleString()}냥`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        const rareWeapons = WEAPON_CATALOG.filter(w => w.strBonus >= 10).map(w => {
+          const ok = pF.gold >= w.cost;
+          return `
+            <div class="p-2.5 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-[#fef3c7] border border-[#c5a059]/60 flex items-center justify-center shrink-0">
+                  ${getWeaponIconHtml(w.id, 'w-4 h-4')}
+                </div>
+                <div class="font-black text-xs text-[#b8862d]">${w.name} <span class="text-[#5c4d3c] font-normal">(${w.desc})</span></div>
+              </div>
+              <button type="button" onclick="buyWeapon('${w.id}')" ${ok ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-lg text-xs font-black ${ok ? 'bg-[#b45309] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                ${w.cost.toLocaleString()}냥
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        openModal(
+          '🏴‍☠️ 중원 암시장 · 기보 & 희귀 병기',
+          '중앙 교차로의 비밀 암시장에서 천하 4대 기보와 희귀 명기를 밀거래합니다.',
+          `
+            <div class="space-y-2.5">
+              <div class="text-[11px] font-black text-[#6b21a8]">천하 4대 기보 밀거래</div>
+              <div class="space-y-1.5">${treasureHtml}</div>
+              <div class="text-[11px] font-black text-[#b8862d] pt-1">희귀 명품 병기</div>
+              <div class="space-y-1.5">${rareWeapons}</div>
+            </div>
+          `,
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
+      } else if (tile.subtype === 'fortune') {
+        const canDivination = pF.gold >= 1000;
+        const canTrain = pF.gold >= 1800;
+        const canCure = pF.illDays > 0 && pF.gold >= 900;
+
+        openModal(
+          '🔮 서북 점술소 · 천기 누설 & 특훈',
+          '산중의 도사가 천기를 읽어 운명을 점치고 장수를 단련시킵니다.',
+          `
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-[#f0fdfa] border border-[#0f766e]/40 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-black text-sm text-[#115e59]">🎲 길흉 천기 점괘 (1회)</div>
+                  <div class="text-[11px] text-[#3a2e23] mt-0.5">대길 시 금화 +2,800냥 또는 병사 +2,200명, 소길 시 책략 1종 획득!</div>
+                </div>
+                <button type="button" onclick="useFortuneDivination()" ${canDivination ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ${canDivination ? 'bg-[#0f766e] hover:bg-[#115e59] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                  1,000냥
+                </button>
+              </div>
+
+              <div class="p-3 rounded-xl bg-[#fef3c7]/70 border border-[#c5a059] flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-black text-sm text-[#92400e]">⚡ 장수 비전 특훈 (영구 강화)</div>
+                  <div class="text-[11px] text-[#3a2e23] mt-0.5">아군 무작위 장수 1명의 무력 +3, 지력 +3 영구 상승 및 체력 회복</div>
+                </div>
+                <button type="button" onclick="useFortuneTraining()" ${canTrain ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ${canTrain ? 'bg-[#b45309] hover:bg-[#92400e] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                  1,800냥
+                </button>
+              </div>
+
+              <div class="p-3 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-black text-sm text-[#991b1b]">💊 신비의 영약 처방</div>
+                  <div class="text-[11px] text-[#3a2e23] mt-0.5">군주 와병 상태 즉시 완치 (현재 와병 ${pF.illDays}일)</div>
+                </div>
+                <button type="button" onclick="useFortuneCure()" ${canCure ? '' : 'disabled'} class="px-3 py-2 rounded-lg text-xs font-black shrink-0 ${canCure ? 'imperial-seal-btn' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
+                  900냥
+                </button>
+              </div>
+            </div>
+          `,
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
+      }
+    }
+
+    function buyReplicaFromBlackMarket(replicaId) {
+      const pF = state.factions[state.playerFaction];
+      const rep = REPLICA_TREASURE_CATALOG.find(item => item.id === replicaId);
+      if (!Array.isArray(pF.replicas)) pF.replicas = [];
+      if (!rep || pF.replicas.includes(rep.id) || pF.gold < rep.cost) return;
+      pF.gold -= rep.cost;
+      pF.replicas.push(rep.id);
+      SoundFX.win();
+      addLog(`🏴‍☠️ 암시장에서 레플리카 <b>[${rep.icon} ${rep.name}]</b>을(를) <b>${rep.cost.toLocaleString()}냥</b>에 구매했습니다! (군주별 1개 한정)`, 'text-[#6b21a8] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function useFortuneDivination() {
+      const pF = state.factions[state.playerFaction];
+      if (pF.gold < 1000) return;
+      pF.gold -= 1000;
+      const roll = Math.random();
+      SoundFX.win();
+      if (roll < 0.4) {
+        pF.gold += 2800;
+        addLog(`🔮 <b>[점술소 · 황금 대길!]</b> 천기의 괘가 열려 군자금 <b>+2,800냥</b>을 얻었습니다!`, 'text-[#0f766e] font-bold', state.playerFaction);
+      } else if (roll < 0.75) {
+        pF.troops += 2200;
+        addLog(`🔮 <b>[점술소 · 강병 대길!]</b> 길조의 징표로 정예 병사 <b>+2,200명</b>이 합류했습니다!`, 'text-[#0f766e] font-bold', state.playerFaction);
+      } else {
+        const s = STRATAGEM_CATALOG[Math.floor(Math.random() * STRATAGEM_CATALOG.length)];
+        pF.stratagems.push(s.id);
+        addLog(`🔮 <b>[점술소 · 지략 계시!]</b> 도사의 비전 두루마리 <b>[${s.name}]</b> 책략을 얻었습니다!`, 'text-[#0f766e] font-bold', state.playerFaction);
+      }
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function useFortuneTraining() {
+      const pF = state.factions[state.playerFaction];
+      const alive = state.generals.filter(g => g.faction === state.playerFaction && g.hp > 0);
+      if (pF.gold < 1800 || alive.length === 0) return;
+      pF.gold -= 1800;
+      const target = alive[Math.floor(Math.random() * alive.length)];
+      target.str += 3;
+      target.int += 3;
+      target.hp = Math.min(target.maxHp, target.hp + 20);
+      SoundFX.levelup();
+      addLog(`⚡ <b>[점술소 특훈]</b> <b>${target.name}</b> 장수가 비전 수련을 마쳐 무력 +3, 지력 +3 영구 상승했습니다!`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function useFortuneCure() {
+      const pF = state.factions[state.playerFaction];
+      if (pF.illDays <= 0 || pF.gold < 900) return;
+      pF.gold -= 900;
+      pF.illDays = 0;
+      SoundFX.win();
+      addLog(`💊 <b>[점술소 영약]</b> 신비의 처방으로 군주의 병환이 즉시 완치되었습니다!`, 'text-[#166534] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function buyTroops(troops, cost) {
+      const pF = state.factions[state.playerFaction];
+      if (pF.gold < cost) return;
+      pF.gold -= cost;
+      pF.troops += troops;
+      SoundFX.coin();
+      addLog(`⚔️ 병영에서 정예 병사 +${troops.toLocaleString()}명을 모집했습니다.`, 'text-[#166534] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function buyWeapon(weaponId) {
+      const pF = state.factions[state.playerFaction];
+      const w = WEAPON_CATALOG.find(item => item.id === weaponId);
+      if (!w || pF.gold < w.cost) return;
+      pF.gold -= w.cost;
+      pF.weapons.push(w.id);
+      SoundFX.coin();
+      addLog(`🗡️ <b>[${w.name}]</b>을(를) 구매해 무기고에 보관했습니다.`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function buyStratagem(stratId) {
+      const pF = state.factions[state.playerFaction];
+      const s = STRATAGEM_CATALOG.find(item => item.id === stratId);
+      if (!s || pF.gold < s.cost) return;
+      pF.gold -= s.cost;
+      pF.stratagems.push(s.id);
+      SoundFX.coin();
+      addLog(`📜 지략실에서 <b>[${s.name}]</b> 비책을 입수했습니다.`, 'text-[#1e40af] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function healAllGenerals() {
+      const pF = state.factions[state.playerFaction];
+      if (pF.gold < 800) return;
+      pF.gold -= 800;
+      state.generals.forEach(g => {
+        if (g.faction === state.playerFaction && g.hp > 0) g.hp = g.maxHp;
+      });
+      SoundFX.coin();
+      addLog(`🍺 객잔에서 휴양하여 아군 장수 전원의 체력을 완치했습니다!`, 'text-[#166534] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function recruitFreeGeneral(genId, cost) {
+      const pF = state.factions[state.playerFaction];
+      const gen = state.generals.find(g => g.id === genId && g.faction === null);
+      if (!gen || pF.gold < cost) return;
+      pF.gold -= cost;
+      gen.faction = state.playerFaction;
+      SoundFX.win();
+      addLog(`🎉 천하의 명장 <b>[${gen.name}]</b>을(를) 휘하로 등용했습니다!`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    /* ============================================================================
+       11. [장수 · 영지 · 보물] 통합 관리 모달
+       ============================================================================ */
+    function renderTogglePillButton(itemId, returnTab) {
+      const isOn = isItemToggleOn(itemId);
+      return `
+        <button type="button" onclick="toggleItemActivation('${itemId}', '${returnTab}')" class="px-2.5 py-1 rounded-full text-[10px] font-black border transition-all active:scale-95 flex items-center gap-1 ${isOn ? 'bg-[#166534] text-white border-[#14532d] shadow-2xs' : 'bg-[#e5dcc9] text-[#6b5b4b] border-[#b5a48b]'}">
+          <span class="w-2 h-2 rounded-full ${isOn ? 'bg-[#86efac]' : 'bg-[#9ca3af]'}"></span>
+          <span>${isOn ? 'ON' : 'OFF'}</span>
+        </button>
+      `;
+    }
+
+    function openManageModal(tab = 'generals') {
+      SoundFX.click();
+      const pKey = state.playerFaction;
+      const pF = state.factions[pKey];
+      const canSwapWeapon = (state.phase === 'IDLE' && state.turnOrder[state.turnIndex] === pKey);
+
+      const tabBar = `
+        <div class="grid grid-cols-4 gap-1 mb-3">
+          <button type="button" onclick="openManageModal('generals')" class="py-1.5 rounded-lg text-[11px] font-black border ${tab === 'generals' ? 'bg-[#b45309] text-white border-[#92400e]' : 'bg-[#efe4cf] text-[#4a3f35] border-[#cbb99b]'}">장수·무기</button>
+          <button type="button" onclick="openManageModal('stratagems')" class="py-1.5 rounded-lg text-[11px] font-black border ${tab === 'stratagems' ? 'bg-[#1e40af] text-white border-[#1e3a8a]' : 'bg-[#efe4cf] text-[#4a3f35] border-[#cbb99b]'}">책략 (${pF.stratagems.length})</button>
+          <button type="button" onclick="openManageModal('treasures')" class="py-1.5 rounded-lg text-[11px] font-black border ${tab === 'treasures' ? 'bg-[#991b1b] text-white border-[#7f1d1d]' : 'bg-[#efe4cf] text-[#4a3f35] border-[#cbb99b]'}">보물 (${pF.treasures.length})</button>
+          <button type="button" onclick="openManageModal('cities')" class="py-1.5 rounded-lg text-[11px] font-black border ${tab === 'cities' ? 'bg-[#166534] text-white border-[#14532d]' : 'bg-[#efe4cf] text-[#4a3f35] border-[#cbb99b]'}">영지</button>
+        </div>
+      `;
+
+      let contentHtml = '';
+      if (tab === 'generals') {
+        const myGens = state.generals.filter(g => g.faction === pKey && g.hp > 0);
+        const strat = getStrategistInfo(pKey);
+
+        const invHtml = pF.weapons.length > 0
+          ? pF.weapons.map(wid => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fef3c7] border border-[#c5a059]/50 text-[#92400e] text-[10px] font-bold">${getWeaponIconHtml(wid, 'w-3.5 h-3.5')} ${getWeaponName(wid)} (+${getWeaponBonus(wid)})</span>`).join(' ')
+          : '<span class="text-[#786550] text-[11px]">보관 중인 여분 무기가 없습니다.</span>';
+
+        const gensHtml = myGens.map(g => {
+          const eff = getEffectiveStrength(g);
+          const isStrat = strat.gen && strat.gen.id === g.id;
+          const nextExp = g.level * 100;
+          let weaponCtrl = '';
+          if (canSwapWeapon) {
+            if (g.weapon) {
+              weaponCtrl = `<button type="button" onclick="unequipWeapon('${g.id}')" class="px-2 py-1 rounded bg-[#fee2e2] hover:bg-[#fecaca] text-[#991b1b] border border-[#991b1b]/40 text-[10px] font-bold">해제</button>`;
+            }
+            if (pF.weapons.length > 0) {
+              const uniqueW = [...new Set(pF.weapons)];
+              weaponCtrl += uniqueW.map(wid => `<button type="button" onclick="equipWeapon('${g.id}', '${wid}')" class="px-2 py-1 rounded bg-[#b45309] hover:bg-[#92400e] text-white text-[10px] font-black ml-1">${getWeaponName(wid)} 장착</button>`).join('');
+            }
+          }
+
+          return `
+            <div class="p-2.5 rounded-xl bg-[#fffdf8] border ${isStrat ? 'border-[#1e40af] ring-1 ring-[#1e40af]/20' : 'border-[#cbb99b]'} flex items-start gap-2.5 shadow-2xs">
+              <div class="shrink-0">${getGeneralPortraitSvg(g)}</div>
+              <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-royal font-black text-sm text-[#2d2218]">${g.name}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#f6efe2] border border-[#c5a059] text-[#b8862d] text-[9px] font-black">Lv.${g.level}</span>
+                  ${g.isLord ? '<span class="px-1.5 py-0.5 rounded bg-[#fef3c7] border border-[#c5a059]/50 text-[#92400e] text-[9px] font-black">군주</span>' : ''}
+                  ${isStrat ? '<span class="px-1.5 py-0.5 rounded bg-[#dbeafe] border border-[#1e40af]/40 text-[#1e40af] text-[9px] font-black">군사</span>' : ''}
+                </div>
+                <span class="text-[11px] font-black ${g.hp > 50 ? 'text-[#166534]' : 'text-[#991b1b]'}">체력 ${g.hp}/${g.maxHp}</span>
+              </div>
+              <div class="text-[11px] text-[#4a3f35] flex flex-wrap gap-x-3">
+                <span>충성도 <b class="${Number(g.loyalty ?? 80) >= 60 ? 'text-[#166534]' : Number(g.loyalty ?? 80) >= 30 ? 'text-[#b45309]' : 'text-[#991b1b]'}">${Number(g.loyalty ?? 80)}</b>/100</span>
+                <span>무력 <b>${g.str}</b> (유효 <b class="text-[#166534]">${eff}</b>)</span>
+                <span>지력 <b class="text-[#1e40af]">${g.int}</b></span>
+                <span class="inline-flex items-center gap-1">무기 ${g.weapon ? getWeaponIconHtml(g.weapon, 'w-3.5 h-3.5') : ''}<b class="text-[#b8862d]">${getWeaponName(g.weapon)}</b></span>
+                <span class="text-[#786550]">공훈 ${g.exp}/${nextExp}</span>
+              </div>
+              <div class="text-[10px] text-[#786550]">관계: ${(() => { const best = state.generals.filter(o => o.id !== g.id && o.faction === pKey && o.hp > 0).map(o => ({g:o, score:getGeneralRelationship(g,o)})).sort((a,b)=>b.score-a.score)[0]; return best ? `${best.g.name} · ${getGeneralRelationshipLabel(best.score)} (${best.score > 0 ? '+' : ''}${best.score})` : '아직 특별한 인연 없음'; })()}</div>
+              <div class="h-1.5 rounded-full bg-[#e7dcc4] overflow-hidden"><div class="h-full rounded-full ${Number(g.loyalty ?? 80) >= 60 ? 'bg-[#15803d]' : Number(g.loyalty ?? 80) >= 30 ? 'bg-[#d97706]' : 'bg-[#b91c1c]'}" style="width:${Math.max(0,Math.min(100,Number(g.loyalty ?? 80)))}%"></div></div>
+              ${weaponCtrl ? `<div class="pt-1 flex flex-wrap gap-1">${weaponCtrl}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        contentHtml = `
+          <div class="p-2.5 rounded-xl bg-[#f6efe2] border border-[#cbb99b] mb-2.5">
+            <div class="text-[11px] font-bold text-[#3a2e23] mb-1">무기고 보관함 ${canSwapWeapon ? '(내 턴 장착·교체 가능)' : '(내 턴 대기 시 교체 가능)'}</div>
+            <div class="flex flex-wrap gap-1">${invHtml}</div>
+          </div>
+          <div class="space-y-2">${gensHtml}</div>
+        `;
+      } else if (tab === 'stratagems') {
+        if (pF.stratagems.length === 0) {
+          contentHtml = '<div class="text-[#6b5b4b] text-center py-6">보유 중인 책략이 없습니다. 지략실에서 구매할 수 있습니다.</div>';
+        } else {
+          const uniqueIds = [...new Set(pF.stratagems)];
+          contentHtml = `
+            <div class="p-2 rounded-lg bg-[#eff6ff] border border-[#1e40af]/30 text-[10px] text-[#1e3a8a] font-bold mb-2">
+              ※ OFF로 전환한 책략은 조건이 충족되어도 자동 발동되거나 선택 팝업이 뜨지 않습니다.
+            </div>
+            <div class="space-y-2">
+          ` + uniqueIds.map(sid => {
+            const s = STRATAGEM_CATALOG.find(item => item.id === sid);
+            const cnt = pF.stratagems.filter(id => id === sid).length;
+            const isOn = isItemToggleOn(sid);
+            return `
+              <div class="p-3 rounded-xl border transition-opacity ${isOn ? 'bg-[#fffdf8] border-[#cbb99b]' : 'bg-[#f3ece0] border-[#cbb99b]/70 opacity-75'}">
+                <div class="flex justify-between items-center gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-black text-sm ${isOn ? 'text-[#1e40af]' : 'text-[#6b5b4b]'} truncate">${s.name}</span>
+                    <span class="px-2 py-0.5 rounded bg-[#dbeafe] text-[#1e40af] text-[10px] font-black shrink-0">보유 ${cnt}개</span>
+                  </div>
+                  ${renderTogglePillButton(sid, 'stratagems')}
+                </div>
+                <p class="text-[11px] text-[#5c4d3c] mt-1">${s.desc}</p>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        }
+      } else if (tab === 'treasures') {
+        const repList = Array.isArray(pF.replicas) ? pF.replicas : [];
+        const repSummaryHtml = repList.length > 0
+          ? `<div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/40 mt-3 space-y-1.5">
+               <div class="text-[11px] font-black text-[#581c87]">보유 중인 레플리카 (${repList.length}개 · 군주별 각 1개 한정)</div>
+               <div class="space-y-1.5">` +
+               [...new Set(repList)].map(rid => {
+                 const rObj = REPLICA_TREASURE_CATALOG.find(item => item.id === rid);
+                 const rToggle = (rObj && rObj.toggleable)
+                   ? renderTogglePillButton(rObj.id, 'treasures')
+                   : `<span class="px-2 py-0.5 rounded bg-[#f3e8ff] border border-[#9333ea]/30 text-[9px] font-black text-[#6b21a8]">확률 발동</span>`;
+                 return `
+                   <div class="p-2 rounded-lg bg-white border border-[#9333ea]/30 flex items-center justify-between gap-2">
+                     <div class="min-w-0">
+                       <div class="text-[11px] font-black text-[#581c87] truncate">${rObj ? `${rObj.icon} ${rObj.name}` : rid}</div>
+                       <div class="text-[10px] text-[#5c4d3c] truncate">${rObj ? rObj.desc : ''}</div>
+                     </div>
+                     <div class="shrink-0">${rToggle}</div>
+                   </div>
+                 `;
+               }).join('') +
+             `</div></div>`
+          : '';
+
+        contentHtml = `<div class="space-y-2">` + TREASURE_CATALOG.map(t => {
+          const owned = pF.treasures.includes(t.id);
+          const holder = findTreasureHolderFaction(t.id);
+          const isOn = isItemToggleOn(t.id);
+          let statusBadge = '';
+          if (owned && t.toggleable) {
+            statusBadge = renderTogglePillButton(t.id, 'treasures');
+          } else if (owned) {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#991b1b] text-white">내 보유(유일)</span>`;
+          } else if (holder) {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#786550] text-white">${FACTIONS_META[holder].name} 보유</span>`;
+          } else {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#cbb99b] text-[#5c4d3c]">미출현(이벤트)</span>`;
+          }
+
+          return `
+            <div class="p-3 rounded-xl border ${owned ? (isOn ? 'bg-[#fef3c7] border-[#c5a059]' : 'bg-[#f3ece0] border-[#cbb99b] opacity-80') : 'bg-[#f6efe2]/70 border-[#cbb99b] opacity-65'}">
+              <div class="flex justify-between items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-royal font-black text-sm text-[#2d2218]">${t.icon} ${t.name}</span>
+                  ${owned && t.toggleable ? `<span class="px-1.5 py-0.5 rounded bg-[#991b1b] text-white text-[9px] font-black">내 보유</span>` : ''}
+                </div>
+                ${statusBadge}
+              </div>
+              <p class="text-[11px] text-[#4a3f35] mt-1">${t.desc}</p>
+            </div>
+          `;
+        }).join('') + `</div>` + repSummaryHtml;
+      } else {
+        const myCities = state.cities.filter(c => c.owner === pKey);
+        if (myCities.length === 0) {
+          contentHtml = '<div class="text-[#6b5b4b] text-center py-6">현재 점령한 성지가 없습니다.</div>';
+        } else {
+          contentHtml = `<div class="space-y-2">` + myCities.map(c => {
+            const info = getCityGrowthInfo(c);
+            const taxInfo = previewPassByTax(c, pKey);
+            const daysSinceTax = state.day - c.lastTaxDay;
+            const taxStatus = daysSinceTax >= 30
+              ? `징수 가능 (+${taxInfo.totalGain.toLocaleString()}냥 · 성 금고 보존)`
+              : `${30 - daysSinceTax}일 후 징수 가능 (+${taxInfo.totalGain.toLocaleString()}냥)`;
+            return `
+              <div class="p-3 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex justify-between items-center">
+                <div>
+                  <div class="font-royal font-black text-sm text-[#2d2218]">${c.name} <span class="text-[#b8862d]">★${c.level}</span> <span class="text-[10px] font-sans text-[#6b5b4b]">(${c.span}칸)</span> ${c.isCapital ? '<span class="text-[10px] font-sans text-[#166534] font-bold">[본진]</span>' : ''}</div>
+                  <div class="text-[11px] text-[#5c4d3c] mt-0.5">주둔 ${c.troops.toLocaleString()}명 · 금고 ${c.gold.toLocaleString()}냥 · <span class="text-[#166534] font-black">성장률 ${info.totalRate}%</span>${getCityBuildingObj(c) ? ` · <span class="text-[#92400e] font-black">${getCityBuildingObj(c).icon} ${getCityBuildingObj(c).name}</span>` : (c.level >= 3 ? ' · <span class="text-[#1e40af] font-bold">건물건설가능</span>' : '')}</div>
+                  <div class="text-[10px] text-[#b8862d] font-bold mt-0.5">30일 통과 징수: ${taxStatus}</div>
+                </div>
+                <div class="text-right text-[11px] text-[#991b1b] font-black shrink-0 ml-2">
+                  통행료<br>${calculateToll(c).toLocaleString()}냥
+                </div>
+              </div>
+            `;
+          }).join('') + `</div>`;
+        }
+      }
+
+      openModal('장수 · 책략 · 보물 · 영지', `${FACTIONS_META[pKey].name} 전력 및 천하 기보 현황`, tabBar + contentHtml, [
+        { label: '닫기', cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => closeModal() }
+      ]);
+    }
+
+    function equipWeapon(genId, weaponId) {
+      const pF = state.factions[state.playerFaction];
+      const gen = state.generals.find(g => g.id === genId && g.faction === state.playerFaction);
+      const wIdx = pF.weapons.indexOf(weaponId);
+      if (!gen || wIdx === -1) return;
+
+      pF.weapons.splice(wIdx, 1);
+      if (gen.weapon) {
+        pF.weapons.push(gen.weapon);
+      }
+      gen.weapon = weaponId;
+      SoundFX.click();
+      addLog(`🗡️ <b>${gen.name}</b> 장수가 <b>[${getWeaponName(weaponId)}]</b>을(를) 장착했습니다.`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openManageModal('generals');
+    }
+
+    function unequipWeapon(genId) {
+      const pF = state.factions[state.playerFaction];
+      const gen = state.generals.find(g => g.id === genId && g.faction === state.playerFaction);
+      if (!gen || !gen.weapon) return;
+
+      pF.weapons.push(gen.weapon);
+      gen.weapon = null;
+      SoundFX.click();
+      renderAll();
+      openManageModal('generals');
+    }
+
+    /* ============================================================================
+       12. 군주 성향형 AI 의사결정 엔진 · v26
+       ============================================================================ */
+    function handleAINeutralCity(aiKey, city) {
+      const f = state.factions[aiKey];
+      const meta = FACTIONS_META[aiKey];
+      const aiStyle = getAILordStyle(aiKey);
+      if (f.gold >= city.buyCost + aiStyle.reserveGold) {
+        f.gold -= city.buyCost;
+        city.owner = aiKey;
+        recalcCityGrade(city);
+        recalculateRoadCorridors(false);
+        addLog(`🚩 <b>${meta.name}</b>가 중립 성지 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다!`, `${meta.text} font-bold`, aiKey);
+      } else {
+        addLog(`${meta.name} 부대가 [${city.name}]을(를) 지나쳤습니다.`, 'text-[#6b5b4b]', aiKey);
+      }
+      setTimeout(() => endTurn(), getStepDelay(650));
+    }
+
+    function handleAIFriendlyCity(aiKey, city) {
+      const f = state.factions[aiKey];
+      const meta = FACTIONS_META[aiKey];
+      const minGarrison = city.isCapital ? 4500 : 2200;
+
+      if (f.troops < 3500 && city.troops > minGarrison) {
+        const take = Math.min(city.troops - minGarrison, 4000 - f.troops);
+        if (take > 0) {
+          city.troops -= take;
+          f.troops += take;
+          addLog(`🏰 ${meta.name}가 [${city.name}]에서 병력 ${take.toLocaleString()}명을 본대로 징발했습니다.`, 'text-[#3a2e23]', aiKey);
+        }
+      } else if (f.troops > 6500 && city.troops < minGarrison) {
+        const give = Math.min(f.troops - 5000, minGarrison - city.troops);
+        if (give > 0) {
+          f.troops -= give;
+          city.troops += give;
+          addLog(`🏰 ${meta.name}가 [${city.name}]에 수비병 ${give.toLocaleString()}명을 배치했습니다.`, 'text-[#3a2e23]', aiKey);
+        }
+      }
+
+      if (city.gold > 1500) {
+        const collect = city.gold - 1000;
+        city.gold -= collect;
+        f.gold += collect;
+      }
+      recalcCityGrade(city);
+      setTimeout(() => endTurn(), getStepDelay(650));
+    }
+
+    function handleAIEnemyCity(aiKey, city) {
+      const aiF = state.factions[aiKey];
+      const defKey = city.owner;
+      const aiMeta = FACTIONS_META[aiKey];
+      const toll = calculateToll(city);
+
+      const plotCandidates = ['beauty', 'chain', 'ambush', 'plot', 'steal'];
+      for (const pid of plotCandidates) {
+        const idx = aiF.stratagems.indexOf(pid);
+        if (idx !== -1) {
+          aiF.stratagems.splice(idx, 1);
+          resolveStratagemExecution(aiKey, defKey, pid, city);
+          break;
+        }
+      }
+
+      const canPayToll = aiF.gold >= toll;
+      const canBattle = aiF.troops > 0;
+      const hasPass = aiF.stratagems.includes('pass');
+
+      if (!canBattle && !canPayToll && !hasPass) {
+        triggerBetrayal(aiKey, defKey, city);
+        return;
+      }
+
+      const hasFire = aiF.stratagems.includes('fire');
+      const aiStrat = getStrategistInfo(aiKey);
+      const attMult = hasFire ? (1 + 0.30 * aiStrat.mult) : 1.0;
+      const defMult = 1.0 + city.level * 0.12 + (city.isCapital ? 0.20 : 0);
+      const siegeRatio = (aiF.troops * attMult) / Math.max(100, city.troops * defMult);
+      const aiStyle = getAILordStyle(aiKey);
+      const siegeThreshold = 1.35 / aiStyle.aggression;
+
+      if (canBattle && aiF.troops > 2000 && (siegeRatio >= siegeThreshold || (city.isCapital && siegeRatio >= siegeThreshold * 0.85))) {
+        executeSiege(aiKey, city);
+        return;
+      }
+
+      const aiDuelist = pickBestDuelist(aiKey);
+      const defDuelist = pickBestDuelist(defKey);
+      if (canBattle && aiDuelist && defDuelist) {
+        const winRate = calculateWinRate(aiDuelist, defDuelist, aiKey);
+        if (winRate >= 65 && (city.troops >= 200 || !canPayToll)) {
+          if (defKey === state.playerFaction) {
+            openPlayerDefenseDuelModal(aiKey, aiDuelist, city);
+            return;
+          } else {
+            resolveDuel(city.id, aiDuelist.id, defDuelist.id);
+            return;
+          }
+        }
+      }
+
+      const passIdx = aiF.stratagems.indexOf('pass');
+      if (passIdx !== -1 && (toll >= 600 || !canPayToll)) {
+        aiF.stratagems.splice(passIdx, 1);
+        addLog(`🎟️ ${aiMeta.name}가 특사 통행권을 사용해 [${city.name}] 통행료를 면제받았습니다.`, 'text-[#1e40af] font-bold', aiKey);
+        setTimeout(() => endTurn(), getStepDelay(650));
+        return;
+      }
+
+      if (tryPayCityToll(aiKey, city)) {
+        addLog(`💰 ${aiMeta.name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', aiKey);
+        setTimeout(() => endTurn(), getStepDelay(650));
+        return;
+      }
+
+      if (canBattle) {
+        if (aiDuelist && defDuelist) {
+          addLog(`⚠️ ${aiMeta.name}가 통행료(${toll.toLocaleString()}냥)가 부족해 일기토로 돌파를 시도합니다!`, 'text-[#b8862d] font-bold', aiKey);
+          if (defKey === state.playerFaction) {
+            openPlayerDefenseDuelModal(aiKey, aiDuelist, city);
+          } else {
+            resolveDuel(city.id, aiDuelist.id, defDuelist.id);
+          }
+        } else {
+          addLog(`⚠️ ${aiMeta.name}가 통행료(${toll.toLocaleString()}냥)가 부족해 총공격을 감행합니다!`, 'text-[#b8862d] font-bold', aiKey);
+          executeSiege(aiKey, city);
+        }
+      } else {
+        triggerBetrayal(aiKey, defKey, city);
+      }
+    }
+
+    function handleAIFacility(aiKey, tile) {
+      const f = state.factions[aiKey];
+      const meta = FACTIONS_META[aiKey];
+
+      if (tile.subtype === 'barracks') {
+        if (f.troops < 6000 && f.gold >= 3000) {
+          f.gold -= 2200;
+          f.troops += 3000;
+          addLog(`⚔️ ${meta.name}가 병영에서 병사 3,000명을 모병했습니다.`, 'text-[#3a2e23]', aiKey);
+        }
+      } else if (tile.subtype === 'armory') {
+        if (f.gold >= 3200) {
+          const duelist = pickBestDuelist(aiKey);
+          if (duelist && !duelist.weapon) {
+            f.gold -= 1600;
+            duelist.weapon = 'w_spear';
+            addLog(`🗡️ ${meta.name}의 ${duelist.name} 장수가 무기점에서 [장팔사모]를 장착했습니다.`, 'text-[#3a2e23]', aiKey);
+          }
+        }
+      } else if (tile.subtype === 'strategy') {
+        if (f.gold >= 3000 && f.stratagems.length < 4) {
+          const pool = ['fire', 'ambush', 'plot', 'reflect', 'empty', 'pass'];
+          const pickId = pool[Math.floor(Math.random() * pool.length)];
+          const s = STRATAGEM_CATALOG.find(item => item.id === pickId);
+          if (s && f.gold >= s.cost + 1000) {
+            f.gold -= s.cost;
+            f.stratagems.push(s.id);
+            addLog(`📜 ${meta.name}가 지략실에서 [${s.name}] 책략을 입수했습니다.`, 'text-[#3a2e23]', aiKey);
+          }
+        }
+      } else if (tile.subtype === 'tavern') {
+        const injured = state.generals.filter(g => g.faction === aiKey && g.hp > 0 && g.hp < 75);
+        if (injured.length > 0 && f.gold >= 1500) {
+          f.gold -= 800;
+          injured.forEach(g => g.hp = g.maxHp);
+          addLog(`🍺 ${meta.name}가 객잔에서 부상 장수들을 치료했습니다.`, 'text-[#3a2e23]', aiKey);
+        }
+        const freePool = state.generals.filter(g => g.faction === null && g.hp > 0);
+        if (freePool.length > 0 && f.gold >= 4500) {
+          const pick = freePool[Math.floor(Math.random() * freePool.length)];
+          f.gold -= 2800;
+          pick.faction = aiKey;
+          addLog(`🎉 ${meta.name}가 객잔에서 재야 명장 <b>[${pick.name}]</b>을(를) 등용했습니다!`, `${meta.text} font-bold`, aiKey);
+        }
+      } else if (tile.subtype === 'blackmarket') {
+        const unowned = TREASURE_CATALOG.filter(t => !f.treasures.includes(t.id));
+        if (unowned.length > 0 && f.gold >= 5500) {
+          const pick = unowned[Math.floor(Math.random() * unowned.length)];
+          f.gold -= pick.cost;
+          f.treasures.push(pick.id);
+          addLog(`🏴‍☠️ ${meta.name}가 암시장에서 천하 기보 <b>[${pick.icon} ${pick.name}]</b>을(를) 밀거래로 확보했습니다!`, `${meta.text} font-bold`, aiKey);
+        }
+      } else if (tile.subtype === 'fortune') {
+        if (f.gold >= 2500) {
+          f.gold -= 1000;
+          f.troops += 2000;
+          addLog(`🔮 ${meta.name}가 점술소에서 길흉 점괘를 받아 병사 +2,000명을 확보했습니다.`, 'text-[#3a2e23]', aiKey);
+        }
+      }
+      setTimeout(() => endTurn(), getStepDelay(650));
+    }
+
+    /* ============================================================================
+       13. 범용 모달 헬퍼
+       ============================================================================ */
+    function openModal(title, subtitle, bodyHtml, buttons, options = {}) {
+      const pF = state.factions[state.playerFaction];
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-subtitle').innerText = subtitle;
+      document.getElementById('modal-gold-amount').innerText = `${pF ? pF.gold.toLocaleString() : 0}냥`;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+
+      if (options.bottomDock) {
+        backdrop.classList.remove('items-center', 'bg-[#2d2218]/65', 'p-3');
+        backdrop.classList.add('items-end', 'bg-transparent', 'px-2.5', 'pb-3', 'pointer-events-none');
+        document.getElementById('modal-card').classList.add('pointer-events-auto', 'shadow-2xl');
+      } else {
+        backdrop.classList.remove('items-end', 'bg-transparent', 'px-2.5', 'pb-3', 'pointer-events-none');
+        backdrop.classList.add('items-center', 'bg-[#2d2218]/65', 'p-3');
+        document.getElementById('modal-card').classList.remove('pointer-events-auto');
+      }
+
+      const footer = document.getElementById('modal-footer');
+      footer.innerHTML = '';
+      buttons.forEach(btn => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `px-3.5 py-2 rounded-xl text-xs transition-transform active:scale-95 ${btn.cls}`;
+        b.innerText = btn.label;
+        if (btn.disabled) {
+          b.disabled = true;
+        } else {
+          b.onclick = () => {
+            SoundFX.click();
+            btn.action();
+          };
+        }
+        footer.appendChild(b);
+      });
+
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      cleanupActiveMiniGame();
+      state.redHarePreview = false;
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('items-end', 'bg-transparent', 'px-2.5', 'pb-3', 'pointer-events-none');
+      backdrop.classList.add('items-center', 'bg-[#2d2218]/65', 'p-3');
+      document.getElementById('modal-card').classList.remove('pointer-events-auto');
+    }
+
+    /* ============================================================================
+       14. 저장 및 불러오기 (localStorage 'samgukji_cheonha_saves_v1' 기반 · v22 호환)
+       ============================================================================ */
+    const SAVE_STORAGE_KEY = 'samgukji_cheonha_saves_v1';
+    const SAVE_SLOT_KEYS = ['auto', 'slot1', 'slot2', 'slot3'];
+
+    function readAllSaves() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function writeAllSaves(savesObj) {
+      try {
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(savesObj));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function formatSaveTime(ts) {
+      try {
+        const d = new Date(ts);        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${min}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function getLatestSaveSlot() {
+      const all = readAllSaves();
+      let latest = null;
+      SAVE_SLOT_KEYS.forEach(key => {
+        const item = all[key];
+        if (item && item.savedAt && item.playerFaction && item.factions) {
+          if (!latest || item.savedAt > latest.data.savedAt) {
+            latest = { slotKey: key, data: item };
+          }
+        }
+      });
+      return latest;
+    }
+
+    function refreshStartContinueBanner() {
+      const box = document.getElementById('start-continue-box');
+      const infoEl = document.getElementById('start-continue-info');
+      if (!box || !infoEl) return;
+
+      const latest = getLatestSaveSlot();
+      if (latest && latest.data) {
+        const d = latest.data;
+        const pKey = String(d.playerFaction).toUpperCase();
+        const meta = FACTIONS_META[pKey] || FACTIONS_META.SHU;
+        const cityCnt = Array.isArray(d.cities) ? d.cities.filter(c => c.owner === pKey).length : 0;
+        infoEl.innerText = `제${d.day || 1}일 · ${meta.name}(${meta.lord}) · 성 ${cityCnt}개`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function saveGameToSlot(slotKey, silent = false) {
+      if (!state.factions || !state.factions[state.playerFaction]) return false;
+      const meta = FACTIONS_META[state.playerFaction];
+
+      const payload = {
+        savedAt: Date.now(),
+        day: state.day,
+        playerFaction: state.playerFaction,
+        scenarioId: state.scenarioId || 'three',
+        turnOrder: [...state.turnOrder],
+        turnIndex: state.turnIndex,
+        roundCompletedFactions: Array.from(state.roundCompletedFactions || []),
+        cameraFollow: Boolean(state.cameraFollow),
+        consecutiveDoubles: state.consecutiveDoubles || 0,
+        hasDoubleBonus: Boolean(state.hasDoubleBonus),
+        activeToggles: JSON.parse(JSON.stringify(state.activeToggles || createDefaultActiveToggles())),
+        factions: JSON.parse(JSON.stringify(state.factions)),
+        tiles: JSON.parse(JSON.stringify(state.tiles)),
+        cities: JSON.parse(JSON.stringify(state.cities)),
+        generals: JSON.parse(JSON.stringify(state.generals)),
+        logHistory: JSON.parse(JSON.stringify(state.logHistory.slice(-40)))
+      };
+
+      const all = readAllSaves();
+      all[slotKey] = payload;
+      const ok = writeAllSaves(all);
+
+      if (ok) {
+        refreshStartContinueBanner();
+        if (!silent) {
+          SoundFX.coin();
+          const label = slotKey === 'auto' ? '자동 저장' : `수동 슬롯 ${slotKey.replace('slot', '')}`;
+          addLog(`💾 <b>[${label} 완료]</b> 제 ${state.day} 일 · ${meta.name} (${meta.lord}) 전황이 저장되었습니다.`, 'text-[#166534] font-bold', state.playerFaction);
+        }
+        return true;
+      } else {
+        if (!silent) {
+          SoundFX.bad();
+          addLog('⚠️ 브라우저 저장소 접근 제한으로 저장하지 못했습니다.', 'text-[#991b1b] font-bold');
+        }
+        return false;
+      }
+    }
+
+    function autoSaveGame() {
+      saveGameToSlot('auto', true);
+    }
+
+    function isValidSavePayload(saved) {
+      if (!saved || typeof saved !== 'object') return false;
+      const validFactions = ['SHU', 'WEI', 'WU'];
+      const playerKey = String(saved.playerFaction || '').toUpperCase();
+      if (!validFactions.includes(playerKey)) return false;
+      if (!saved.factions || typeof saved.factions !== 'object') return false;
+      if (!Array.isArray(saved.cities) || !Array.isArray(saved.tiles) || !Array.isArray(saved.generals)) return false;
+      if (saved.cities.length === 0 || saved.tiles.length === 0) return false;
+      if (!saved.cities.every(c => c && typeof c.id === 'string')) return false;
+      if (!saved.tiles.every(t => t && Number.isInteger(Number(t.id)))) return false;
+      if (!saved.generals.every(g => g && typeof g.id === 'string')) return false;
+      for (const key of validFactions) {
+        const faction = saved.factions[key];
+        if (!faction || typeof faction !== 'object') return false;
+        if (faction.pos !== undefined && (!Number.isFinite(Number(faction.pos)) || Number(faction.pos) < 0 || Number(faction.pos) >= TRACK_COORDS.length)) return false;
+        for (const field of ['gold', 'troops']) {
+          if (faction[field] !== undefined && (!Number.isFinite(Number(faction[field])) || Number(faction[field]) < 0)) return false;
+        }
+      }
+      if (saved.day !== undefined && (!Number.isFinite(Number(saved.day)) || Number(saved.day) < 1)) return false;
+      if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) > 2)) return false;
+      if (saved.turnOrder !== undefined) {
+        if (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== 3 || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== 3 || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase()))) return false;
+      }
+      return true;
+    }
+
+    function loadGameFromSlot(slotKey) {
+      const all = readAllSaves();
+      const saved = all[slotKey];
+      if (!isValidSavePayload(saved)) {
+        SoundFX.bad();
+        addLog('⚠️ 저장 데이터가 손상되었거나 형식이 올바르지 않아 불러오기를 취소했습니다. 다른 저장 슬롯을 선택해 주세요.', 'text-[#991b1b] font-bold');
+        return;
+      }
+
+      const startModal = document.getElementById('start-modal');
+      if (startModal) {
+        startModal.classList.add('hidden');
+        startModal.style.display = 'none';
+      }
+      document.getElementById('gameover-modal').classList.add('hidden');
+      closeModal();
+
+      const pKey = String(saved.playerFaction).toUpperCase();
+      state.playerFaction = FACTIONS_META[pKey] ? pKey : 'SHU';
+      state.scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
+      window.selectedScenarioId = state.scenarioId;
+      state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === 3
+        ? saved.turnOrder.map(k => String(k).toUpperCase())
+        : [state.playerFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== state.playerFaction)];
+      state.turnIndex = typeof saved.turnIndex === 'number' ? saved.turnIndex : 0;
+      state.roundCompletedFactions = new Set(Array.isArray(saved.roundCompletedFactions) ? saved.roundCompletedFactions.map(k => String(k).toUpperCase()) : []);
+      state.day = saved.day || 1;
+      state.cameraFollow = saved.cameraFollow !== undefined ? Boolean(saved.cameraFollow) : true;
+      state.consecutiveDoubles = typeof saved.consecutiveDoubles === 'number' ? saved.consecutiveDoubles : 0;
+      state.hasDoubleBonus = Boolean(saved.hasDoubleBonus);
+      state.activeToggles = { ...createDefaultActiveToggles(), ...(saved.activeToggles && typeof saved.activeToggles === 'object' ? saved.activeToggles : {}) };
+      state.phase = 'IDLE';
+      state.redHarePreview = false;
+
+      const rawFactions = JSON.parse(JSON.stringify(saved.factions));
+      state.factions = {};
+      ['SHU', 'WEI', 'WU'].forEach(k => {
+        const src = rawFactions[k] || {};
+        state.factions[k] = {
+          id: k,
+          gold: src.gold ?? 10000,
+          troops: src.troops ?? 10000,
+          pos: src.pos ?? (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30),
+          prevPos: src.prevPos !== undefined ? src.prevPos : null,
+          lossStreak: src.lossStreak ?? 0,
+          illDays: src.illDays ?? 0,
+          moraleBuff: Boolean(src.moraleBuff),
+          lordAbilityUsedDay: Number.isFinite(Number(src.lordAbilityUsedDay)) ? Number(src.lordAbilityUsedDay) : -999,
+          lordAttackBuff: Math.max(0, Math.min(0.30, Number(src.lordAttackBuff) || 0)),
+          lordDefenseBuff: Math.max(0, Math.min(0.30, Number(src.lordDefenseBuff) || 0)),
+          eliminated: Boolean(src.eliminated),
+          stratagems: Array.isArray(src.stratagems) ? src.stratagems : [],
+          weapons: Array.isArray(src.weapons) ? src.weapons : [],
+          treasures: Array.isArray(src.treasures) ? src.treasures : [],
+          replicas: Array.isArray(src.replicas) ? src.replicas : []
+        };
+      });
+      NEUTRAL_FACTION_KEYS.forEach(k => {
+        if (!rawFactions[k]) return;
+        state.factions[k] = { ...createNeutralFactionState(k, null), ...rawFactions[k], id:k, isNeutralLord:true };
+      });
+
+      const baseWorld = createInitialWorld();
+      if (saved.tiles.length < TRACK_COORDS.length) {
+        state.tiles = baseWorld.tiles;
+        const savedCityMap = new Map(saved.cities.map(c => [c.id, c]));
+        state.cities = baseWorld.cities.map(bc => {
+          const sc = savedCityMap.get(bc.id);
+          return sc ? { ...bc, ...sc, owner: sc.owner ? String(sc.owner).toUpperCase() : null } : bc;
+        });
+        ['SHU', 'WEI', 'WU'].forEach(k => {
+          if (state.factions[k].pos >= TRACK_COORDS.length) {
+            state.factions[k].pos = k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30;
+            state.factions[k].prevPos = null;
+          }
+        });
+      } else {
+        state.tiles = JSON.parse(JSON.stringify(saved.tiles));
+        state.cities = JSON.parse(JSON.stringify(saved.cities)).map(c => ({
+          ...c,
+          owner: c.owner ? String(c.owner).toUpperCase() : null
+        }));
+      }
+
+      state.generals = JSON.parse(JSON.stringify(saved.generals)).map(g => ({
+        ...g,
+        faction: g.faction ? String(g.faction).toUpperCase() : null,
+        duelWins: Math.max(0, Number(g.duelWins) || 0),
+        duelLosses: Math.max(0, Number(g.duelLosses) || 0),
+        fame: Math.max(0, Number(g.fame) || 0),
+        loyalty: Math.max(0, Math.min(100, Number(g.loyalty ?? 80))),
+        relationships: g.relationships && typeof g.relationships === 'object' ? g.relationships : {}
+      }));
+      state.logHistory = Array.isArray(saved.logHistory) ? JSON.parse(JSON.stringify(saved.logHistory)) : [];
+
+      state.cities.forEach(c => recalcCityGrade(c));
+      const loadedScenario = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+      const mapLabel = document.getElementById('scenario-map-label');
+      if (mapLabel) mapLabel.textContent = `${loadedScenario.name} · ${loadedScenario.period}`;
+
+      const logBox = document.getElementById('battle-log-box');
+      if (logBox) {
+        logBox.innerHTML = '';
+        state.logHistory.forEach(item => {
+          const div = document.createElement('div');
+          div.className = item.cls || 'text-[#2d2218]';
+          div.innerHTML = item.html;
+          logBox.appendChild(div);
+        });
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      buildBoardDOM();
+      renderAll();
+
+      const playerF = state.factions[state.playerFaction];
+      setTimeout(() => {
+        if (playerF && !playerF.eliminated) {
+          centerCameraOnTile(playerF.pos, false);
+        }
+      }, 50);
+
+      const activeKey = state.turnOrder[state.turnIndex];
+      const activeMeta = FACTIONS_META[activeKey] || FACTIONS_META[state.playerFaction];
+      const label = slotKey === 'auto' ? '자동 저장' : `수동 슬롯 ${slotKey.replace('slot', '')}`;
+
+      SoundFX.win();
+      addLog(`📂 <b>[${label} 불러오기]</b> 제 ${state.day} 일 · ${FACTIONS_META[state.playerFaction].name} 전황을 이어서 진행합니다!`, 'text-[#1e40af] font-bold', state.playerFaction);
+
+      if (activeKey === state.playerFaction) {
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
+      } else {
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 작전 중`, '적군 군주가 행군 경로를 살피고 있습니다...');
+        setTimeout(() => {
+          if (state.phase === 'IDLE' && state.turnOrder[state.turnIndex] === activeKey) {
+            executeRollAndMove(activeKey);
+          }
+        }, 850);
+      }
+    }
+
+    function continueLatestSave() {
+      const latest = getLatestSaveSlot();
+      if (latest) {
+        loadGameFromSlot(latest.slotKey);
+      }
+    }
+
+    function deleteSaveSlot(slotKey) {
+      const all = readAllSaves();
+      delete all[slotKey];
+      writeAllSaves(all);
+      SoundFX.click();
+      refreshStartContinueBanner();
+      openSaveLoadModal();
+    }
+
+    function exportVersionedHtmlFile() {
+      try {
+        const now = new Date();
+        const yy = String(now.getFullYear()).slice(-2);
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const dateKey = `${yy}${mm}${dd}`;
+        const verStorageKey = `samgukji_html_ver_${dateKey}`;
+        const nextVer = (parseInt(localStorage.getItem(verStorageKey) || '0', 10) || 0) + 1;
+        localStorage.setItem(verStorageKey, String(nextVer));
+
+        const fileName = `삼국지 천하쟁패 ${dateKey} v${nextVer}.html`;
+        const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        SoundFX.coin();
+        addLog(`📥 <b>[파일 이력 저장]</b> <b>${fileName}</b> 파일로 다운로드되었습니다.`, 'text-[#166534] font-bold', state.playerFaction);
+      } catch (e) {
+        SoundFX.bad();
+      }
+    }
+
+    function openSaveLoadModal() {
+      SoundFX.click();
+      const isGameActive = Boolean(state.factions && state.factions[state.playerFaction] && state.phase !== 'START');
+      const canManualSave = isGameActive && (state.phase === 'IDLE' || state.phase === 'MODAL');
+      const all = readAllSaves();
+
+      const slots = [
+        { key: 'auto',  title: '자동 저장 슬롯', isAuto: true },
+        { key: 'slot1', title: '수동 저장 슬롯 1', isAuto: false },
+        { key: 'slot2', title: '수동 저장 슬롯 2', isAuto: false },
+        { key: 'slot3', title: '수동 저장 슬롯 3', isAuto: false }
+      ];
+
+      const listHtml = slots.map(slot => {
+        const saved = all[slot.key];
+        let bodyInfo = '<div class="text-[11px] text-[#786550] mt-1">저장된 전황 기록이 없습니다.</div>';
+
+        if (saved && saved.playerFaction && saved.factions) {
+          const pKey = String(saved.playerFaction).toUpperCase();
+          const m = FACTIONS_META[pKey] || FACTIONS_META.SHU;
+          const pf = saved.factions[pKey] || {};
+          const cityCnt = Array.isArray(saved.cities) ? saved.cities.filter(c => c.owner === pKey).length : 0;
+
+          bodyInfo = `
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+              <span class="font-black ${m.text}">${m.name} (${m.lord})</span>
+              <span class="font-bold text-[#2d2218]">제 ${saved.day || 1} 일</span>
+              <span class="text-[#5c4d3c]">영지 <b>${cityCnt}</b>성</span>
+              <span class="text-[#b8862d]">금 ${(pf.gold || 0).toLocaleString()}</span>
+              <span class="text-[#166534]">병 ${(pf.troops || 0).toLocaleString()}</span>
+            </div>
+            <div class="text-[10px] text-[#8c7a64] mt-0.5">저장 시각: ${formatSaveTime(saved.savedAt)}</div>
+          `;
+        }
+
+        const saveActionHtml = !slot.isAuto
+          ? `<button type="button" onclick="if(saveGameToSlot('${slot.key}', false)) openSaveLoadModal();" ${canManualSave ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-lg text-[11px] font-black ${canManualSave ? 'bg-[#166534] hover:bg-[#14532d] text-white' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">저장</button>`
+          : `<span class="px-2 py-1 rounded bg-[#fef3c7] border border-[#c5a059]/50 text-[#92400e] text-[10px] font-bold">매 턴 자동</span>`;
+
+        const loadActionHtml = (saved && saved.playerFaction)
+          ? `<button type="button" onclick="loadGameFromSlot('${slot.key}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-[#1e40af] hover:bg-[#1e3a8a] text-white">불러오기</button>`
+          : '';
+
+        const deleteActionHtml = (saved && saved.playerFaction)
+          ? `<button type="button" onclick="deleteSaveSlot('${slot.key}')" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold bg-[#fee2e2] hover:bg-[#fecaca] text-[#991b1b] border border-[#991b1b]/40">삭제</button>`
+          : '';
+
+        return `
+          <div class="p-3 rounded-xl bg-[#fffdf8] border ${slot.isAuto ? 'border-[#c5a059]' : 'border-[#cbb99b]'} shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-royal font-black text-xs text-[#2d2218]">${slot.isAuto ? '🔄 ' : '📜 '}${slot.title}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${saveActionHtml}
+                ${loadActionHtml}
+                ${deleteActionHtml}
+              </div>
+            </div>
+            ${bodyInfo}
+          </div>
+        `;
+      }).join('');
+
+      const noticeHtml = !isGameActive
+        ? '<div class="text-[11px] text-[#786550] bg-[#f6efe2] p-2 rounded-lg border border-[#cbb99b]">※ 새 게임을 시작한 뒤 수동 슬롯에 현재 전황을 저장할 수 있습니다.</div>'
+        : (!canManualSave ? '<div class="text-[11px] text-[#991b1b] bg-[#fef2f2] p-2 rounded-lg border border-[#991b1b]/40">※ 이동 애니메이션 중에는 저장할 수 없으며, 턴 대기 중에 저장할 수 있습니다.</div>' : '');
+
+      openModal(
+        '💾 천하 전황 저장 · 불러오기',
+        '매 플레이어 턴마다 자동 저장되며, 수동 슬롯 3개 및 HTML 이력 파일 백업을 지원합니다.',
+        `<div id="diagnostics-dock"></div><div class="space-y-2">${noticeHtml}${listHtml}</div>`,
+        [
+          {
+            label: '📥 HTML 이력 파일 저장',
+            cls: 'bg-[#fef3c7] hover:bg-[#fde68a] text-[#92400e] border border-[#c5a059] font-black',
+            action: () => exportVersionedHtmlFile()
+          },
+          {
+            label: '닫기',
+            cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold',
+            action: () => closeModal()
+          }
+        ]
+      );
+      const diagnosticsDock = document.getElementById('diagnostics-dock');
+      const diagnosticsToggle = document.getElementById('mobile-diagnostics-toggle');
+      const diagnosticsPanel = document.getElementById('mobile-diagnostics');
+      if (diagnosticsDock && diagnosticsToggle && diagnosticsPanel) {
+        diagnosticsPanel.classList.remove('open');
+        diagnosticsToggle.setAttribute('aria-expanded', 'false');
+        diagnosticsToggle.textContent = '🛠 진단';
+        // v44: 강제 표시하고 저장/불러오기 모달 본문 최상단에 고정 배치
+        diagnosticsToggle.style.setProperty('display', 'inline-flex', 'important');
+        diagnosticsToggle.style.setProperty('visibility', 'visible', 'important');
+        diagnosticsToggle.style.setProperty('position', 'static', 'important');
+        diagnosticsToggle.style.setProperty('width', 'fit-content', 'important');
+        diagnosticsToggle.style.setProperty('z-index', '2', 'important');
+        diagnosticsPanel.style.setProperty('position', 'static', 'important');
+        diagnosticsPanel.style.setProperty('width', '100%', 'important');
+        diagnosticsDock.style.setProperty('display', 'flex', 'important');
+        diagnosticsDock.style.setProperty('visibility', 'visible', 'important');
+        // 이전 부모의 표시 상태에 영향을 받지 않도록 버튼과 패널을 직접 이동
+        diagnosticsDock.replaceChildren(diagnosticsToggle, diagnosticsPanel);
+        diagnosticsDock.insertAdjacentHTML('afterbegin',
+          '<div class="text-[11px] font-black text-[#6b4f2a]">🛠 모바일 실행 진단</div>');
+      }
+    }
+
+    /* ============================================================================
+       15. 2단계 군주 선택 & 초기화 바인딩
+       ============================================================================ */
+    let selectedStartFaction = 'SHU';
+    window.selectedScenarioId = 'warlords';
+
+    function selectStartScenario(scenarioId) {
+      if (!SCENARIO_META[scenarioId]) return;
+      window.selectedScenarioId = scenarioId;
+      SoundFX.click();
+      document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
+        btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
+        btn.classList.add('border-[#cbb99b]','bg-[#f6efe2]');
+      });
+      const chosen = document.getElementById(`scenario-${scenarioId}`);
+      if (chosen) {
+        chosen.classList.remove('border-[#cbb99b]','bg-[#f6efe2]');
+        chosen.classList.add('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
+      }
+      const desc = document.getElementById('scenario-description');
+      if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+    }
+    window.selectStartScenario = selectStartScenario;
+
+    function selectStartFaction(faction) {
+      if (!FACTIONS_META[faction]) return;
+      selectedStartFaction = faction;
+      SoundFX.click();
+
+      const styles = {
+        SHU: { border: 'border-[#166534]', ring: 'ring-[#166534]/35', dimBorder: 'border-[#166534]/45' },
+        WEI: { border: 'border-[#1e40af]', ring: 'ring-[#1e40af]/35', dimBorder: 'border-[#1e40af]/45' },
+        WU:  { border: 'border-[#991b1b]', ring: 'ring-[#991b1b]/35', dimBorder: 'border-[#991b1b]/45' }
+      };
+
+      ['SHU', 'WEI', 'WU'].forEach(key => {
+        const btn = document.getElementById(`btn-pick-${key}`);
+        if (!btn) return;
+        const st = styles[key];
+        btn.classList.remove('border-[#166534]', 'border-[#1e40af]', 'border-[#991b1b]', 'border-[#166534]/45', 'border-[#1e40af]/45', 'border-[#991b1b]/45', 'ring-2', 'ring-[#166534]/35', 'ring-[#1e40af]/35', 'ring-[#991b1b]/35', 'opacity-80');
+        if (key === faction) {
+          btn.classList.add(st.border, 'ring-2', st.ring);
+        } else {
+          btn.classList.add(st.dimBorder, 'opacity-80');
+        }
+      });
+
+      const confirmBtn = document.getElementById('btn-confirm-start');
+      if (confirmBtn) {
+        const m = FACTIONS_META[faction];
+        confirmBtn.innerText = `⚔️ ${m.name} (${m.lord})로 천하쟁패 시작하기`;
+      }
+    }
+
+    function confirmStartSelectedFaction() {
+      startGame(selectedStartFaction || 'SHU');
+    }
+
+    window.selectStartFaction = selectStartFaction;
+    window.confirmStartSelectedFaction = confirmStartSelectedFaction;
+
+    (function ensureStartFlowSafe() {
+      const origStart = window.startGame;
+      window.startGame = function(chosenFaction) {
+        try {
+          const sm = document.getElementById('start-modal');
+          if (sm) {
+            sm.classList.add('hidden');
+            sm.style.setProperty('display', 'none', 'important');
+          }
+          if (typeof origStart === 'function') {
+            origStart(chosenFaction);
+          }
+        } catch (err) {
+          console.error('startGame fallback:', err);
+          const sm = document.getElementById('start-modal');
+          if (sm) {
+            sm.classList.add('hidden');
+            sm.style.setProperty('display', 'none', 'important');
+          }
+        }
+      };
+    })();
+
+
+    function bindStartButtons() {
+      selectStartScenario(window.selectedScenarioId || 'warlords');
+      selectStartFaction(selectedStartFaction);
+      refreshStartContinueBanner();
+      setupMinimapInteraction();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        bindStartButtons();
+        setupMapInteractions();
+      });
+    } else {
+      bindStartButtons();
+      setupMapInteractions();
+    }
+
+    /* ============================================================================
+       16. 보드 행군 픽셀아트 무장 캐릭터 & 사용자 이미지 -> 3D 픽셀아트 변환·적용기
+       ============================================================================ */
+    const CUSTOM_3D_PIXEL_ASSETS = (() => {
+      try {
+        const raw = localStorage.getItem('samgukji_custom_3d_pixel_assets_v1');
+        const parsed = raw ? JSON.parse(raw) : {};
+        return Object.assign({ SHU: '', WEI: '', WU: '' }, parsed || {});
+      } catch (e) {
+        return { SHU: '', WEI: '', WU: '' };
+      }
+    })();
+
