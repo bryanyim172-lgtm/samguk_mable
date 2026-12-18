@@ -131,7 +131,6 @@
       let previousX = a.x;
       let previousY = a.y;
       activeRoadMarch = { factionKey, fromIndex, toIndex, a, b, c, progress:0, frame:0, started, duration };
-      renderAll();
       let lastFrame = started;
       function tick(now) {
         if (!activeRoadMarch || activeRoadMarch.factionKey !== factionKey) { done(); return; }
@@ -171,6 +170,8 @@
       const f = state.factions[factionKey];
       const meta = FACTIONS_META[factionKey];
       let remaining = steps;
+      if (state.cameraFollow) centerCameraOnTile(f.pos, false);
+      renderAll();
 
       function advanceOneStep(chosenEdge = null) {
         const edges = getForwardEdges(f.pos, f.prevPos);
@@ -247,14 +248,11 @@
         f.walkFrame = ((f.walkFrame || 0) + 1) % 8;
         const stepFrom = f.pos;
         SoundFX.step();
-        renderAll();
         animateFactionAlongRoad(factionKey, stepFrom, picked.to, () => {
           f.prevPos = stepFrom;
           f.pos = picked.to;
           tryCollectPassByTax(factionKey, f.pos);
-          if (state.cameraFollow) centerCameraOnTile(f.pos, true);
           remaining--;
-          renderAll();
           if (remaining <= 0) {
             f.isWalking = false;
             f.walkFrame = 0;
@@ -262,10 +260,10 @@
             if (offerRedHareBonus) {
               openRedHareBonusModal(factionKey);
             } else {
-              setTimeout(() => handleTileArrival(factionKey, f.pos), getStepDelay(240));
+              handleTileArrival(factionKey, f.pos);
             }
           } else {
-            setTimeout(() => advanceOneStep(null), getStepDelay(80));
+            advanceOneStep(null);
           }
         });
       }
