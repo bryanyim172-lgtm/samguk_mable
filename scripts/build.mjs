@@ -6,7 +6,7 @@ const game = await readFile(new URL('../src/game.js', import.meta.url), 'utf8');
 const diagnostics = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
 
 const replacements = [
-  ['<!-- BUILD:STYLES -->', '<style>>\n' + styles + '\n</style>'],
+  ['<!-- BUILD:STYLES -->', '<style>' + styles + '</style>'],
   ['<!-- BUILD:GAME_SCRIPT -->', '<script>' + game + '</script>'],
   ['<!-- BUILD:DIAGNOSTICS_SCRIPT -->', '<script>' + diagnostics + '</script>'],
 ];
