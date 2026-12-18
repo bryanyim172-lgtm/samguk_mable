@@ -4,9 +4,12 @@ const template = await readFile(new URL('../index.template.html', import.meta.ur
 const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const gameParts = await Promise.all([
   '00-foundation-and-map.js',
-  '10-gameplay-and-ui.js',
-  '20-character-assets.js',
-  '30-character-tools.js',
+  '10-board-ui-and-turns.js',
+  '20-movement-and-events.js',
+  '30-city-diplomacy-and-battle.js',
+  '40-economy-and-save.js',
+  '50-character-assets.js',
+  '60-character-tools.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const game = gameParts.join('');
 const diagnostics = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
