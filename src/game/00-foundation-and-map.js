@@ -1159,7 +1159,7 @@
       turnIndex: 0,
       roundCompletedFactions: new Set(),
       day: 1,
-      speedMultiplier: 1,
+      speedMultiplier: 2,
       cameraFollow: true,
       redHarePreview: false,
       consecutiveDoubles: 0,
@@ -1200,11 +1200,11 @@
 
     function toggleGameSpeed() {
       SoundFX.click();
-      state.speedMultiplier = (state.speedMultiplier === 2) ? 1 : 2;
+      state.speedMultiplier = (state.speedMultiplier >= 4) ? 2 : 4;
       const btn = document.getElementById('btn-speed-toggle');
       if (btn) {
         btn.innerText = `${state.speedMultiplier}x`;
-        if (state.speedMultiplier === 2) {
+        if (state.speedMultiplier === 4) {
           btn.classList.remove('bg-[#b45309]', 'hover:bg-[#92400e]');
           btn.classList.add('bg-[#166534]', 'hover:bg-[#14532d]');
         } else {
