@@ -1722,6 +1722,16 @@
       grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
       grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
       grid.dataset.mapId = state.worldMap.id;
+      const isWarlords190 = state.worldMap.id === 'map-warlords-190-v1';
+      const legacyDecor = document.getElementById('terrain-decor-svg');
+      const centerPlaque = document.getElementById('board-center-plaque');
+      const routeGuide = document.getElementById('route-guide-svg');
+      if (legacyDecor) legacyDecor.style.display = isWarlords190 ? 'none' : '';
+      if (centerPlaque) centerPlaque.style.display = isWarlords190 ? 'none' : '';
+      if (routeGuide) {
+        const boardSize = getActiveBoardPixelSize();
+        routeGuide.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      }
       grid.querySelectorAll('.map-tile').forEach(el => el.remove());
 
       state.tiles.forEach((tile, idx) => {
