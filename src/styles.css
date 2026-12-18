@@ -71,6 +71,8 @@
       left: 0;
     }
     .board-grid-159 {
+      position: relative;
+      isolation: isolate;
       display: grid;
       grid-template-columns: repeat(23, 46px);
       grid-template-rows: repeat(24, 46px);
