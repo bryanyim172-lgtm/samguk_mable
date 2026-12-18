@@ -825,7 +825,7 @@
       </div>
       <div class="flex items-center gap-1 shrink-0">
         <button type="button" id="btn-speed-toggle" onclick="toggleGameSpeed()" title="행군 및 연출 속도 전환" class="px-1.5 py-1 rounded text-[10px] font-black bg-[#b45309] hover:bg-[#92400e] text-[#fff7e6] border border-[#fcd34d]/70 whitespace-nowrap active:scale-95">
-          1x
+          2x
         </button>
         <button type="button" onclick="openSaveLoadModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#1e3a8a] hover:bg-[#1e40af] text-[#dbeafe] border border-[#93c5fd]/60 whitespace-nowrap active:scale-95">
           저장/불러오기
@@ -1095,7 +1095,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v64</span><span>·</span><span>군주·카메라 동시 이동</span>
+            <span>BUILD</span><span>v65</span><span>·</span><span>기본 행군 2배속</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -2349,7 +2349,7 @@
       turnIndex: 0,
       roundCompletedFactions: new Set(),
       day: 1,
-      speedMultiplier: 1,
+      speedMultiplier: 2,
       cameraFollow: true,
       redHarePreview: false,
       consecutiveDoubles: 0,
@@ -2390,11 +2390,11 @@
 
     function toggleGameSpeed() {
       SoundFX.click();
-      state.speedMultiplier = (state.speedMultiplier === 2) ? 1 : 2;
+      state.speedMultiplier = (state.speedMultiplier >= 4) ? 2 : 4;
       const btn = document.getElementById('btn-speed-toggle');
       if (btn) {
         btn.innerText = `${state.speedMultiplier}x`;
-        if (state.speedMultiplier === 2) {
+        if (state.speedMultiplier === 4) {
           btn.classList.remove('bg-[#b45309]', 'hover:bg-[#92400e]');
           btn.classList.add('bg-[#166534]', 'hover:bg-[#14532d]');
         } else {
@@ -4277,7 +4277,7 @@
       const bend = axisAligned ? 0 : seed * 1.4;
       const c = { x:(a.x+b.x)/2-(dy/len)*bend, y:(a.y+b.y)/2+(dx/len)*bend };
       const started = performance.now();
-      const duration = Math.max(340, Math.min(500, getStepDelay(390)));
+      const duration = Math.max(100, getStepDelay(390));
       const followCameraInLockstep = Boolean(state.cameraFollow);
       let previousX = a.x;
       let previousY = a.y;
@@ -4288,7 +4288,7 @@
         if (!activeRoadMarch || activeRoadMarch.factionKey !== factionKey) { done(); return; }
         const m = activeRoadMarch;
         m.progress = Math.min(1, (now - m.started) / m.duration);
-        if (now - lastFrame >= 105) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
+        if (now - lastFrame >= getStepDelay(105)) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
 
         const t = m.progress;
         const q = 1 - t;
