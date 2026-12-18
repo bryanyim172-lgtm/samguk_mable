@@ -183,6 +183,13 @@
     }
 
     function moveTokenStepByStep(factionKey, steps, offerRedHareBonus = false) {
+      const movingFaction = state.factions[factionKey];
+      if (!movingFaction || movingFaction.isNeutralLord || movingFaction.canMove === false) {
+        if (movingFaction && movingFaction.isNeutralLord) {
+          addLog(`🛡️ [중립 군주 수비] ${FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
+        }
+        return;
+      }
       state.phase = 'MOVING';
       const f = state.factions[factionKey];
       const meta = FACTIONS_META[factionKey];
@@ -391,6 +398,11 @@
     }
 
     function endTurn() {
+      // 저장 데이터/이전 버전 상태가 섞여도 중립 군주에게 턴이 넘어가지 않도록 방어한다.
+      if (Array.isArray(state.turnOrder)) {
+        state.turnOrder = state.turnOrder.filter(key => !isNeutralLordFaction(key));
+        if (state.turnIndex >= state.turnOrder.length) state.turnIndex = 0;
+      }
       cleanupActiveMiniGame();
       closeModal();
       state.phase = 'TURN_ENDING';
