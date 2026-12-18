@@ -4,6 +4,7 @@ const template = await readFile(new URL('../index.template.html', import.meta.ur
 const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const gameParts = await Promise.all([
   '00-foundation-and-map.js',
+  '05-world-map-model.js',
   '10-board-ui-and-turns.js',
   '20-movement-and-events.js',
   '30-city-diplomacy-and-battle.js',
