@@ -67,17 +67,12 @@
       if (!img || !img.complete || !img.naturalWidth) return;
       const faction = state.factions[factionKey];
       const flip = faction && faction.facing === 'left' && CUSTOM_3D_PIXEL_ASSETS[factionKey];
-      // 기본 손권 스프라이트는 원본 64px 캔버스 안에서 실제 인물 실루엣이
-      // 좌우로 더 좁게 차지한다. 기존 균일 확대만으로는 폭이 충분히 보정되지
-      // 않아 발바닥 Y는 유지하고 가로 폭만 확장한다. 사용자 지정 이미지는 제외.
-      const isDefaultSunQuan = factionKey === 'WU' && !CUSTOM_3D_PIXEL_ASSETS.WU;
-      const drawWidth = isDefaultSunQuan ? 56 : 40;
-      const drawHeight = isDefaultSunQuan ? 47.2 : 40;
+      // 유비·조조·손권 기본 스프라이트의 표시 영역과 발바닥 기준을 통일한다.
+      const drawWidth = 40;
+      const drawHeight = 40;
       const left = x - drawWidth / 2;
       const top = y - drawHeight;
       ctx.save();
-      // 모든 스프라이트는 원본 알파를 그대로 유지한다. 손권은 원본 팔레트가
-      // 다른 군주보다 밝고 채도가 낮아 배경에 묻히므로 색상 대비와 윤곽 그림자만 보강.
       ctx.globalAlpha = 1;
       if (factionKey === 'WU' && !CUSTOM_3D_PIXEL_ASSETS.WU) {
         ctx.filter = 'saturate(1.32) contrast(1.22)';
