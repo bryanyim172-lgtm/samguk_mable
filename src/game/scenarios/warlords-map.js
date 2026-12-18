@@ -88,6 +88,33 @@
       return adj;
     })();
 
+/* v75: 도로 화면 경로를 이동 그래프와 분리한 독립 기하 데이터로 확정한다.
+   좌표계는 월드맵 SVG viewBox(1150x1200)이며 v74 렌더링과 동일한 곡선을 보존한다. */
+Object.keys(GRAPH_ADJ).forEach(rawFrom => {
+  const from = Number(rawFrom);
+  (GRAPH_ADJ[rawFrom] || []).forEach(edge => {
+    const low = Math.min(from, edge.to), high = Math.max(from, edge.to);
+    const a = TRACK_COORDS[low], b = TRACK_COORDS[high];
+    if (!a || !b) return;
+    const x1 = 12 + (a.c - 1) * 49 + 23;
+    const y1 = 12 + (a.r - 1) * 49 + 29;
+    const x2 = 12 + (b.c - 1) * 49 + 23;
+    const y2 = 12 + (b.r - 1) * 49 + 29;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const bendSeed = ((low * 17 + high * 11) % 9) - 4;
+    const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
+    const cx = (x1 + x2) / 2 - (dy / len) * bend;
+    const cy = (y1 + y2) / 2 + (dx / len) * bend;
+    edge.geometry = {
+      type: 'quadratic',
+      coordinateSpace: 'board-svg',
+      start: { x: x1, y: y1 },
+      control: { x: cx, y: cy },
+      end: { x: x2, y: y2 }
+    };
+  });
+});
 
 const WARLORDS_TERRAIN_CELLS = (() => {
   const cells = [];
