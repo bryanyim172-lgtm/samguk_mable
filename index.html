@@ -2608,7 +2608,7 @@
     function applyCameraTransform(smooth = false) {
       const layer = document.getElementById('board-transform-layer');
       if (!layer) return;
-      layer.style.transition = 'none';
+      layer.style.transition = smooth ? 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
       layer.style.transform = `translate3d(${cam.x}px, ${cam.y}px, 0) scale(${cam.scale})`;
 
       const grid = document.getElementById('board-grid');
