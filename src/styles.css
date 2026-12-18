@@ -810,3 +810,8 @@
     }
 
   
+/* v80: scenario-specific geography layers */
+#worldmap-terrain-layer .map-river-main { fill:none; stroke:#4d91a7; stroke-width:27; stroke-linecap:round; stroke-linejoin:round; opacity:.78; }
+#worldmap-terrain-layer .map-river-secondary { fill:none; stroke:#6ba5b2; stroke-width:17; stroke-linecap:round; stroke-linejoin:round; opacity:.68; }
+#worldmap-terrain-layer .map-mountain-ridge { fill:none; stroke:#716d60; stroke-width:25; stroke-linecap:round; stroke-linejoin:round; opacity:.38; stroke-dasharray:2 8; }
+#board-grid[data-map-id="map-warlords-190-v1"] { background:radial-gradient(ellipse at 48% 48%,#e5dfb9 0%,#d4d0a5 50%,#c6c49a 100%) !important; }
