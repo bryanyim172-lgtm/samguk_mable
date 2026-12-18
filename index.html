@@ -1095,7 +1095,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v60</span><span>·</span><span>손권 명암 대비 개선</span>
+            <span>BUILD</span><span>v64</span><span>·</span><span>군주·카메라 동시 이동</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -4278,6 +4278,9 @@
       const c = { x:(a.x+b.x)/2-(dy/len)*bend, y:(a.y+b.y)/2+(dx/len)*bend };
       const started = performance.now();
       const duration = Math.max(340, Math.min(500, getStepDelay(390)));
+      const followCameraInLockstep = Boolean(state.cameraFollow);
+      let previousX = a.x;
+      let previousY = a.y;
       activeRoadMarch = { factionKey, fromIndex, toIndex, a, b, c, progress:0, frame:0, started, duration };
       renderAll();
       let lastFrame = started;
@@ -4286,10 +4289,27 @@
         const m = activeRoadMarch;
         m.progress = Math.min(1, (now - m.started) / m.duration);
         if (now - lastFrame >= 105) { m.frame = (m.frame + 1) % 8; lastFrame = now; }
+
+        const t = m.progress;
+        const q = 1 - t;
+        const currentX = q*q*m.a.x + 2*q*t*m.c.x + t*t*m.b.x;
+        const currentY = q*q*m.a.y + 2*q*t*m.c.y + t*t*m.b.y;
+
+        // 군주 스프라이트의 실제 프레임 이동량만큼 카메라를 같은 프레임에 반대 방향으로 이동한다.
+        // 별도의 추적 지연이나 도착 후 재중앙 이동 없이 군주가 화면에서 같은 자리를 유지한다.
+        if (followCameraInLockstep) {
+          cam.x -= (currentX - previousX) * cam.scale;
+          cam.y -= (currentY - previousY) * cam.scale;
+          applyCameraTransform(false, false);
+        }
+        previousX = currentX;
+        previousY = currentY;
+
         renderCharacterCanvas();
         if (m.progress < 1) requestAnimationFrame(tick);
         else {
           activeRoadMarch = null;
+          if (followCameraInLockstep) renderMinimap();
           renderAll();
           done();
         }
@@ -4312,8 +4332,7 @@
             if (factionKey === state.playerFaction && f.stratagems.includes('compass') && isItemToggleOn('compass')) {
               state.phase = 'MODAL';
               renderAll();
-              if (state.cameraFollow) centerCameraOnTile(f.pos, true);
-              const currTile = state.tiles[f.pos];
+                  const currTile = state.tiles[f.pos];
               const forkName = currTile ? currTile.name : `${f.pos + 1}번 갈림길`;
               const numBadges = ['①', '②', '③', '④'];
 
