@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v102 · 가도 표시 간소화</title>
+  <title>삼국지 천하쟁패 261219 v103 · 특수 시설 정리</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1439,15 +1439,14 @@ const WARLORDS_190_MAP = (() => {
  ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300]
  ];
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
- const facilityKinds={'r_tongguan':'gate','r_hulao':'gate','r_henei_pass':'ferry','r_taihang_south':'fort','r_yan_gate':'gate','r_huai_east':'ferry','r_taiyuan_road':'fort'};
- const addRoad=(id,name,x,y)=>{const facilityType=facilityKinds[id]||null;return addNode({id,name,x,y,kind:facilityType?'facility':'road',tileType:facilityType?'facility':'road',facilityType,cityId:null});};
+ const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
  [
- ['r_tongguan','동관',5,12],['r_hangu','함곡관',8,10],['r_hulao','호로관',11,9],['r_henei_pass','하내 나루',11,8],
- ['r_taihang_south','태항 남로',12,5],['r_taiyuan_road','병주 산길',11,3],['r_yetaihang','태항 관문',14,6],
- ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 관문',21,3],['r_pingyuan_road','평원 동로',18,7],
+ ['r_tongguan','관중 동쪽 가도',5,12],['r_hangu','함곡관',8,10],['r_hulao','낙양 동쪽 가도',11,9],['r_henei_pass','하내 북쪽 가도',11,8],
+ ['r_taihang_south','태항 남쪽 가도',12,5],['r_taiyuan_road','병주 산악 가도',11,3],['r_yetaihang','태항 관문',14,6],
+ ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 남쪽 가도',21,3],['r_pingyuan_road','평원 동로',18,7],
  ['r_xuzhou_road','서주 북로',20,11],['r_xiapi_road','하비 남로',22,15],['r_puyang_road','복양 동로',17,9],
  ['r_chenliu_road','진류 서쪽 가도',14,11],['r_xuchang_road','허창 북로',14,14],['r_wancheng_road','완성 북로',11,14],
- ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안로',18,18],['r_liubei_road','평원 야영로',18,8]
+ ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안 가도',18,18],['r_liubei_road','평원 야영로',18,8]
  ].forEach(a=>addRoad(...a));
  const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
  const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
@@ -1640,7 +1639,7 @@ const WARLORDS_190_MAP = (() => {
    reservedFacilityNodes.add(node.id);
   });
  });
- // 관문·나루·요새와 새로 추가한 상점 시설의 각 타일에 단일 이벤트 소유자를 등록한다.
+ // 새로 추가한 상점 시설의 각 타일에 단일 이벤트 소유자를 등록한다.
  nodes.filter(node=>node.tileType==='facility'&&node.facilityType).forEach(node=>{
   if(node.eventOwner)throw new Error('Overlapping event owner on facility node: '+node.id);
   node.eventOwner={type:'facility',id:'facility-'+node.id};
@@ -2027,15 +2026,6 @@ const WARLORDS_190_MAP = (() => {
       const customUrl = MAP_ASSET_URLS[subtype];
       if (customUrl) {
         return `<img src="${customUrl}" alt="${subtype}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
-      }
-      if (subtype === 'gate') {
-        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="3" y="4" width="18" height="11" fill="#9a7650"/><rect x="5" y="1" width="4" height="6" fill="#5b4325"/><rect x="15" y="1" width="4" height="6" fill="#5b4325"/><rect x="9" y="8" width="6" height="7" fill="#2c1e12"/><path d="M3 4h18" stroke="#ead7b5" stroke-width="2"/></svg>';
-      }
-      if (subtype === 'ferry') {
-        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><path d="M2 10h20l-4 5H6z" fill="#8b5a2b"/><rect x="10" y="3" width="4" height="7" fill="#e8d7b8"/><path d="M2 7h5M17 7h5M4 3h4M16 3h4" stroke="#2563eb" stroke-width="1.5"/></svg>';
-      }
-      if (subtype === 'fort') {
-        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="4" y="5" width="16" height="10" fill="#8b7355"/><path d="M3 5V2h4v3M10 5V1h4v4M17 5V2h4v3" fill="#6b4423" stroke="#4b3828"/><rect x="10" y="9" width="4" height="6" fill="#2c1e12"/></svg>';
       }
       if (subtype === 'barracks') {
         return `
@@ -4450,7 +4440,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#115e59] leading-none">${tile.name}</span>`;
           } else {
             borderCls = 'border-2 border-[#c5a059] bg-[#fef3c7] castle-tile-3d';
-            const tagTxt = tile.subtype === 'gate' ? '관문' : tile.subtype === 'ferry' ? '나루' : tile.subtype === 'fort' ? '요새' : tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
+            const tagTxt = tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
             topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}${forkTagHtml}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#78350f] leading-none">${tile.name}</span>`;
           }
@@ -8689,6 +8679,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               </div>
             </div>
           `,
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
+      } else {
+        openModal(
+          '일반 가도',
+          '현재 사용할 수 없는 특수 시설 기록입니다. 행군을 계속합니다.',
+          '<div class="p-3 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-sm text-[#5c4d3c]">이 장소에는 현재 별도 이벤트가 없습니다.</div>',
           [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
         );
       }
