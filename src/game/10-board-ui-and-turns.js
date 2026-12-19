@@ -429,61 +429,48 @@
         let botLabel = '';
 
         if (tile.cityApproach) {
-          const city = getCityByTile(tile);
-          const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
+          // 성 주변 접근 가도에는 도시명을 중복 표기하지 않는다.
           borderCls = 'worldmap-castle-road';
           topLabel = '';
-          midLabel = '<span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          midLabel = getRoadConnectivityArtworkHtml(idx);
           botLabel = '';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
-          const isCore = (tile.zonePart === 'core');
+          const isCore = tile.zonePart === 'core';
           const castleSvg = getCastleTileArtworkHtml(city, tile);
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
+          const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const lordName = ownerMeta ? ownerMeta.lord : '중립';
+          const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
+          const castleInfo = isCore ? `
+            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, 병력 ${troopCount}">
+              <div class="castle-info-name-row">
+                <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
+                <span class="castle-info-city">${city.name}</span>
+              </div>
+              <div class="castle-info-detail castle-info-lord">${lordName}</div>
+              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
+            </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
-            if (isCore) {
-              if (city.owner) {
-                const m = FACTIONS_META[city.owner];
-                const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성">${m.short} · ★${city.level}</span>`;
-              } else {
-                topLabel = `<span class="castle-neutral-label">중립 · ★${city.level}</span>`;
-              }
-              midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
-              botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;
-            } else {
-              topLabel = '';
-              midLabel = castleSvg;
-              botLabel = '';
-            }
+          } else if (city.owner) {
+            const m = FACTIONS_META[city.owner];
+            borderCls = isCore
+              ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
+              : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
           } else {
-            const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
-            if (city.owner) {
-              const m = FACTIONS_META[city.owner];
-              borderCls = isCore
-                ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
-                : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
-              topLabel = isCore
-                ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}</span>`
-                : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}</span>`;
-            } else {
-              borderCls = isCore
-                ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
-                : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
-              topLabel = isCore
-                ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}</span>`
-                : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}</span>`;
-            }
-            midLabel = isCore
-              ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
-              : `${castleSvg}<span class="lod-sub-name text-[7.5px] font-bold text-[#3a2e23] leading-none truncate w-full">${city.name}</span>`;
-            botLabel = isCore
-              ? `<span class="lod-detail text-[7px] font-extrabold text-[#b8862d] leading-none">${Math.round(city.troops / 100) / 10}k</span>`
-              : '';
+            borderCls = isCore
+              ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
+              : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
           }
+          // 성 이름·군주·병력은 중앙 본영의 단일 고정 크기 오버레이에서만 표시한다.
+          topLabel = '';
+          midLabel = `${castleSvg}${castleInfo}`;
+          botLabel = '';
+        }
         } else if (tile.type === 'facility') {
           const facSvg = getFacilityArtworkHtml(tile);
           const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
