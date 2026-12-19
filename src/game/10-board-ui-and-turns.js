@@ -491,13 +491,15 @@
             const roadColor = approachCity && approachCity.owner
               ? (FACTION_HEX[approachCity.owner] || FACTION_HEX.NEU).main : '#a67c46';
             el.style.setProperty('--castle-road-owner', roadColor);
+            el.dataset.castleApproach = 'true';
           }
           if (tile.type === 'city') {
             const castleCity = getCityByTile(tile);
             const castleColor = castleCity && castleCity.owner
               ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
             el.style.setProperty('--castle-owner-color', castleColor);
-            el.classList.add(castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
+            el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
+            el.classList.add('worldmap-castle-cell', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
           } else if (tile.type === 'facility' && tile.facilityPart) {
