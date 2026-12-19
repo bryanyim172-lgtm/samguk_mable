@@ -904,6 +904,9 @@
 
 
 /* v120: 이슈 #7 원본 1x2 흙길 타일의 노면 질감을 전체 일반 가도에 적용. */
+
+/* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
+@media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
 </style>
 
   </head>
@@ -10727,5 +10730,3 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
 </body>
 </html>
-/* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
-@media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
