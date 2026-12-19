@@ -1887,6 +1887,8 @@
       if (priorBadge) priorBadge.remove();
     }
 
+    // v125: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
+    // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
       const map = state.worldMap;
@@ -1894,62 +1896,92 @@
       const previous = document.getElementById('worldmap-road-network');
       if (previous) previous.remove();
 
-      const ns = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(ns, 'svg');
-      svg.id = 'worldmap-road-network';
-      const boardSize = getActiveBoardPixelSize();
-      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
-      svg.setAttribute('width', '100%');
-      svg.setAttribute('height', '100%');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-centerline-renderer');
-      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:geometricPrecision;';
-      svg.setAttribute('aria-hidden', 'true');
-
       const nodes = map.nodes || [];
       const nodeById = new Map(nodes.map(node => [node.id, node]));
-      const isRoad = node => Boolean(node && node.tileType === 'road' && !node.facilityType && node.zonePart !== 'core' && node.zonePart !== 'wall');
-      const create = (tag, attrs, parent) => {
-        const element = document.createElementNS(ns, tag);
-        Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
-        if (parent) parent.appendChild(element);
-        return element;
-      };
-      const defs = create('defs', {}, svg);
-      const pattern = create('pattern', {id:'world-road-dirt-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
-      create('image', {href:WORLD_ROAD_TILE_DATA_URI,x:0,y:0,width:49,height:49,preserveAspectRatio:'none'}, pattern);
-      const marblePattern = create('pattern', {id:'world-road-marble-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
-      create('rect', {x:0,y:0,width:49,height:49,fill:'#cfc5b0'}, marblePattern);
-      create('path', {d:'M0 16.3H49 M0 32.6H49 M16.3 0V49 M32.6 0V49',stroke:'#a99f8d','stroke-width':1,opacity:.72}, marblePattern);
-      const layer = create('g', {class:'road-edge-centerlines'}, svg);
-      const seen = new Set();
-
+      const neighbors = new Map(nodes.map(node => [node.id, []]));
       (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
-        if (!isRoad(from) || !isRoad(to)) return;
-        const pair = [edge.from, edge.to].sort().join('|');
-        if (seen.has(pair)) return;
-        seen.add(pair);
-        const g = edge.geometry || {};
-        const point = node => ({x:12 + (node.x - 0.5) * 49, y:12 + (node.y - 0.5) * 49});
-        const p0 = g.start && Number.isFinite(g.start.x) ? g.start : point(from);
-        const p1 = g.end && Number.isFinite(g.end.x) ? g.end : point(to);
-        let d = 'M ' + p0.x + ' ' + p0.y + ' ';
-        if (g.type === 'quadratic' && g.control && Number.isFinite(g.control.x) && Number.isFinite(g.control.y)) {
-          d += 'Q ' + g.control.x + ' ' + g.control.y + ' ' + p1.x + ' ' + p1.y;
-        } else if (g.type === 'cubic' && g.control1 && g.control2) {
-          d += 'C ' + g.control1.x + ' ' + g.control1.y + ' ' + g.control2.x + ' ' + g.control2.y + ' ' + p1.x + ' ' + p1.y;
-        } else {
-          d += 'L ' + p1.x + ' ' + p1.y;
-        }
-        const marble = Boolean(from.cityApproach || to.cityApproach);
-        const texture = marble ? 'url(#world-road-marble-pattern)' : 'url(#world-road-dirt-pattern)';
-        const group = create('g', {class:marble ? 'world-road-edge world-road-marble' : 'world-road-edge world-road-dirt','data-road-edge':edge.id}, layer);
-        create('path', {d,fill:'none',stroke:marble?'#746b5c':'#765a39','stroke-width':31,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.92}, group);
-        create('path', {d,fill:'none',stroke:texture,'stroke-width':27,'stroke-linecap':'round','stroke-linejoin':'round'}, group);
-        create('path', {d,fill:'none',stroke:marble?'#eee6d7':'#ddc18f','stroke-width':1.1,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.7}, group);
+        const from = nodeById.get(edge.from);
+        const to = nodeById.get(edge.to);
+        if (from && to) neighbors.get(from.id).push(to);
       });
-      grid.appendChild(svg);
+
+      const directionBetween = (from, to) => {
+        const dx = Number(to.x) - Number(from.x);
+        const dy = Number(to.y) - Number(from.y);
+        if (dx === 0 && dy < 0) return 'N';
+        if (dx > 0 && dy === 0) return 'E';
+        if (dx === 0 && dy > 0) return 'S';
+        if (dx < 0 && dy === 0) return 'W';
+        return null;
+      };
+      const directionOrder = ['N','E','S','W'];
+      const spriteFor = (connections, node, material, cityDirection) => {
+        const dirs = directionOrder.filter(dir => connections.has(dir));
+        const count = dirs.length;
+        const variant = Math.abs((Number(node.x) || 0) * 31 + (Number(node.y) || 0) * 17) % 3;
+        if (material === 'marble' && cityDirection && count === 2 &&
+            ((connections.has('E') && connections.has('W')) || (connections.has('N') && connections.has('S')))) {
+          const rotation = ({E:0,S:90,W:180,N:270})[cityDirection];
+          return {row:1,col:1,rotation};
+        }
+        if (count === 0) return {row:0,col:3,rotation:0};
+        if (count === 1) {
+          const rotation = ({N:0,E:90,S:180,W:270})[dirs[0]];
+          return {row:2,col:3,rotation};
+        }
+        if (count === 2) {
+          if (connections.has('E') && connections.has('W')) return {row:0,col:variant,rotation:0};
+          if (connections.has('N') && connections.has('S')) {
+            return {row:variant === 0 ? 1 : 2,col:variant === 0 ? 2 : variant === 1 ? 3 : 0,rotation:0};
+          }
+          // Atlas corner 기본 방향은 서쪽+남쪽이며 90도 단위로 회전한다.
+          const key = dirs.join('');
+          const rotation = key === 'SW' ? 0 : key === 'NW' ? 90 : key === 'EN' ? 180 : 270;
+          return {row:1,col:0,rotation};
+        }
+        if (count === 3) {
+          // Atlas T자 기본 방향은 북쪽만 막힌 형태(W+E+S).
+          const missing = directionOrder.find(dir => !connections.has(dir));
+          const rotation = ({N:0,E:90,S:180,W:270})[missing];
+          return {row:2,col:1,rotation};
+        }
+        return {row:2,col:2,rotation:0};
+      };
+
+      const scale = 46 / WORLD_ROAD_ATLAS_LAYOUT.tileSize;
+      nodes.forEach(node => {
+        if (!node || node.tileType !== 'road' || node.facilityType ||
+            node.zonePart === 'core' || node.zonePart === 'wall') return;
+        const tileIndex = Number.isInteger(node.legacyIndex)
+          ? node.legacyIndex
+          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
+        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
+        const tileEl = document.getElementById('tile-el-' + tileIndex);
+        if (!tileEl) return;
+
+        const linked = neighbors.get(node.id) || [];
+        const connections = new Set();
+        let cityDirection = null;
+        linked.forEach(other => {
+          const direction = directionBetween(node, other);
+          if (!direction) return;
+          connections.add(direction);
+          if (other.tileType === 'city' && other.cityId) cityDirection = direction;
+        });
+
+        const material = node.cityApproach ? 'marble' : 'dirt';
+        const sprite = spriteFor(connections, node, material, cityDirection);
+        const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const y = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.row * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const atlasUrl = material === 'marble' ? WORLD_ROAD_MARBLE_ATLAS_URL : WORLD_ROAD_DIRT_ATLAS_URL;
+
+        tileEl.dataset.roadSprite = material + '-' + sprite.row + '-' + sprite.col;
+        tileEl.style.setProperty('--road-atlas-url', 'url("' + atlasUrl + '")');
+        tileEl.style.setProperty('--road-sprite-x', (-x * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-y', (-y * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-rotation', sprite.rotation + 'deg');
+        tileEl.style.zIndex = '5';
+      });
     }
     /* ============================================================================
        6. 게임 초기화 및 UI 렌더링

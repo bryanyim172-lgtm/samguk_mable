@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v124 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v125 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -780,14 +780,33 @@
     #board-grid .worldmap-road-cell {
       background: transparent !important;
       background-color: transparent !important;
-      background-image: none !important;
       border-color: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
+      padding: 0 !important;
+      isolation: isolate;
       z-index: 5;
     }
-    #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
-    #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
+    #board-grid .worldmap-road-cell[data-road-sprite]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: var(--road-atlas-url);
+      background-repeat: no-repeat;
+      background-size: 198.375px 149.5px;
+      background-position: var(--road-sprite-x) var(--road-sprite-y);
+      image-rendering: pixelated;
+      transform: rotate(var(--road-sprite-rotation, 0deg));
+      transform-origin: center;
+    }
+    #board-grid .worldmap-road-cell > span {
+      position: relative;
+      z-index: 2;
+      text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85);
+    }
+    #board-grid .worldmap-road-cell .road-connectivity-art { display: none; }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
    개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
     #board-grid .worldmap-road-cell.tile-reach-glow,
@@ -1422,7 +1441,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v124 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v125 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1535,8 +1554,11 @@ const WARLORDS_CASTLE_ATLAS_RECTS = [
   [[205,866,306,207],[705,875,309,201],[1198,869,325,210],[1700,864,324,216],[2190,850,346,242]],
   [[204,1157,308,308],[704,1169,310,298],[1198,1166,325,305],[1700,1166,325,305],[2193,1144,345,344]]
 ];
-// Issue #7 original dirt-road sprite, optimized for mobile rendering.
-const WORLD_ROAD_TILE_DATA_URI = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAAwADADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAgUBAwQA/8QANRAAAQQBAQUEBQ0AAAAAAAAAAQIDBBEAUQUSITFBExRxkRUiUmFiIyQyQkNTcoGCkpOx0f/EABgBAQEBAQEAAAAAAAAAAAAAAAEAAwIF/8QAGBEBAAMBAAAAAAAAAAAAAAAAABMhUQH/2gAMAwEAAhEDEQA/ALksbO3R8lG5eyMtEOEQkpiMqCuoQDjEbNUEJUEIPAcsH0YbJ7O748zWeXetYmEQoh+lDZTws2gcDphDZ8PpFZ/jGaFQn2hu9ulOgVRIzkxErQUyJAUSeiqrwrC9EfWFyPs9tRSqOxY6dmPLI7HZ1A93Y51XZiwffpjiPCjhukupoHXrrxy1EBg3S0k68Mb11E2pSFNIB9kf1lS4ylfbKA0GGhxAQgFaQd0cL92GVBQoKIOtZNGfuY6uE+IzjDQa3gCB8NZC2SHQsyd38WEp+O2D6xURpZwIREYUSEtqB1OGmAx8f7srO0Gx9RzyyPSQ3qDSyPLFK0S2yhKVtggAdRkmRFBopUP14kD2zSkW9HuvvB/ucH9ng33hknpbgNeGV4yl4cJlQVk7qSa5knh54ZlsN0Etor34lVKh0QmUwL4Eb4ry1yBKh+r87ZNc7cHreOV4JT1E5taLQlAGlcckTW02V7oA0xEJMLrMau7JDgFnDTK2eBXeI/5uA5Xhk4//2Q==';
+// Issue #7 · 1×1 도로 스프라이트 아틀라스
+// GitHub 첨부 원본을 CSS 배경 이미지로 사용한다. 단일 HTML 오프라인 패키징은 후속 단계에서 빌드 시 인라인 처리한다.
+const WORLD_ROAD_DIRT_ATLAS_URL = 'https://github.com/user-attachments/assets/b82fbfe5-85d8-4463-b5ac-f8e6de3f7b2c';
+const WORLD_ROAD_MARBLE_ATLAS_URL = 'https://github.com/user-attachments/assets/baac9b3a-cf76-469a-b5ad-586c2d8eafca';
+const WORLD_ROAD_ATLAS_LAYOUT = Object.freeze({ tileSize:64, padding:4, gap:4, columns:4, rows:3 });
 const WARLORDS_MAP_ART_URL = 'https://github.com/user-attachments/assets/b6d20f40-2e30-4e2a-a48d-b2a454c2809a';
 const WARLORDS_MAP_ART_DATA_URI = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAsICAoIBwsKCQoNDAsNERwSEQ8PESIZGhQcKSQrKigkJyctMkA3LTA9MCcnOEw5PUNFSElIKzZPVU5GVEBHSEX/2wBDAQwNDREPESESEiFFLicuRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUX/wAARCACGAKADASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAwQAAgUBBv/EADgQAAICAQMCBQIEBgECBwAAAAECAxEABBIhMUETIlFhcQWBMpHR8BQjQqGxweEV8SQlM1JTcoL/xAAZAQACAwEAAAAAAAAAAAAAAAABAgADBAX/xAAiEQACAgIDAAIDAQAAAAAAAAAAAQIRITEDEkEEUSIycWH/2gAMAwEAAhEDEQA/APStKBfI6cc4YkeECwsE98zdPE7gGSh7HNByPCVQwJHpnL0bQX8MpktWUqRRByx0yl9hY8iwPXKgHcMNtZPwkbq698BGBi0MUTmytk3tBrGJp008RZyqqos3wAMEAEQsTXrXN5n/AFHTnXAlmZYovMAeNx9/bCsgeC7fVYnNrLHXqxrOHVSlVlDR+F0tfNf6YGDQT6mIOWSCM0UTZuJHqfTKmKXSySXp2IahuS9p/wAnHcF5srU36sDUesF8jr1zq6ksabhe5uqzNmLsnEIVWNEuCtH5IGSL6bJIoE8xKDgovQj5xetbHUr0OaeZG8SRGYAMRV8f3y4LMaDC8RSOMSBRFH4I4BPBv79cK+oCOiIjNKRYC8D0+2CiWWmVIyS73tFnnmvcYrrvqJDRrp3AB5Y+owckUZDQhgJ2FPtu/XM6VaoFCCq7EBNF/gdsdRRXKRaMeJO7P1Zgxy8C1NGrDyp5z9sqZ/4URLJHTf1D0GEZlRRKYmN8EXyPtkbsp7B5mcyGXdwRSkf0j9TloY6/9Poooe3vlEYzyosYqhuK/wCMmq1ZgYRQmiptiO5w8fG5vqhJzUVbHqBpAOBV+mC1sihNgot6ZXSTk6ZpHUDnj3wBHigGiCxJ98SUOkur8CpWrR6KNbLKzUw6e+dMbjpz8Zm6H6judYzIJDIvldR5SR6D7/2xpNV4KBdSSrEm2LWD8Ht8HDKLRtUi+90NIu+Tst1XufQYdA4su4Zu9Ch9hnbG3ynr/fOvRIrggdcQJQorOPKCeuU1YGyJWFqZBa+vB6/esPEQx57ZiRyPrtckm9tocuo7Ko4v5P8AvGivRZOsGsdQaA798A2qPJ6V36Z01fHbBNGpNnnFGOnUOQQ/IPY9xgBIqynwlVQVO5V49Ksdu+dcKKrFXlWON5H43k9uw4GOhJbLKBOPKpMm+kv+nteD1U8ED+DGu+UEK3UcfOAi1Urk6YoY7Xe5Q+bn+m+14jLqJwUhRghBJZYxW0++Mo0I5DGp1ZhAghUxybr3AACvUfl1wn06GRL1EoJJNcjkjK6XSNYYEvI34nftmqweMgKBsrk30xJS8RS85F5dNDOoMiBq/MffLtpUAJIJvscuqkG6JY9aHt6Zmf8AUNRGGUMQCxIs9Mfi4ZcmUyqU1HZzWTLpmaOFQtjkjqfbE9N/NnG9qHfAzO0khZyb98vppEics6b/AEGdSMFCNIyt9nbN6bwhGCxCxjhQO/xijfUxFQhjCgeoBzOn1ck7Ak0F4A9MAWJ65Tx/HisyyyyXK3+uDWEHhrs08gVkcsvFAX15/LCw65SSJnQO5KnctgC+nuOv5ZYyTHVNFJHULmlcIOCehvEJ4Gk1M0YG5eQSwJAPQ0ftmeSr9jbGV6PRfTNSJ0Za2tHa7Rzt/XHwRxyLzxX015dNM8TE7l4I3fkOM3R4w0zHbIXLgkq1tXesolDOC6M8D2q1MUEUgMyhyp2i+eRgtBp/C04ZhTuBddhXA/ffAQqqtGIljCEEkuLY++MyzvGjUSbYBb/O8DwqQ23bOi+e/JyrMQDzVe2KvMeFDsL6c5Uk8bj07YtEsJM3iQOFHm2nkcXiGtkj/ltIB4YYEADt2xqRv5XpuIW/S++KahRqNVDp1XbERvcdOB0yxCMLo4Sp1EqMjlwLodPbE3jbSpv8VTSbmUc2L9fjHDqQZm0+nWoYwd9HrxmdO76mdIwwJFI1DrXN/wCMP9Eesm9GwZFZRwReQmxfYdh0JyqoBCvHb1zrfzCBRofu8zFZAzEgLd9byrQwNIoaEvI54CnrkkkBtY2oD8TV0+PfIoVHG2S2PXceTWWRk4ZToVpPZh6nTAakxod1HisM/wBKIjpWUyDqg65qeHFG5kiWpAOObAzkijbyKJ5LXtvNc/lu0oFMeHfYwTpJACSG4NdMAQVNHqM321UKBlLMzUTuPHPxmFId0hOa+KcpL8lRTKKWnZ6iYwaighfxnNbEcgE31xPUifTSOS2ypFRgDdk9Dlw4j1LDeVHJBqwectqv50cDOLMbWPcV+tZipI6V2KxyM2sBZAp2notFjdfv4xwuZm2swCqLpWrd/vMd2khkVixLJywB4Avph4NeksgMn8twePfEf+IKf2aGqLBUkXylV4A4rphGmMkKWfW8Czb+pFYszMmppbPirx/9h/xlf9HbrI4wDrTCj1xWCV1nMbNu5NXl45158YFOavri+yX+KYopdr4odcgrd5QeSXww4ZrpwK+95XSXNrnbd5YVKMSOpPOFf6fbiV/KWIUgn2sn8ryaicwqVglJkYjzIvCD/eFapCt5yKIoh1csoFK0hBHtX65x4Yh9QRYkAKgs1nt+7y0Uc/hEO6AHpJIDyfnphtNBDGzzTb5JH6ybfL8DC7Eck0OkMxAvt6ZWWTzbYzyOGI5r/nOGUyeWMMrE8kqRQ++FCJ4IA5GU62LvQs8LkLRKhW6Xyfvi7LI71QJo9+AP944xLLssBwL57j1wcadZCCD0q+CP9ZL+yB7oA9fWu2Zes1pYUDQHph9azpCtKQX5LV09sx5i189M3/F4Ul3Zn5Z56oq0rG8oM5nc3lB6idY/D2zbT6WcV8UqhRjvXsyi/wA/+MaZYlDBl8u08ei+3oMWMaVviAXnnd1bOfg6OQGsc6aAyCBZk4VgxPQ9x+uY8OsjebaQQpNrYFj756V4N+lZGKkVyCLB9s8hqo3inT+kte3jqLrF64oNm9pJmUNNOzBFNbSQSftg21ck0m4wAp/TzRHveLiRU0wY2r9dpNg+/tlnGo1ip4aE8XZ6ZVQG/B5PqGmmH89dhuvMePmxeOieLaCNVGg7KrA39/0zCf6VNRJ28DscoNL5rcVXPTtgcV9g7M0pdYzznakagcB3ti33v/GXOq8NFYjYFO7anBY+/t74gqq4IIO2uAOl+vzlhpWbb4bOee45XJXhLNSHW3GRMyJMeSgs7RjMKNZZnsn1bpmPoPp8kE5earqt4bqD14zUjAidUo7a4YHkZVJLwid7D7iFINkjK0DZW79Ac6tfijY2eCD3yFixAK7WHpiBBOm50ajuWxfpnbbcFIJAFhj3/wCcuZFX8ZA9ziuokZ0McK8k8EmseKcsCOlkZ6rtdQy/+28zPqmlWIq8a0kg+aPpj8bndtP4tt/P6ZbVxePomAAtPMD85f8AH5HDkUXpickVKN+nlznMLMgHmHfBd86pkPRakXGVjYFh54xXf0+D0xRZnhCMFaWGSyNooqfT4y8o8DUERHcqIJK7hSeRif1KNFjiMar40jBrAquev79MwUdAc+q/U444ItKgYu5DPJ0Fc0L+c83qJTNqF3UQBVntzxmn9QLLpHmjkVo1kCtFXTrtIHTkXf2xX6R9POr1BB4iUWzEd/QYZNRVgbGdPpHmBBbeB1cigP1OGaKcMPCVlUHgg1Y9Tm0I1SPwwKUDoTgih/C18cZk7kaMQy6kMPFYkDoC2Mw63TysDKa9b6fOGm04Zy1Dy9eepzLfQTGY7VNE8X3GOqYpoGZmQUo2daAFgenzhNPqvGlCBWjYc12PtmZLHOo2lTQNjnjKLI6UFB3XbAZKJZ6rerXXXuK5wBfxS6NGw28dOowSvJLplZTslK7eOeexykOo/wCoQOjllaIi2VqymqGsa3sBYUqfW8q0jsl7lv0rM5Y9cJiuldWiHAEhoiu3T++InX6iPVv4o22aKEivt64yjehW62egVN58+6weSDVf8ZxykhLf0oaNjqfjAQ61NbpWWORkVOC3plonVlXg8dC3F/b5rJ19bJf0EQndvjTc3clhzjCSoeKsHrwa+Die8LGrNIQx48qVX2y0WpMpcMPwEcFb4vvh6t5rRLrAv9S0IUtJGtRHtfQ5jkUxHpnpNYh/g32HydCO4/UZ52T8ZzqcEnKFsy8kVGVI0vqEkuneXVKo2MojdOhHH4vzwE1S6KDVKSBElffjrjH1ZhLpN6//AAsG9+f++IFv/KdUtkDZGPY9D+/jMxuoA+rf6lqmjU7IXKkoOAzAVZz0kCLBCI41F0OQM81pJdssQaNmscbeLOepgaKRC0bWgG0GvT9nM/M36KshHshWrr0wJO3e3U3/AG7YUdCLsDFpiS9RbS1eazQHocoirdBbOcIpY3R613OKyzBW27N7jk33OWnmMRWyWbotdP8AviIYhizG3J6jv7DLoqhbOSS6hqNohPauow8CRatdjx+YHkoSCwwM0T+Ia7CiR8dMb0WnZGp7sc2OP7YW8AdDaLHDDsQeHsI4IziyqgIVlG0WQi/6zkzxOSZFcCPqdt8YIzxxqJX8u8Uln8de3+siiqtitu8BGkD3GGclltlAoV8jMXUfTZ1mCod4b8MlAD/9HNN5gz7JCquw8yVd/J7ZVnkkiKzLsQkfioq3OP0qq9F7Xsu6RQ6VVTb4ajzADqenTEJNa0XESgSgbUZeQo+cvr/4l3vTV4ankJz+ziAEDndIjop4Pbn9MRJBY3ptRNJrAWkdr8zBRYNfv+2b8NiME7nJFsRz9swdGiby+nZnAHIbkX2F5pFpIigY7WrzVzye3xgklY0S+rOoBCMB4bigFPGZOoUBqqq4zQWRv4YKz7qu+OSczZnLPznQ4Jdo6ozciphH1QkREcgKym6/psnjM5tQz6fwAPLIVv7HIlyz2OUVdoDfv3yQx7BHLwBuHFZRaRty0GcCMSG7VdqA/wBz/jNP6XqXMYVEtOoJNH8sSmINlV8ztwp7nufy4xiGIeROh7kD19DlLprIWr0aTTSbWPC0L4F39jgvGCx+hIssb547/phHjJXaObHVTWV/hiwCg8JxZN/fKrwDrQrRcFj+I9PYdssI92pQgWoO4/ll9vhtsUX3Nc/ng2VpNUpQgIgsn3OEDDSq1jYKJP5YSKohtDsx783lXkUOWBJIU8e2B0j+IH8Wl3ElGPc9Dg8FHBveF3SQi1N8XXwcR+pyrp54kjP9IC1zwPTHtPGIQqo9irDeowGq0v8AE6eNGcIq9xzeTteyNGZHPFPBVKu5qpepPr75pxRxxwLC1v1LX/jArFGv8mBXZVNkigL+caEg3s5AEfY9S3tjvkdCKIHw0SBQVZyn9AHr3684KTQq8gl1FxxDsTyfasueDv0yEB+sl9OcUkhmm2hpWIU9OOfesHZyeQpUFg13Ph6VBAgPlCD8Q/XCSygyBaph0APF9/fALGsCqF3b2FEnv7DGYKi3FwCEHSuh9siVukG6WSahdmnXszHzc98y2NsTjGpmZuLNdhgHKGQmMEL2BzqccOkaMkpdnZxYDAVdCLNn8jnP4YqwMjbmHmodBeTJmC2dB4DA/wDjnjoEhdoP2xqOQr5mAYbLqu4yZMWXg69GdLqfHBAta6+mMRAszXXHAHpkyZSwApGUOUAoA8134xdWUPSrtN/vnJkxkLILIirtTu9WfUc/phhKkQXYlBm2175MmI8gDMrCNmJFMQOOvXA6w+Ghe6VeWAHX0HtkyYEBi+nkG5wq1Z2/J65TVOXO3gKg6AdScmTHEKzSciMErGosKO9ev3yrONhLjcFPI9TkyZEEGHaaeIuQQeAAOgy+pcpcY6dT75MmbPjpXZTyt0IkkmycgGTJm4oP/9k=';
 /* v99: 성 위상별 가변 직사각형 성곽, 성 접근 이벤트 독점, 49px 균일 행군 구간. */
@@ -3928,6 +3950,8 @@ const WARLORDS_190_MAP = (() => {
       if (priorBadge) priorBadge.remove();
     }
 
+    // v125: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
+    // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
       const map = state.worldMap;
@@ -3935,62 +3959,92 @@ const WARLORDS_190_MAP = (() => {
       const previous = document.getElementById('worldmap-road-network');
       if (previous) previous.remove();
 
-      const ns = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(ns, 'svg');
-      svg.id = 'worldmap-road-network';
-      const boardSize = getActiveBoardPixelSize();
-      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
-      svg.setAttribute('width', '100%');
-      svg.setAttribute('height', '100%');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-centerline-renderer');
-      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:geometricPrecision;';
-      svg.setAttribute('aria-hidden', 'true');
-
       const nodes = map.nodes || [];
       const nodeById = new Map(nodes.map(node => [node.id, node]));
-      const isRoad = node => Boolean(node && node.tileType === 'road' && !node.facilityType && node.zonePart !== 'core' && node.zonePart !== 'wall');
-      const create = (tag, attrs, parent) => {
-        const element = document.createElementNS(ns, tag);
-        Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
-        if (parent) parent.appendChild(element);
-        return element;
-      };
-      const defs = create('defs', {}, svg);
-      const pattern = create('pattern', {id:'world-road-dirt-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
-      create('image', {href:WORLD_ROAD_TILE_DATA_URI,x:0,y:0,width:49,height:49,preserveAspectRatio:'none'}, pattern);
-      const marblePattern = create('pattern', {id:'world-road-marble-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
-      create('rect', {x:0,y:0,width:49,height:49,fill:'#cfc5b0'}, marblePattern);
-      create('path', {d:'M0 16.3H49 M0 32.6H49 M16.3 0V49 M32.6 0V49',stroke:'#a99f8d','stroke-width':1,opacity:.72}, marblePattern);
-      const layer = create('g', {class:'road-edge-centerlines'}, svg);
-      const seen = new Set();
-
+      const neighbors = new Map(nodes.map(node => [node.id, []]));
       (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
-        if (!isRoad(from) || !isRoad(to)) return;
-        const pair = [edge.from, edge.to].sort().join('|');
-        if (seen.has(pair)) return;
-        seen.add(pair);
-        const g = edge.geometry || {};
-        const point = node => ({x:12 + (node.x - 0.5) * 49, y:12 + (node.y - 0.5) * 49});
-        const p0 = g.start && Number.isFinite(g.start.x) ? g.start : point(from);
-        const p1 = g.end && Number.isFinite(g.end.x) ? g.end : point(to);
-        let d = 'M ' + p0.x + ' ' + p0.y + ' ';
-        if (g.type === 'quadratic' && g.control && Number.isFinite(g.control.x) && Number.isFinite(g.control.y)) {
-          d += 'Q ' + g.control.x + ' ' + g.control.y + ' ' + p1.x + ' ' + p1.y;
-        } else if (g.type === 'cubic' && g.control1 && g.control2) {
-          d += 'C ' + g.control1.x + ' ' + g.control1.y + ' ' + g.control2.x + ' ' + g.control2.y + ' ' + p1.x + ' ' + p1.y;
-        } else {
-          d += 'L ' + p1.x + ' ' + p1.y;
-        }
-        const marble = Boolean(from.cityApproach || to.cityApproach);
-        const texture = marble ? 'url(#world-road-marble-pattern)' : 'url(#world-road-dirt-pattern)';
-        const group = create('g', {class:marble ? 'world-road-edge world-road-marble' : 'world-road-edge world-road-dirt','data-road-edge':edge.id}, layer);
-        create('path', {d,fill:'none',stroke:marble?'#746b5c':'#765a39','stroke-width':31,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.92}, group);
-        create('path', {d,fill:'none',stroke:texture,'stroke-width':27,'stroke-linecap':'round','stroke-linejoin':'round'}, group);
-        create('path', {d,fill:'none',stroke:marble?'#eee6d7':'#ddc18f','stroke-width':1.1,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.7}, group);
+        const from = nodeById.get(edge.from);
+        const to = nodeById.get(edge.to);
+        if (from && to) neighbors.get(from.id).push(to);
       });
-      grid.appendChild(svg);
+
+      const directionBetween = (from, to) => {
+        const dx = Number(to.x) - Number(from.x);
+        const dy = Number(to.y) - Number(from.y);
+        if (dx === 0 && dy < 0) return 'N';
+        if (dx > 0 && dy === 0) return 'E';
+        if (dx === 0 && dy > 0) return 'S';
+        if (dx < 0 && dy === 0) return 'W';
+        return null;
+      };
+      const directionOrder = ['N','E','S','W'];
+      const spriteFor = (connections, node, material, cityDirection) => {
+        const dirs = directionOrder.filter(dir => connections.has(dir));
+        const count = dirs.length;
+        const variant = Math.abs((Number(node.x) || 0) * 31 + (Number(node.y) || 0) * 17) % 3;
+        if (material === 'marble' && cityDirection && count === 2 &&
+            ((connections.has('E') && connections.has('W')) || (connections.has('N') && connections.has('S')))) {
+          const rotation = ({E:0,S:90,W:180,N:270})[cityDirection];
+          return {row:1,col:1,rotation};
+        }
+        if (count === 0) return {row:0,col:3,rotation:0};
+        if (count === 1) {
+          const rotation = ({N:0,E:90,S:180,W:270})[dirs[0]];
+          return {row:2,col:3,rotation};
+        }
+        if (count === 2) {
+          if (connections.has('E') && connections.has('W')) return {row:0,col:variant,rotation:0};
+          if (connections.has('N') && connections.has('S')) {
+            return {row:variant === 0 ? 1 : 2,col:variant === 0 ? 2 : variant === 1 ? 3 : 0,rotation:0};
+          }
+          // Atlas corner 기본 방향은 서쪽+남쪽이며 90도 단위로 회전한다.
+          const key = dirs.join('');
+          const rotation = key === 'SW' ? 0 : key === 'NW' ? 90 : key === 'EN' ? 180 : 270;
+          return {row:1,col:0,rotation};
+        }
+        if (count === 3) {
+          // Atlas T자 기본 방향은 북쪽만 막힌 형태(W+E+S).
+          const missing = directionOrder.find(dir => !connections.has(dir));
+          const rotation = ({N:0,E:90,S:180,W:270})[missing];
+          return {row:2,col:1,rotation};
+        }
+        return {row:2,col:2,rotation:0};
+      };
+
+      const scale = 46 / WORLD_ROAD_ATLAS_LAYOUT.tileSize;
+      nodes.forEach(node => {
+        if (!node || node.tileType !== 'road' || node.facilityType ||
+            node.zonePart === 'core' || node.zonePart === 'wall') return;
+        const tileIndex = Number.isInteger(node.legacyIndex)
+          ? node.legacyIndex
+          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
+        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
+        const tileEl = document.getElementById('tile-el-' + tileIndex);
+        if (!tileEl) return;
+
+        const linked = neighbors.get(node.id) || [];
+        const connections = new Set();
+        let cityDirection = null;
+        linked.forEach(other => {
+          const direction = directionBetween(node, other);
+          if (!direction) return;
+          connections.add(direction);
+          if (other.tileType === 'city' && other.cityId) cityDirection = direction;
+        });
+
+        const material = node.cityApproach ? 'marble' : 'dirt';
+        const sprite = spriteFor(connections, node, material, cityDirection);
+        const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const y = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.row * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const atlasUrl = material === 'marble' ? WORLD_ROAD_MARBLE_ATLAS_URL : WORLD_ROAD_DIRT_ATLAS_URL;
+
+        tileEl.dataset.roadSprite = material + '-' + sprite.row + '-' + sprite.col;
+        tileEl.style.setProperty('--road-atlas-url', 'url("' + atlasUrl + '")');
+        tileEl.style.setProperty('--road-sprite-x', (-x * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-y', (-y * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-rotation', sprite.rotation + 'deg');
+        tileEl.style.zIndex = '5';
+      });
     }
     /* ============================================================================
        6. 게임 초기화 및 UI 렌더링
@@ -10783,7 +10837,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v124</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v125</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10848,7 +10902,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v124', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v125', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {

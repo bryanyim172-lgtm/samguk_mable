@@ -1,2 +1,5 @@
-// Issue #7 original dirt-road sprite, optimized for mobile rendering.
-const WORLD_ROAD_TILE_DATA_URI = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/2wBDAQoKCg0MDRoPDxo3JR8lNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzf/wAARCAAwADADASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAgUBAwQA/8QANRAAAQQBAQUEBQ0AAAAAAAAAAQIDBBEAUQUSITFBExRxkRUiUmFiIyQyQkNTcoGCkpOx0f/EABgBAQEBAQEAAAAAAAAAAAAAAAEAAwIF/8QAGBEBAAMBAAAAAAAAAAAAAAAAABMhUQH/2gAMAwEAAhEDEQA/ALksbO3R8lG5eyMtEOEQkpiMqCuoQDjEbNUEJUEIPAcsH0YbJ7O748zWeXetYmEQoh+lDZTws2gcDphDZ8PpFZ/jGaFQn2hu9ulOgVRIzkxErQUyJAUSeiqrwrC9EfWFyPs9tRSqOxY6dmPLI7HZ1A93Y51XZiwffpjiPCjhukupoHXrrxy1EBg3S0k68Mb11E2pSFNIB9kf1lS4ylfbKA0GGhxAQgFaQd0cL92GVBQoKIOtZNGfuY6uE+IzjDQa3gCB8NZC2SHQsyd38WEp+O2D6xURpZwIREYUSEtqB1OGmAx8f7srO0Gx9RzyyPSQ3qDSyPLFK0S2yhKVtggAdRkmRFBopUP14kD2zSkW9HuvvB/ucH9ng33hknpbgNeGV4yl4cJlQVk7qSa5knh54ZlsN0Etor34lVKh0QmUwL4Eb4ry1yBKh+r87ZNc7cHreOV4JT1E5taLQlAGlcckTW02V7oA0xEJMLrMau7JDgFnDTK2eBXeI/5uA5Xhk4//2Q==';
+// Issue #7 · 1×1 도로 스프라이트 아틀라스
+// GitHub 첨부 원본을 CSS 배경 이미지로 사용한다. 단일 HTML 오프라인 패키징은 후속 단계에서 빌드 시 인라인 처리한다.
+const WORLD_ROAD_DIRT_ATLAS_URL = 'https://github.com/user-attachments/assets/b82fbfe5-85d8-4463-b5ac-f8e6de3f7b2c';
+const WORLD_ROAD_MARBLE_ATLAS_URL = 'https://github.com/user-attachments/assets/baac9b3a-cf76-469a-b5ad-586c2d8eafca';
+const WORLD_ROAD_ATLAS_LAYOUT = Object.freeze({ tileSize:64, padding:4, gap:4, columns:4, rows:3 });
