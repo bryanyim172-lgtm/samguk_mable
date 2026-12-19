@@ -1622,34 +1622,48 @@
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
-      const filter = document.createElementNS(ns, 'filter');
-      filter.setAttribute('id', 'terrain-soft-blend');
-      filter.setAttribute('x', '-8%'); filter.setAttribute('y', '-8%');
-      filter.setAttribute('width', '116%'); filter.setAttribute('height', '116%');
-      const blur = document.createElementNS(ns, 'feGaussianBlur');
-      blur.setAttribute('stdDeviation', '5.5');
-      filter.appendChild(blur); defs.appendChild(filter); svg.appendChild(defs);
-      const colors = {
-        plains: '#a8ad78',
-        mountain: '#777968',
-        forest: '#557451',
-        river: '#6f9da0',
-        coast: '#c5bb91'
+      const tileChoices = {
+        plains: [0, 6, 9, 8],
+        forest: [1, 1, 10],
+        mountain: [2, 3, 7],
+        river: [4, 5, 11],
+        coast: [10, 11, 5]
       };
+      for (let tileIndex = 0; tileIndex < 12; tileIndex++) {
+        const pattern = document.createElementNS(ns, 'pattern');
+        pattern.setAttribute('id', 'terrain-atlas-' + tileIndex);
+        pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+        pattern.setAttribute('width', '49');
+        pattern.setAttribute('height', '49');
+        pattern.setAttribute('viewBox', '0 0 16 16');
+        const image = document.createElementNS(ns, 'image');
+        image.setAttribute('x', String(-(tileIndex % 4) * 16));
+        image.setAttribute('y', String(-Math.floor(tileIndex / 4) * 16));
+        image.setAttribute('width', '64');
+        image.setAttribute('height', '48');
+        image.setAttribute('preserveAspectRatio', 'none');
+        image.setAttribute('image-rendering', 'pixelated');
+        image.setAttribute('href', WARLORDS_TERRAIN_ATLAS_DATA_URI);
+        image.setAttributeNS('http://www.w3.org/1999/xlink', 'href', WARLORDS_TERRAIN_ATLAS_DATA_URI);
+        pattern.appendChild(image);
+        defs.appendChild(pattern);
+      }
+      svg.appendChild(defs);
       const layer = document.createElementNS(ns, 'g');
-      layer.setAttribute('filter', 'url(#terrain-soft-blend)');
       (state.worldMap.terrain && state.worldMap.terrain.cells || []).forEach(cell => {
         const x = 12 + (cell.x - 1) * 49;
         const y = 12 + (cell.y - 1) * 49;
+        const choices = tileChoices[cell.type] || tileChoices.plains;
+        const variant = Math.abs((cell.x * 31 + cell.y * 17 + cell.x * cell.y) % choices.length);
+        const tileIndex = choices[variant];
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('x', (x - 3).toFixed(1));
         rect.setAttribute('y', (y - 3).toFixed(1));
         rect.setAttribute('width', '55');
         rect.setAttribute('height', '55');
-        rect.setAttribute('rx', cell.type === 'river' ? '15' : '12');
-        rect.setAttribute('fill', colors[cell.type] || colors.plains);
-        rect.setAttribute('opacity', cell.type === 'plains' ? '.24' : '.48');
+        rect.setAttribute('fill', 'url(#terrain-atlas-' + tileIndex + ')');
         rect.setAttribute('data-terrain-type', cell.type);
+        rect.setAttribute('shape-rendering', 'crispEdges');
         layer.appendChild(rect);
       });
       svg.appendChild(layer);
