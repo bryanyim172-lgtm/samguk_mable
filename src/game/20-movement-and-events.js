@@ -329,7 +329,7 @@
 
       const describeTileBrief = (t) => {
         if (!t) return '';
-        if (t.type === 'city') {
+        if (t.type === 'city' || t.cityApproach) {
           const c = getCityByTile(t);
           const ownerTag = c.owner ? `${FACTIONS_META[c.owner].short}나라` : '중립';
           return `${t.name} ★${c.level} (${ownerTag} · ${getZonePartLabel(t)})`;
@@ -604,6 +604,23 @@
     /* ============================================================================
        9. 타일 도착 이벤트 분기 (가도 14%/24% 돌발 이벤트 + 5종 미니게임 / 성지 / 특수시설)
        ============================================================================ */
+    function handleCityApproachArrival(factionKey, city, tileIdx) {
+      if (!city) return;
+      const tile = state.tiles[tileIdx];
+      const isPlayer = factionKey === state.playerFaction;
+      if (city.owner === factionKey) tryApplyCityVisitHeal(factionKey, tileIdx);
+      if (!city.owner) {
+        if (isPlayer) openNeutralCityModal(city, tile);
+        else handleAINeutralCity(factionKey, city);
+      } else if (city.owner === factionKey) {
+        if (isPlayer) openFriendlyCityModal(city, tile);
+        else handleAIFriendlyCity(factionKey, city);
+      } else {
+        if (isPlayer) openEnemyCityModal(city, tile);
+        else handleAIEnemyCity(factionKey, city);
+      }
+    }
+
     function handleTileArrival(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
       const f = state.factions[factionKey];
@@ -611,6 +628,10 @@
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
+        if (tile.cityApproach && tile.cityId) {
+          handleCityApproachArrival(factionKey, getCityByTile(tile), tileIdx);
+          return;
+        }
         if (tile.roadOwner === factionKey) {
           const supplyGold = Math.max(150, Math.round(220 * getWorldEconomyMetrics().growthScale));
           f.gold += supplyGold;
@@ -669,29 +690,7 @@
       }
 
       if (tile.type === 'city') {
-        const city = getCityByTile(tile);
-        if (city && city.owner === factionKey) {
-          tryApplyCityVisitHeal(factionKey, tileIdx);
-        }
-        if (!city.owner) {
-          if (isPlayer) {
-            openNeutralCityModal(city, tile);
-          } else {
-            handleAINeutralCity(factionKey, city);
-          }
-        } else if (city.owner === factionKey) {
-          if (isPlayer) {
-            openFriendlyCityModal(city, tile);
-          } else {
-            handleAIFriendlyCity(factionKey, city);
-          }
-        } else {
-          if (isPlayer) {
-            openEnemyCityModal(city, tile);
-          } else {
-            handleAIEnemyCity(factionKey, city);
-          }
-        }
+        handleCityApproachArrival(factionKey, getCityByTile(tile), tileIdx);
       }
     }
 
