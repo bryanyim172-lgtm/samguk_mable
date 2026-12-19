@@ -1751,7 +1751,7 @@
       svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('class', 'worldmap-svg-layer worldmap-terrain-svg');
-      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;overflow:hidden;';
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
       svg.appendChild(defs);
