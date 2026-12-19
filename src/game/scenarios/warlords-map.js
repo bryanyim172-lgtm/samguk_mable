@@ -265,7 +265,7 @@ const WARLORDS_190_MAP = (() => {
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
    if(dx===0&&dy===0)continue;
    const cx=footprint.x+dx,cy=footprint.y+dy;
-   const wall={id:'city-wall-'+id+'-'+(++wallIndex),name:name+' 성곽',x:cx,y:cy,kind:'city',tileType:'city',cityId:id,zonePart:'wall',wallPart:(dy===-1?'north':dy===1?'south':dx===-1?'west':'east'),legacyIndex:nodes.length};
+   const wall={id:'city-wall-'+id+'-'+(++wallIndex),name:name+' 성곽',x:cx,y:cy,kind:'city',tileType:'city',cityId:id,zonePart:'wall',wallPart:dy===-1?(dx===-1?'northwest':dx===1?'northeast':'north'):dy===1?(dx===-1?'southwest':dx===1?'southeast':'south'):(dx===-1?'west':'east'),legacyIndex:nodes.length};
    nodes.push(wall);nodeById[wall.id]=wall;nodeByCoord[coordKey(cx,cy)]=wall;
   }
   return {id,name,centerIdx:core.legacyIndex,span:9,isCapital:false,level:1,gold,troops,buyCost:Math.round(gold*1.15),lastTaxDay:-30};
