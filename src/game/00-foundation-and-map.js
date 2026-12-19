@@ -1584,6 +1584,7 @@
 
       const grid = document.getElementById('board-grid');
       if (grid) {
+        grid.style.setProperty('--map-inverse-scale', String(1 / Math.max(0.01, cam.scale)));
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
       }
