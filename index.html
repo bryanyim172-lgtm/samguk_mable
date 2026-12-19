@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v120 · 원본 타일 기반 흙길 질감 전면 적용</title>
+  <title>삼국지 천하쟁패 261219 v121 · 가도 셀 기반 픽셀 아트 렌더러 재구성</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1422,7 +1422,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v120 · 원본 타일 기반 흙길 질감 전면 적용</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v121 · 가도 셀 기반 픽셀 아트 렌더러 재구성</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3928,9 +3928,11 @@ const WARLORDS_190_MAP = (() => {
 
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
-      if (!grid || !state.worldMap) return;
-      const prior = document.getElementById('worldmap-road-network');
-      if (prior) prior.remove();
+      const map = state.worldMap;
+      if (!grid || !map) return;
+      const previous = document.getElementById('worldmap-road-network');
+      if (previous) previous.remove();
+
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
@@ -3939,59 +3941,118 @@ const WARLORDS_190_MAP = (() => {
       svg.setAttribute('width', '100%');
       svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
-      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;';
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-tile-renderer');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:crispEdges;';
       svg.setAttribute('aria-hidden', 'true');
-      const defs = document.createElementNS(ns, 'defs');
-      const dirtPattern = document.createElementNS(ns, 'pattern');
-      dirtPattern.setAttribute('id', 'worldmap-dirt-road-pattern'); dirtPattern.setAttribute('patternUnits', 'userSpaceOnUse'); dirtPattern.setAttribute('width', '92'); dirtPattern.setAttribute('height', '23');
-      const dirtImage = document.createElementNS(ns, 'image'); dirtImage.setAttribute('href', 'data:image/jpeg;base64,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'); dirtImage.setAttribute('width', '92'); dirtImage.setAttribute('height', '23'); dirtImage.setAttribute('preserveAspectRatio', 'none'); dirtImage.setAttribute('image-rendering', 'pixelated'); dirtPattern.appendChild(dirtImage); defs.appendChild(dirtPattern);
-      const marblePattern = document.createElementNS(ns, 'pattern');
-      marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
-      const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
-      svg.appendChild(defs);
-      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
-        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
+
+      const nodes = map.nodes || [];
+      const nodeById = new Map(nodes.map(node => [node.id, node]));
+      const neighbors = new Map(nodes.map(node => [node.id, new Set()]));
+      const opposite = {N:'S', E:'W', S:'N', W:'E'};
+      const directionFor = (a, b) => {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (dx === 1 && dy === 0) return 'E';
+        if (dx === -1 && dy === 0) return 'W';
+        if (dx === 0 && dy === 1) return 'S';
+        if (dx === 0 && dy === -1) return 'N';
+        return null;
+      };
+      (map.edges || []).forEach(edge => {
+        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
+        if (!from || !to) return;
+        const direction = directionFor(from, to);
+        if (!direction) return;
+        neighbors.get(from.id).add(direction);
+        neighbors.get(to.id).add(opposite[direction]);
       });
-      const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
-      const seen = new Set();
-      (state.worldMap.edges || []).forEach(edge => {
-        const fromIndex = state.worldMap.getLegacyIndex(edge.from);
-        const toIndex = state.worldMap.getLegacyIndex(edge.to);
-        if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return;
-        const key = fromIndex < toIndex ? `${fromIndex}-${toIndex}` : `${toIndex}-${fromIndex}`;
-        if (seen.has(key)) return;
-        seen.add(key);
-        const geometry = edge.geometry;
-        if (!geometry) return;
-        let d = '';
-        if (geometry.type === 'quadratic' && geometry.start && geometry.control && geometry.end) {
-          const p = [geometry.start, geometry.control, geometry.end];
-          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} Q ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)}`;
-        } else if (geometry.type === 'cubic' && geometry.start && geometry.control1 && geometry.control2 && geometry.end) {
-          const p = [geometry.start, geometry.control1, geometry.control2, geometry.end];
-          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} C ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)} ${p[3].x.toFixed(1)} ${p[3].y.toFixed(1)}`;
-        } else if (geometry.type === 'straight' && geometry.start && geometry.end) {
-          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} L ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
-        } else if (geometry.type === 'polyline' && Array.isArray(geometry.points) && geometry.points.length >= 2) {
-          d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
-        }
-        if (!d) return;
-        groups.forEach(g => {
-          const path = document.createElementNS(ns, 'path');
-          path.setAttribute('d', d);
-          path.setAttribute('data-edge-key', key);
-          g.appendChild(path);
+
+      const create = (tag, attrs, parent) => {
+        const element = document.createElementNS(ns, tag);
+        Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
+        if (parent) parent.appendChild(element);
+        return element;
+      };
+      const roadLayer = create('g', {class:'road-tile-cells'}, svg);
+      const orderedDirections = ['N','E','S','W'];
+      const armPath = {
+        N:'M 24.5 24.5 L 24.5 0',
+        E:'M 24.5 24.5 L 49 24.5',
+        S:'M 24.5 24.5 L 24.5 49',
+        W:'M 24.5 24.5 L 0 24.5'
+      };
+      const palettes = {
+        dirt:{edge:'#77704b',shadow:'#6c583c',base:'#a98250',light:'#c6a16a',wear:'#d4b47d',track:'#80613e',stone:'#92764f',grass:'#718354'},
+        marble:{edge:'#77745e',shadow:'#77705f',base:'#c5b99d',light:'#e1d8c4',wear:'#eee7d7',track:'#a79b83',stone:'#b1a58e',grass:'#89936b'}
+      };
+      const hashText = value => {
+        let hash = 2166136261;
+        for (let i=0;i<String(value).length;i++) hash = Math.imul(hash ^ String(value).charCodeAt(i),16777619);
+        return hash >>> 0;
+      };
+
+      nodes.forEach(node => {
+        if (node.tileType !== 'road' || node.facilityType || node.zonePart === 'core' || node.zonePart === 'wall') return;
+        const dirs = neighbors.get(node.id) || new Set();
+        if (!dirs.size) return;
+        const palette = node.cityApproach ? palettes.marble : palettes.dirt;
+        const x = 12 + (node.x - 0.5) * 49;
+        const y = 12 + (node.y - 0.5) * 49;
+        const cell = create('g', {
+          class:node.cityApproach ? 'road-tile-cell road-tile-marble' : 'road-tile-cell road-tile-dirt',
+          'data-road-node':node.id,
+          transform:'translate(' + (x - 24.5).toFixed(1) + ' ' + (y - 24.5).toFixed(1) + ')'
+        }, roadLayer);
+        const paths = orderedDirections.filter(direction => dirs.has(direction)).map(direction => armPath[direction]);
+        const compound = paths.join(' ');
+        const drawNetworkStroke = (stroke, width, extra={}) => {
+          create('path', Object.assign({d:compound,fill:'none',stroke, 'stroke-width':width,'stroke-linecap':'butt','stroke-linejoin':'round'},extra), cell);
+          create('circle', Object.assign({cx:24.5,cy:24.5,r:width/2,fill:stroke},extra), cell);
+        };
+
+        // 연결마다 별도의 타일을 붙이는 방식이 아니라, 셀 단위로 노면을 합쳐 교차부 이음새를 없앤다.
+        drawNetworkStroke(palette.shadow,30,{opacity:0.72});
+        drawNetworkStroke(palette.edge,27);
+        drawNetworkStroke(palette.base,23);
+        drawNetworkStroke(palette.light,18);
+        drawNetworkStroke(palette.wear,11,{opacity:0.22});
+
+        // 평행한 바퀴 자국과 돌무늬를 셀마다 고정된 시드로 배치해 리렌더링 때 흔들리지 않게 한다.
+        const seed = hashText(node.id);
+        const rand = index => {
+          let value = (seed + Math.imul(index + 1, 2654435761)) >>> 0;
+          value ^= value >>> 15; value = Math.imul(value,2246822519) >>> 0;
+          value ^= value >>> 13;
+          return value / 4294967295;
+        };
+        orderedDirections.forEach((direction, index) => {
+          if (!dirs.has(direction)) return;
+          const track = direction === 'N' || direction === 'S'
+            ? 'M 19.5 24.5 L 19.5 ' + (direction === 'N' ? 1 : 48) + ' M 29.5 24.5 L 29.5 ' + (direction === 'N' ? 1 : 48)
+            : 'M 24.5 19.5 L ' + (direction === 'W' ? 1 : 48) + ' 19.5 M 24.5 29.5 L ' + (direction === 'W' ? 1 : 48) + ' 29.5';
+          create('path',{d:track,fill:'none',stroke:palette.track,'stroke-width':1.1,opacity:node.cityApproach?0.28:0.34},cell);
         });
-        const fromNode = (state.worldMap.nodes || []).find(node => node.id === edge.from);
-        const toNode = (state.worldMap.nodes || []).find(node => node.id === edge.to);
-        const isCastleApproach = Boolean((fromNode && fromNode.cityApproach) || (toNode && toNode.cityApproach));
-        const materialPath = document.createElementNS(ns, 'path');
-        materialPath.setAttribute('d', d);
-        materialPath.setAttribute('data-edge-key', key);
-        materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
-        materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
-        materialGroup.appendChild(materialPath);
+        for (let i=0;i<7;i++) {
+          const px = 7 + rand(i*3)*35, py = 7 + rand(i*3+1)*35;
+          const size = 1 + Math.floor(rand(i*3+2)*2);
+          create('rect',{x:px.toFixed(1),y:py.toFixed(1),width:size,height:size,fill:i%2?palette.stone:palette.track,opacity:0.28+rand(i+30)*0.24},cell);
+        }
+        // 노면 가장자리의 작은 풀 조각을 넣어 흙길이 지형 위에 놓인 느낌을 살린다.
+        if (!node.cityApproach) {
+          for (let i=0;i<4;i++) {
+            const side = orderedDirections[(Math.floor(rand(i+50)*4))];
+            if (dirs.has(side)) continue;
+            const px = side==='W'?1:side==='E'?45:8+rand(i+60)*30;
+            const py = side==='N'?1:side==='S'?45:8+rand(i+70)*30;
+            create('rect',{x:px.toFixed(1),y:py.toFixed(1),width:2+Math.floor(rand(i+80)*3),height:1.5,fill:palette.grass,opacity:0.55},cell);
+          }
+        }
+        if (node.cityApproach) {
+          // 석재 접근로는 규칙적인 짧은 이음선을 추가해 흙길과 재질을 구분한다.
+          for (let i=0;i<3;i++) {
+            const px = 8 + rand(i+90)*28, py = 8 + rand(i+100)*28;
+            create('path',{d:'M '+px.toFixed(1)+' '+py.toFixed(1)+' l 5 0',stroke:'#9d927d','stroke-width':1,opacity:0.55},cell);
+          }
+        }
       });
       grid.appendChild(svg);
     }
@@ -10787,7 +10848,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v120</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v121</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10852,7 +10913,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v120', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v121', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
