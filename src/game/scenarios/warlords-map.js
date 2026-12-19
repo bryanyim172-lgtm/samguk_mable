@@ -177,11 +177,15 @@ const WARLORDS_190_MAP = (() => {
  ].forEach(a=>addRoad(...a));
  const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
  const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
+ const edgeIdOccurrences=Object.create(null);
  const edge=(a,b,label,cost=1)=>{
   const p=xy(a),q=xy(b),dx=q.x-p.x,dy=q.y-p.y,len=Math.max(1,Math.hypot(dx,dy));
   const bend=((a.legacyIndex*7+b.legacyIndex*11)%5-2)*3.2;
   const control={x:(p.x+q.x)/2-dy/len*bend,y:(p.y+q.y)/2+dx/len*bend};
-  const geom={type:'quadratic',coordinateSpace:'board-svg',start:p,control,end:q},id='edge-'+a.id+'-'+b.id;
+  const geom={type:'quadratic',coordinateSpace:'board-svg',start:p,control,end:q};
+  const pairKey=a.id+'-'+b.id,occurrence=(edgeIdOccurrences[pairKey]||0)+1;
+  edgeIdOccurrences[pairKey]=occurrence;
+  const id='edge-'+pairKey+(occurrence>1?'-'+occurrence:'');
   edges.push({id,from:a.id,to:b.id,kind:'road',label,bidirectional:true,movementCost:cost,geometry:geom});
   edges.push({id:id+'-reverse',from:b.id,to:a.id,kind:'road',label:label+' 역방향',bidirectional:true,movementCost:cost,geometry:{type:'quadratic',coordinateSpace:'board-svg',start:q,control,end:p}});
  };
