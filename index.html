@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v132 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v133 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -907,6 +907,49 @@
 
 /* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
 @media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
+
+/* v133: 성 정보는 본영 중앙의 단일 화면고정 크기 라벨로 통합한다. */
+#board-grid .map-tile .castle-info-label {
+  position:absolute; left:50%; top:50%; z-index:70;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  width:max-content; max-width:180px; padding:4px 7px 5px;
+  border:1px solid rgba(83,58,31,.82); border-radius:6px;
+  background:rgba(31,27,22,.9); color:#fff4d6;
+  box-shadow:0 2px 7px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+  pointer-events:none; white-space:nowrap;
+  transform:translate(-50%,-50%) scale(var(--map-inverse-scale,1));
+  transform-origin:center center;
+}
+#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
+#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
+#board-grid .castle-info-flag::before {
+  content:''; position:absolute; left:2px; top:0; width:2px; height:18px;
+  background:#e8d7ad; box-shadow:1px 0 1px rgba(0,0,0,.45);
+}
+#board-grid .castle-info-flag i {
+  position:absolute; left:4px; top:1px; width:12px; height:9px;
+  background:var(--castle-flag-color,#a8967c);
+  clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);
+  border:1px solid rgba(255,255,255,.5);
+  transform-origin:left center; animation:castleAtlasFlagWave 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));
+}
+#board-grid .castle-info-city {
+  max-width:145px; overflow:hidden; text-overflow:ellipsis;
+  color:#fff1c7; font-family:serif; font-size:14px; font-weight:950; line-height:1.15;
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+#board-grid .castle-info-detail { display:block; font-weight:850; line-height:1.1; text-shadow:0 1px 2px #000; }
+#board-grid .castle-info-lord { color:#e8d6ae; font-size:11px; }
+#board-grid .castle-info-troops {
+  margin-top:1px; padding:2px 6px; border-radius:4px;
+  background:rgba(10,10,10,.78); color:#ffe08a; font-size:12px;
+  border:1px solid rgba(255,224,138,.45);
+}
+#board-grid.zoom-far .castle-info-label { padding:3px 6px; }
+#board-grid.zoom-far .castle-info-detail { display:none !important; }
+#board-grid.zoom-far .castle-info-city { font-size:14px !important; }
+@media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
 </style>
 
   </head>
@@ -1208,7 +1251,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v132 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v133 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3414,6 +3457,7 @@ const WARLORDS_190_MAP = (() => {
 
       const grid = document.getElementById('board-grid');
       if (grid) {
+        grid.style.setProperty('--map-inverse-scale', String(1 / Math.max(0.01, cam.scale)));
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
       }
@@ -4634,61 +4678,47 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         let botLabel = '';
 
         if (tile.cityApproach) {
-          const city = getCityByTile(tile);
-          const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
+          // 성 주변 접근 가도에는 도시명을 중복 표기하지 않는다.
           borderCls = 'worldmap-castle-road';
           topLabel = '';
-          midLabel = '<span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          midLabel = getRoadConnectivityArtworkHtml(idx);
           botLabel = '';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
-          const isCore = (tile.zonePart === 'core');
+          const isCore = tile.zonePart === 'core';
           const castleSvg = getCastleTileArtworkHtml(city, tile);
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
+          const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const lordName = ownerMeta ? ownerMeta.lord : '중립';
+          const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
+          const castleInfo = isCore ? `
+            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, 병력 ${troopCount}">
+              <div class="castle-info-name-row">
+                <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
+                <span class="castle-info-city">${city.name}</span>
+              </div>
+              <div class="castle-info-detail castle-info-lord">${lordName}</div>
+              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
+            </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
-            if (isCore) {
-              if (city.owner) {
-                const m = FACTIONS_META[city.owner];
-                const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성">${m.short} · ★${city.level}</span>`;
-              } else {
-                topLabel = `<span class="castle-neutral-label">중립 · ★${city.level}</span>`;
-              }
-              midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
-              botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;
-            } else {
-              topLabel = '';
-              midLabel = castleSvg;
-              botLabel = '';
-            }
+          } else if (city.owner) {
+            const m = FACTIONS_META[city.owner];
+            borderCls = isCore
+              ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
+              : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
           } else {
-            const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
-            if (city.owner) {
-              const m = FACTIONS_META[city.owner];
-              borderCls = isCore
-                ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
-                : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
-              topLabel = isCore
-                ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}</span>`
-                : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}</span>`;
-            } else {
-              borderCls = isCore
-                ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
-                : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
-              topLabel = isCore
-                ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}</span>`
-                : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}</span>`;
-            }
-            midLabel = isCore
-              ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
-              : `${castleSvg}<span class="lod-sub-name text-[7.5px] font-bold text-[#3a2e23] leading-none truncate w-full">${city.name}</span>`;
-            botLabel = isCore
-              ? `<span class="lod-detail text-[7px] font-extrabold text-[#b8862d] leading-none">${Math.round(city.troops / 100) / 10}k</span>`
-              : '';
+            borderCls = isCore
+              ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
+              : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
           }
+          // 성 이름·군주·병력은 중앙 본영의 단일 고정 크기 오버레이에서만 표시한다.
+          topLabel = '';
+          midLabel = `${castleSvg}${castleInfo}`;
+          botLabel = '';
         } else if (tile.type === 'facility') {
           const facSvg = getFacilityArtworkHtml(tile);
           const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
@@ -10623,7 +10653,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v132</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v133</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10688,7 +10718,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v132', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v133', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
