@@ -216,6 +216,13 @@
           `,
           [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
         );
+      } else {
+        openModal(
+          '일반 가도',
+          '현재 사용할 수 없는 특수 시설 기록입니다. 행군을 계속합니다.',
+          '<div class="p-3 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-sm text-[#5c4d3c]">이 장소에는 현재 별도 이벤트가 없습니다.</div>',
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
       }
     }
 
