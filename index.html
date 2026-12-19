@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v106 · 가도 레이어 복구 및 성·시설 표시 정리</title>
+  <title>삼국지 천하쟁패 261219 v106 · 성곽·특수 시설 아틀라스 타일별 분할</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -4541,7 +4541,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               midLabel = facSvg;
               botLabel = '';
             }
-          } else if (tile.subtype === 'blackmarket' {
+          } else if (tile.subtype === 'blackmarket') {
             borderCls = 'border-2 border-[#581c87] bg-[#f3e8ff] castle-tile-3d';
             topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래${forkTagHtml}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#581c87] leading-none">${tile.name}</span>`;
