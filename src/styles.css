@@ -994,27 +994,7 @@
   0%, 100% { transform: skewY(0deg) scaleX(1); }
   50% { transform: skewY(-8deg) scaleX(.88); }
 }
-#board-grid .map-tile.worldmap-castle-road {
-  position: relative !important;
-  isolation: isolate;
-  border: 1px solid color-mix(in srgb, var(--castle-road-owner, #a67c46) 42%, #cbb995) !important;
-  border-radius: 3px !important;
-  background: linear-gradient(180deg, rgba(250,244,226,.88), rgba(213,198,168,.72)) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 1px 1px rgba(55,39,20,.12) !important;
-}
-#board-grid .map-tile.worldmap-castle-road::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  z-index: 1;
-  pointer-events: none;
-  border: 1px solid rgba(145,119,82,.18);
-  background: repeating-linear-gradient(0deg, transparent 0 7px, rgba(135,111,78,.10) 7px 8px);
-}
-#board-grid .map-tile.worldmap-castle-road > * {
-  position: relative;
-  z-index: 2;
-}
+/* v115: 성 이벤트 접근 가도는 타일 배경을 덧씌우지 않고 지도/가도 에셋을 그대로 노출한다. */
 @media (prefers-reduced-motion: reduce) {
   .castle-owner-flag::after { animation: none !important; }
 }
