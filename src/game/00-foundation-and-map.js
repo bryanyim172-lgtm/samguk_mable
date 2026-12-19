@@ -1655,7 +1655,7 @@
         mapArt.setAttribute('width', String(boardSize.width));
         mapArt.setAttribute('height', String(boardSize.height));
         mapArt.setAttribute('preserveAspectRatio', 'none');
-        mapArt.setAttribute('image-rendering', 'pixelated');
+        mapArt.setAttribute('image-rendering', 'auto');
         mapArt.setAttribute('data-worldmap-art', 'true');
         layer.appendChild(mapArt);
       }
