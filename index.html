@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v99 · 성 위상별 가변 크기 성곽</title>
+  <title>삼국지 천하쟁패 261219 v100 · 본진 및 특수 상점 접근성 개선</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1174,7 +1174,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v97 · 성 소속 가도 및 도시 교통망 개선</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v100 · 본진 및 특수 상점 접근성 개선</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -2174,10 +2174,10 @@ const WARLORDS_190_MAP = (() => {
 
     const SCENARIO_META = {
       warlords: {
-        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 플레이 세력이며 그 밖의 군주는 중립 수비 세력입니다.',
-        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'TAOQIAN', c_puyang:'LIUDAI', c_chenliu:'WEI' },
+        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 각각 평원·진류·하비를 본진으로 확보하며, 그 밖의 군주는 중립 수비 세력입니다.',
+        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'WU', c_puyang:'LIUDAI', c_chenliu:'WEI', c_pingyuan:'SHU' },
         neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN','TAOQIAN','ZHANGYANG','LIUDAI'],
-        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu'], starts:WARLORDS_190_MAP.starts
+        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
         name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
@@ -2688,6 +2688,46 @@ const WARLORDS_190_MAP = (() => {
       ];
       facilities.forEach(fac => {
         tiles[fac.idx] = { id: fac.idx, ...fac };
+      });
+
+      // v100: 상점형 특수 시설은 하나의 이벤트 구역을 2~3개 연속 타일로 확장한다.
+      // 각 타일은 개별 노드 소유권을 가지되 동일 eventId를 공유해 같은 상점 이벤트를 연다.
+      const shopFootprints = { armory:3, blackmarket:3, strategy:2, tavern:2, fortune:2 };
+      facilities.filter(fac => shopFootprints[fac.subtype]).forEach(fac => {
+        const eventId = 'facility-event:' + fac.subtype + ':' + fac.idx;
+        const assignEventTile = (idx, isExtension) => {
+          const tile = tiles[idx];
+          tile.eventOwner = { type:'facility', id:'facility-' + fac.subtype + '-' + idx };
+          tile.eventId = eventId;
+          tile.facilityEventId = eventId;
+          tile.facilityPart = isExtension ? 'extension' : 'core';
+          if (isExtension) {
+            tile.type = 'facility';
+            tile.subtype = fac.subtype;
+            tile.name = fac.name;
+          }
+        };
+        assignEventTile(fac.idx, false);
+        const targetCount = shopFootprints[fac.subtype];
+        const queue = [fac.idx], visited = new Set(queue);
+        let assigned = 1;
+        while (queue.length && assigned < targetCount) {
+          const current = queue.shift();
+          for (const edge of (GRAPH_ADJ[current] || [])) {
+            if (assigned >= targetCount) break;
+            const next = edge.to;
+            if (visited.has(next)) continue;
+            visited.add(next);
+            const candidate = tiles[next];
+            if (!candidate || candidate.type !== 'road') continue;
+            assignEventTile(next, true);
+            assigned++;
+            queue.push(next);
+          }
+        }
+        if (assigned !== targetCount) {
+          throw new Error('Unable to expand ' + fac.name + ' event area to ' + targetCount + ' tiles.');
+        }
       });
 
       return { tiles, cities };
@@ -3516,16 +3556,10 @@ const WARLORDS_190_MAP = (() => {
         ? state.worldMap.terrain.cells : [];
       const terrainSvg = document.getElementById('worldmap-terrain-layer');
       const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
-      const badge = document.createElement('div');
-      badge.id = 'worldmap-render-diagnostic';
-      const mapArt = terrainSvg ? terrainSvg.querySelector('[data-worldmap-art="true"]') : null;
-      const artStatus = mapArt ? (mapArt.getAttribute('data-worldmap-art-status') || 'pending') : 'missing';
-      badge.textContent = 'MAP v97 · 보드 ' + (grid ? '있음' : '없음') +
-        ' · 지형 ' + terrainCells.length + ' · 이미지 ' + artStatus +
-        ' · SVG 타일 ' + (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
-        ' · 산악 셀 ' + mountainCount;
-      badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
-      document.body.appendChild(badge);
+      // v100: 이미지 로딩 상태는 내부 진단에만 사용하고 화면 배지는 표시하지 않는다.
+      // 이전 버전에서 남아 있을 수 있는 배지만 정리한다.
+      const priorBadge = document.getElementById('worldmap-render-diagnostic');
+      if (priorBadge) priorBadge.remove();
     }
 
     function buildWorldMapRoadNetwork() {
@@ -3655,6 +3689,8 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
       tileType: tile.type,
       cityId: tile.cityId || null,
       facilityType: tile.subtype || null,
+      eventOwner: tile.eventOwner ? { ...tile.eventOwner } : null,
+      eventId: tile.eventId || null,
       zonePart: tile.zonePart || null
     };
   });
@@ -4034,6 +4070,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         } else if (city.owner) {
           city.gold = Math.max(city.gold, 2300);
           city.troops = Math.max(city.troops, 6800);
+          if (['SHU','WEI','WU'].includes(city.owner) && city.isCapital) {
+            city.gold = Math.max(city.gold, 3000);
+            city.troops = Math.max(city.troops, 10000);
+          }
         } else {
           city.gold = Math.max(1200, Math.round(city.gold * 0.8));
           city.troops = Math.max(1400, Math.round(city.troops * 0.8));
@@ -4077,9 +4117,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
+      // 각 플레이 세력은 시나리오에 지정된 본진 성에서 출발한다.
+      // 본진이 없는 구형 시나리오 데이터에 한해 기존 시작 인덱스를 폴백으로 사용한다.
       ['SHU','WEI','WU'].forEach(key => {
         const f = state.factions[key];
-        if (f && scenario.starts[key] !== undefined) f.pos = scenario.starts[key];
+        if (!f) return;
+        const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
+          || state.cities.find(city => city.owner === key);
+        if (baseCity && Number.isInteger(baseCity.centerIdx)) {
+          f.pos = baseCity.centerIdx;
+          f.prevPos = null;
+        } else if (scenario.starts[key] !== undefined) {
+          f.pos = scenario.starts[key];
+          f.prevPos = null;
+        }
       });
       recalculateRoadCorridors(true);
     }
