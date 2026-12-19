@@ -272,12 +272,10 @@ const WARLORDS_190_MAP = (() => {
  const decor=[
   {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
   {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
-  {id:'qinling',kind:'ridge',label:'진령산맥',d:'M 24 790 Q 130 760 250 810 Q 320 835 390 790'},
-  {id:'taihang',kind:'ridge',label:'태항산맥',d:'M 600 90 Q 650 250 630 410 Q 620 530 680 650'},
-  {id:'yanshan',kind:'ridge',label:'연산산맥',d:'M 830 100 Q 950 55 1120 110'},
-  {id:'qinling-mass',kind:'mountain-mass',d:'M 18 670 Q 110 635 180 690 Q 260 660 350 720 L 390 835 Q 280 880 155 850 L 55 820 Z'},
-  {id:'taihang-mass',kind:'mountain-mass',d:'M 565 70 Q 625 105 620 230 L 660 365 Q 690 490 655 615 L 590 560 Q 560 430 575 310 Z'},
-  {id:'yanshan-mass',kind:'mountain-mass',d:'M 820 45 Q 960 18 1148 88 L 1115 215 Q 980 175 860 205 Z'},
+  // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
+  {id:'qinling-pixel-range',kind:'pixel-mountain-range',x:18,y:700,scale:1.02},
+  {id:'taihang-pixel-range',kind:'pixel-mountain-range',x:1000,y:105,rotation:90,scale:1.04},
+  {id:'yanshan-pixel-range',kind:'pixel-mountain-range',x:750,y:42,scale:.94},
   {id:'west-forest',kind:'forest-mass',d:'M 95 270 Q 175 230 250 285 Q 285 340 225 415 Q 145 445 82 385 Z'},
   {id:'east-forest',kind:'forest-mass',d:'M 855 470 Q 940 430 1030 500 Q 1075 570 1000 640 Q 900 650 840 575 Z'},
   {id:'south-forest',kind:'forest-mass',d:'M 385 800 Q 455 760 525 810 Q 560 860 505 900 L 405 890 Z'},
