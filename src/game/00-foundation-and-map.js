@@ -1765,7 +1765,6 @@
     // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
     function updateWorldMapRenderDiagnostic() {
       const grid = document.getElementById('board-grid');
-      if (!grid) return;
       const prior = document.getElementById('worldmap-render-diagnostic');
       if (prior) prior.remove();
       const terrainCells = state.worldMap && state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells)
@@ -1775,11 +1774,12 @@
         ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v85 · 지형 ' + terrainCells.length + ' · SVG ' +
+      badge.textContent = 'MAP v86 · 보드 ' + (grid ? '있음' : '없음') +
+        ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산맥 ' + mountainCount;
-      badge.style.cssText = 'position:absolute;left:8px;top:8px;z-index:60;padding:4px 7px;border:1px solid rgba(75,65,45,.65);border-radius:4px;background:rgba(255,250,230,.94);color:#342b1d;font:700 10px/1.3 sans-serif;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.18);';
-      grid.appendChild(badge);
+      badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
+      document.body.appendChild(badge);
     }
 
     function buildWorldMapRoadNetwork() {
