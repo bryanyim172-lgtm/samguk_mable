@@ -943,3 +943,20 @@
 #board-grid.zoom-far .castle-info-detail { display:none !important; }
 #board-grid.zoom-far .castle-info-city { font-size:14px !important; }
 @media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
+
+
+/* v134 background music controls */
+.music-control-panel {
+  position: absolute;
+  top: 48px;
+  right: 7px;
+  z-index: 60;
+  width: 190px;
+  padding: 10px 11px;
+  color: #2d2218;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e8d3 100%);
+  border: 1.5px solid #c5a059;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(45,34,24,.28);
+}
+.music-control-panel input[type="range"] { min-width: 0; }

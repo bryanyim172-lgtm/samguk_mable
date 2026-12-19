@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v133 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v134 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -950,6 +950,23 @@
 #board-grid.zoom-far .castle-info-detail { display:none !important; }
 #board-grid.zoom-far .castle-info-city { font-size:14px !important; }
 @media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
+
+
+/* v134 background music controls */
+.music-control-panel {
+  position: absolute;
+  top: 48px;
+  right: 7px;
+  z-index: 60;
+  width: 190px;
+  padding: 10px 11px;
+  color: #2d2218;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e8d3 100%);
+  border: 1.5px solid #c5a059;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(45,34,24,.28);
+}
+.music-control-panel input[type="range"] { min-width: 0; }
 </style>
 
   </head>
@@ -980,6 +997,7 @@
         </span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
+        <button type="button" id="btn-music-panel" onclick="toggleMusicPanel()" title="배경음악 설정" aria-label="배경음악 설정" class="px-1.5 py-1 rounded text-[12px] font-black bg-[#3f3124] text-[#fce7b2] border border-[#c5a059]/60 whitespace-nowrap active:scale-95">♪</button>
         <button type="button" id="btn-speed-toggle" onclick="toggleGameSpeed()" title="행군 및 연출 속도 전환" class="px-1.5 py-1 rounded text-[10px] font-black bg-[#b45309] hover:bg-[#92400e] text-[#fff7e6] border border-[#fcd34d]/70 whitespace-nowrap active:scale-95">
           2x
         </button>
@@ -994,6 +1012,22 @@
         </button>
       </div>
     </header>
+
+    <div id="music-control-panel" class="music-control-panel hidden" role="group" aria-label="배경음악 설정">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="font-black text-[12px]">🎵 배경음악</span>
+        <button type="button" id="btn-music-toggle" onclick="toggleBackgroundMusic()" class="px-2 py-1 rounded-lg text-[11px] font-black bg-[#2d4b36] text-white">끄기</button>
+      </div>
+      <label for="music-volume" class="flex items-center gap-2 text-[11px] font-bold">
+        <span>음량</span>
+        <input id="music-volume" type="range" min="0" max="100" value="22" step="1" oninput="setBackgroundMusicVolume(this.value)" class="flex-1 accent-[#9a3412]">
+        <span id="music-volume-value" class="w-8 text-right tabular-nums">22%</span>
+      </label>
+      <p id="music-status" class="mt-1.5 text-[10px] text-[#6b5b49]">게임 시작 시 자동 재생</p>
+    </div>
+    <audio id="bgm-audio" preload="none" loop playsinline>
+      <source src="https://github.com/user-attachments/files/36594770/Gate_of_the_Eternal_Empire.mp3" type="audio/mpeg">
+    </audio>
 
     <!-- 시나리오별 월드맵: 도시/전략 거점/도로망의 독립 지도 데이터 -->
     <section class="flex-[2] flex flex-col min-h-0 relative hanji-scroll">
@@ -1251,7 +1285,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v133 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v134 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -4456,8 +4490,102 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       });
     }
 
+    // v134: looping soundtrack with user-controlled playback and volume.
+    // Start playback before startGame reaches its first await, preserving the user gesture.
+    const BACKGROUND_MUSIC_PREF_KEY = 'samgukji_background_music_enabled_v1';
+    const BACKGROUND_MUSIC_VOLUME_KEY = 'samgukji_background_music_volume_v1';
+
+    function isBackgroundMusicEnabled() {
+      try { return localStorage.getItem(BACKGROUND_MUSIC_PREF_KEY) !== 'false'; }
+      catch (e) { return true; }
+    }
+
+    function setBackgroundMusicVolume(value) {
+      const audio = document.getElementById('bgm-audio');
+      const volume = Math.max(0, Math.min(100, Number(value) || 0));
+      if (audio) audio.volume = volume / 100;
+      const valueLabel = document.getElementById('music-volume-value');
+      if (valueLabel) valueLabel.textContent = volume + '%';
+      try { localStorage.setItem(BACKGROUND_MUSIC_VOLUME_KEY, String(volume)); } catch (e) {}
+    }
+
+    function syncBackgroundMusicControls() {
+      const audio = document.getElementById('bgm-audio');
+      const button = document.getElementById('btn-music-toggle');
+      const volumeInput = document.getElementById('music-volume');
+      const valueLabel = document.getElementById('music-volume-value');
+      const enabled = isBackgroundMusicEnabled();
+      const playing = !!(audio && !audio.paused);
+      if (button) {
+        button.textContent = enabled ? '끄기' : '켜기';
+        button.classList.toggle('bg-[#2d4b36]', enabled);
+        button.classList.toggle('bg-[#7f1d1d]', !enabled);
+      }
+      if (volumeInput && audio) volumeInput.value = String(Math.round(audio.volume * 100));
+      if (valueLabel && audio) valueLabel.textContent = Math.round(audio.volume * 100) + '%';
+      const status = document.getElementById('music-status');
+      if (status) status.textContent = playing ? '재생 중 · 반복 재생' : (enabled ? '게임 시작 시 자동 재생' : '배경음악 꺼짐');
+      const panelButton = document.getElementById('btn-music-panel');
+      if (panelButton) panelButton.textContent = playing ? '♫' : '♪';
+    }
+
+    function startBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio || !isBackgroundMusicEnabled()) return;
+      try {
+        audio.loop = true;
+        const savedVolume = Number(localStorage.getItem(BACKGROUND_MUSIC_VOLUME_KEY));
+        audio.volume = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100 ? savedVolume / 100 : 0.22;
+      } catch (e) { audio.volume = 0.22; }
+      const playResult = audio.play();
+      if (playResult && typeof playResult.catch === 'function') {
+        playResult.catch(() => {
+          const status = document.getElementById('music-status');
+          if (status) status.textContent = '재생하려면 음악 켜기를 눌러주세요';
+          syncBackgroundMusicControls();
+        });
+      }
+      syncBackgroundMusicControls();
+    }
+
+    function toggleBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio) return;
+      if (isBackgroundMusicEnabled()) {
+        try { localStorage.setItem(BACKGROUND_MUSIC_PREF_KEY, 'false'); } catch (e) {}
+        audio.pause();
+      } else {
+        try { localStorage.setItem(BACKGROUND_MUSIC_PREF_KEY, 'true'); } catch (e) {}
+        startBackgroundMusic();
+      }
+      syncBackgroundMusicControls();
+    }
+
+    function toggleMusicPanel() {
+      const panel = document.getElementById('music-control-panel');
+      if (panel) panel.classList.toggle('hidden');
+      syncBackgroundMusicControls();
+    }
+
+    function initializeBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio) return;
+      audio.volume = 0.22;
+      try {
+        const savedVolume = Number(localStorage.getItem(BACKGROUND_MUSIC_VOLUME_KEY));
+        if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) audio.volume = savedVolume / 100;
+      } catch (e) {}
+      syncBackgroundMusicControls();
+    }
+
+    window.toggleBackgroundMusic = toggleBackgroundMusic;
+    window.toggleMusicPanel = toggleMusicPanel;
+    window.setBackgroundMusicVolume = setBackgroundMusicVolume;
+    initializeBackgroundMusic();
+
     async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+      startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -10653,7 +10781,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v133</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v134</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10718,7 +10846,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v133', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v134', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
