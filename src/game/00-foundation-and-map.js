@@ -1660,12 +1660,29 @@
       }
       svg.appendChild(defs);
       const layer = document.createElementNS(ns, 'g');
-      (state.worldMap.terrain && state.worldMap.terrain.cells || []).forEach(cell => {
+      const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
+      const terrainFallbackColors = {
+        plains: '#c9c28d', forest: '#52734d', mountain: '#737d72', hills: '#9b9875',
+        river: '#6d9eae', coast: '#b7c5a0', wetland: '#829b83', farmland: '#c6a66d',
+        plateau: '#a99b79', 'dry-plateau': '#b59b70', rocky: '#77766c'
+      };
+      terrainCells.forEach(cell => {
         const x = 12 + (cell.x - 1) * 49;
         const y = 12 + (cell.y - 1) * 49;
         const choices = tileChoices[cell.type] || tileChoices.plains;
         const variant = Math.abs((cell.x * 31 + cell.y * 17 + cell.x * cell.y) % choices.length);
         const tileIndex = choices[variant];
+        // 아틀라스 이미지가 모바일 SVG pattern에서 로드되지 않아도 지형은 반드시 보이도록
+        // 먼저 실제 지형색 바탕을 깔고, 그 위에 픽셀 타일 패턴을 덧그린다.
+        const base = document.createElementNS(ns, 'rect');
+        base.setAttribute('x', (x - 3).toFixed(1));
+        base.setAttribute('y', (y - 3).toFixed(1));
+        base.setAttribute('width', '55');
+        base.setAttribute('height', '55');
+        base.setAttribute('fill', terrainFallbackColors[cell.type] || terrainFallbackColors.plains);
+        base.setAttribute('data-terrain-base', cell.type || 'plains');
+        base.setAttribute('shape-rendering', 'crispEdges');
+        layer.appendChild(base);
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('x', (x - 3).toFixed(1));
         rect.setAttribute('y', (y - 3).toFixed(1));
@@ -1743,6 +1760,26 @@
         }
       });
       grid.insertBefore(svg, grid.firstChild);
+    }
+
+    // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
+    function updateWorldMapRenderDiagnostic() {
+      const grid = document.getElementById('board-grid');
+      if (!grid) return;
+      const prior = document.getElementById('worldmap-render-diagnostic');
+      if (prior) prior.remove();
+      const terrainCells = state.worldMap && state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells)
+        ? state.worldMap.terrain.cells : [];
+      const terrainSvg = document.getElementById('worldmap-terrain-layer');
+      const mountainCount = state.worldMap && Array.isArray(state.worldMap.decor)
+        ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
+      const badge = document.createElement('div');
+      badge.id = 'worldmap-render-diagnostic';
+      badge.textContent = 'MAP v85 · 지형 ' + terrainCells.length + ' · SVG ' +
+        (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
+        ' · 산맥 ' + mountainCount;
+      badge.style.cssText = 'position:absolute;left:8px;top:8px;z-index:60;padding:4px 7px;border:1px solid rgba(75,65,45,.65);border-radius:4px;background:rgba(255,250,230,.94);color:#342b1d;font:700 10px/1.3 sans-serif;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.18);';
+      grid.appendChild(badge);
     }
 
     function buildWorldMapRoadNetwork() {
@@ -1839,5 +1876,6 @@
       });
       buildWorldMapTerrainLayer();
       buildWorldMapRoadNetwork();
+      updateWorldMapRenderDiagnostic();
     }
 
