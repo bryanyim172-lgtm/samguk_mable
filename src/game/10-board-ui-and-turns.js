@@ -425,7 +425,7 @@
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#115e59] leading-none">${tile.name}</span>`;
           } else {
             borderCls = 'border-2 border-[#c5a059] bg-[#fef3c7] castle-tile-3d';
-            const tagTxt = tile.subtype === 'gate' ? '관문' : tile.subtype === 'ferry' ? '나루' : tile.subtype === 'fort' ? '요새' : tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
+            const tagTxt = tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
             topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}${forkTagHtml}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#78350f] leading-none">${tile.name}</span>`;
           }
