@@ -1893,127 +1893,37 @@
       if (!grid || !map) return;
       const previous = document.getElementById('worldmap-road-network');
       if (previous) previous.remove();
-
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
       const boardSize = getActiveBoardPixelSize();
       svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
-      svg.setAttribute('width', '100%');
-      svg.setAttribute('height', '100%');
+      svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-tile-renderer');
       svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:crispEdges;';
       svg.setAttribute('aria-hidden', 'true');
-
-      const nodes = map.nodes || [];
-      const nodeById = new Map(nodes.map(node => [node.id, node]));
-      const neighbors = new Map(nodes.map(node => [node.id, new Set()]));
-      const opposite = {N:'S', E:'W', S:'N', W:'E'};
-      const directionFor = (a, b) => {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        if (dx === 1 && dy === 0) return 'E';
-        if (dx === -1 && dy === 0) return 'W';
-        if (dx === 0 && dy === 1) return 'S';
-        if (dx === 0 && dy === -1) return 'N';
-        return null;
-      };
-      (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
-        if (!from || !to) return;
-        const direction = directionFor(from, to);
-        if (!direction) return;
-        neighbors.get(from.id).add(direction);
-        neighbors.get(to.id).add(opposite[direction]);
-      });
-
-      const create = (tag, attrs, parent) => {
-        const element = document.createElementNS(ns, tag);
-        Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
-        if (parent) parent.appendChild(element);
-        return element;
-      };
-      const roadLayer = create('g', {class:'road-tile-cells'}, svg);
-      const orderedDirections = ['N','E','S','W'];
-      const armPath = {
-        N:'M 24.5 24.5 L 24.5 0',
-        E:'M 24.5 24.5 L 49 24.5',
-        S:'M 24.5 24.5 L 24.5 49',
-        W:'M 24.5 24.5 L 0 24.5'
-      };
-      const palettes = {
-        dirt:{edge:'#77704b',shadow:'#6c583c',base:'#a98250',light:'#c6a16a',wear:'#d4b47d',track:'#80613e',stone:'#92764f',grass:'#718354'},
-        marble:{edge:'#77745e',shadow:'#77705f',base:'#c5b99d',light:'#e1d8c4',wear:'#eee7d7',track:'#a79b83',stone:'#b1a58e',grass:'#89936b'}
-      };
-      const hashText = value => {
-        let hash = 2166136261;
-        for (let i=0;i<String(value).length;i++) hash = Math.imul(hash ^ String(value).charCodeAt(i),16777619);
-        return hash >>> 0;
-      };
-
-      nodes.forEach(node => {
-        if (node.tileType !== 'road' || node.facilityType || node.zonePart === 'core' || node.zonePart === 'wall') return;
-        const dirs = neighbors.get(node.id) || new Set();
-        if (!dirs.size) return;
-        const palette = node.cityApproach ? palettes.marble : palettes.dirt;
-        const x = 12 + (node.x - 0.5) * 49;
-        const y = 12 + (node.y - 0.5) * 49;
-        const cell = create('g', {
-          class:node.cityApproach ? 'road-tile-cell road-tile-marble' : 'road-tile-cell road-tile-dirt',
-          'data-road-node':node.id,
-          transform:'translate(' + (x - 24.5).toFixed(1) + ' ' + (y - 24.5).toFixed(1) + ')'
-        }, roadLayer);
-        const paths = orderedDirections.filter(direction => dirs.has(direction)).map(direction => armPath[direction]);
-        const compound = paths.join(' ');
-        const drawNetworkStroke = (stroke, width, extra={}) => {
-          create('path', Object.assign({d:compound,fill:'none',stroke, 'stroke-width':width,'stroke-linecap':'butt','stroke-linejoin':'round'},extra), cell);
-          create('circle', Object.assign({cx:24.5,cy:24.5,r:width/2,fill:stroke},extra), cell);
-        };
-
-        // 연결마다 별도의 타일을 붙이는 방식이 아니라, 셀 단위로 노면을 합쳐 교차부 이음새를 없앤다.
-        drawNetworkStroke(palette.shadow,30,{opacity:0.72});
-        drawNetworkStroke(palette.edge,27);
-        drawNetworkStroke(palette.base,23);
-        drawNetworkStroke(palette.light,18);
-        drawNetworkStroke(palette.wear,11,{opacity:0.22});
-
-        // 평행한 바퀴 자국과 돌무늬를 셀마다 고정된 시드로 배치해 리렌더링 때 흔들리지 않게 한다.
-        const seed = hashText(node.id);
-        const rand = index => {
-          let value = (seed + Math.imul(index + 1, 2654435761)) >>> 0;
-          value ^= value >>> 15; value = Math.imul(value,2246822519) >>> 0;
-          value ^= value >>> 13;
-          return value / 4294967295;
-        };
-        orderedDirections.forEach((direction, index) => {
-          if (!dirs.has(direction)) return;
-          const track = direction === 'N' || direction === 'S'
-            ? 'M 19.5 24.5 L 19.5 ' + (direction === 'N' ? 1 : 48) + ' M 29.5 24.5 L 29.5 ' + (direction === 'N' ? 1 : 48)
-            : 'M 24.5 19.5 L ' + (direction === 'W' ? 1 : 48) + ' 19.5 M 24.5 29.5 L ' + (direction === 'W' ? 1 : 48) + ' 29.5';
-          create('path',{d:track,fill:'none',stroke:palette.track,'stroke-width':1.1,opacity:node.cityApproach?0.28:0.34},cell);
-        });
-        for (let i=0;i<7;i++) {
-          const px = 7 + rand(i*3)*35, py = 7 + rand(i*3+1)*35;
-          const size = 1 + Math.floor(rand(i*3+2)*2);
-          create('rect',{x:px.toFixed(1),y:py.toFixed(1),width:size,height:size,fill:i%2?palette.stone:palette.track,opacity:0.28+rand(i+30)*0.24},cell);
+      const nodes = map.nodes || [], nodeById = new Map(nodes.map(n => [n.id,n]));
+      const create = (tag, attrs, parent) => { const e=document.createElementNS(ns,tag); Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v))); parent.appendChild(e); return e; };
+      const layer=create('g',{class:'road-source-tile-edges'},svg);
+      const point=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49});
+      const valid=n=>n && n.tileType==='road' && !n.facilityType && n.zonePart!=='core' && n.zonePart!=='wall';
+      // Source-art tile is placed once per graph edge, scaled to one board interval.
+      // Vertical links rotate the horizontal sprite; movement and event graph stay intact.
+      (map.edges||[]).forEach(edge=>{
+        const aNode=nodeById.get(edge.from), bNode=nodeById.get(edge.to);
+        if(!valid(aNode)||!valid(bNode)) return;
+        const a=point(aNode), b=point(bNode), dx=b.x-a.x, dy=b.y-a.y;
+        const cx=(a.x+b.x)/2, cy=(a.y+b.y)/2;
+        if(aNode.cityApproach||bNode.cityApproach||edge.cityApproach){
+          create('path',{d:'M '+a.x+' '+a.y+' L '+b.x+' '+b.y,fill:'none',stroke:'#b9ad91','stroke-width':18,'stroke-linecap':'butt',class:'road-marble-source-edge'},layer);
+          create('path',{d:'M '+a.x+' '+a.y+' L '+b.x+' '+b.y,fill:'none',stroke:'#e2d8c3','stroke-width':11,'stroke-linecap':'butt',opacity:.9},layer);
+          return;
         }
-        // 노면 가장자리의 작은 풀 조각을 넣어 흙길이 지형 위에 놓인 느낌을 살린다.
-        if (!node.cityApproach) {
-          for (let i=0;i<4;i++) {
-            const side = orderedDirections[(Math.floor(rand(i+50)*4))];
-            if (dirs.has(side)) continue;
-            const px = side==='W'?1:side==='E'?45:8+rand(i+60)*30;
-            const py = side==='N'?1:side==='S'?45:8+rand(i+70)*30;
-            create('rect',{x:px.toFixed(1),y:py.toFixed(1),width:2+Math.floor(rand(i+80)*3),height:1.5,fill:palette.grass,opacity:0.55},cell);
-          }
-        }
-        if (node.cityApproach) {
-          // 석재 접근로는 규칙적인 짧은 이음선을 추가해 흙길과 재질을 구분한다.
-          for (let i=0;i<3;i++) {
-            const px = 8 + rand(i+90)*28, py = 8 + rand(i+100)*28;
-            create('path',{d:'M '+px.toFixed(1)+' '+py.toFixed(1)+' l 5 0',stroke:'#9d927d','stroke-width':1,opacity:0.55},cell);
-          }
-        }
+        const vertical=Math.abs(dy)>Math.abs(dx);
+        const attrs={href:WORLD_ROAD_TILE_DATA_URI,x:(cx-24.5).toFixed(2),y:(cy-24.5).toFixed(2),width:49,height:49,preserveAspectRatio:'none',class:'road-source-tile','data-road-edge':edge.id||edge.from+'-'+edge.to};
+        if(vertical) attrs.transform='rotate(90 '+cx.toFixed(2)+' '+cy.toFixed(2)+')';
+        create('image',attrs,layer);
       });
       grid.appendChild(svg);
     }

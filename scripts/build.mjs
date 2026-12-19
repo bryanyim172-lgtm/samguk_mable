@@ -6,6 +6,7 @@ const template = await readFile(new URL('../index.template.html', import.meta.ur
 const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const gameParts = await Promise.all([
   '../assets/building-atlases.js',
+  '../assets/road-tile-atlas.js',
   'scenarios/warlords-map.js',
   '00-foundation-and-map.js',
   '05-world-map-model.js',
