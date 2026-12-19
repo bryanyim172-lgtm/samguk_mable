@@ -614,14 +614,14 @@
     .map-tile.terrain-river::after {
       background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(244,255,255,.8) 5px 6px, transparent 6px 11px);
       background-size: 100% 22px;
-      animation: riverGlint 4.8s linear infinite;
+      animation: none !important;
       opacity: .34;
     }
     .map-tile.terrain-coast::after {
       background: repeating-linear-gradient(0deg, transparent 0 7px, rgba(255,255,255,.58) 7px 8px, transparent 8px 14px);
       background-size: 100% 28px;
-      /* 수평 물결선은 고정하고 밝기만 미세하게 변화시켜 상하 이동을 방지 */
-      animation: coastShimmer 6.5s ease-in-out infinite alternate;
+      /* 연안 물결선은 정적으로 표시하고 애니메이션은 사용하지 않는다. */
+      animation: none !important;
       opacity: .24;
     }
     .map-tile.terrain-forest::after {
