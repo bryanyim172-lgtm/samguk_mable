@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v109 · 성곽 점령 표시 및 성 접근로 가시성 수정</title>
+  <title>삼국지 천하쟁패 261219 v110 · 성곽 픽셀 아트·깃발·지도 로딩 개선</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -886,86 +886,128 @@
 }
 
 
-/* v109: 성곽 아틀라스와 성 접근로 위에 상태 표시를 확실히 합성한다.
-   이전 v108은 타일 바탕만 변경해 아틀라스 이미지에 가려질 수 있었다. */
+/* v110: 픽셀 성곽의 원화 질감을 살리고, 점령 정보는 얇고 정돈된 표식으로 표시한다. */
 #board-grid .map-tile.worldmap-castle-cell {
   position: relative !important;
   isolation: isolate;
   overflow: visible !important;
-  border: 2px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 82%, #fff7e6) !important;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.72), 0 0 0 1px rgba(52,38,23,.42) !important;
+  border: 1px solid rgba(100,78,49,.34) !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 1px rgba(255,249,226,.22) !important;
+  background-color: transparent !important;
 }
-#board-grid .map-tile.worldmap-castle-cell::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--castle-owner-color, #8b806f) 42%, transparent),
-      color-mix(in srgb, var(--castle-owner-color, #8b806f) 20%, transparent));
-  box-shadow: inset 0 0 0 1px rgba(255,250,235,.58);
-}
-#board-grid .map-tile.worldmap-castle-neutral {
-  --castle-owner-color: #817b70 !important;
-  filter: saturate(.58) contrast(1.04);
-}
-#board-grid .map-tile.worldmap-castle-owned::before {
-  background:
-    linear-gradient(135deg,
-      color-mix(in srgb, var(--castle-owner-color) 48%, transparent),
-      color-mix(in srgb, var(--castle-owner-color) 24%, transparent));
-}
-#board-grid .map-tile.worldmap-castle-cell > * {
-  position: relative;
-  z-index: 3;
-}
-/* SVG 성 그림은 색상 오버레이 아래, 이름/소유 표식은 위에 둔다. */
 #board-grid .map-tile.worldmap-castle-cell > svg {
-  z-index: 1 !important;
+  z-index: 0 !important;
 }
-#board-grid .map-tile.worldmap-castle-cell .lod-core-name,
-#board-grid .map-tile.worldmap-castle-cell .castle-owner-label,
-#board-grid .map-tile.worldmap-castle-cell .castle-neutral-label {
-  z-index: 4 !important;
+#board-grid .map-tile.worldmap-castle-cell.worldmap-castle-core::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255,250,231,.08), rgba(44,34,22,.06));
+  box-shadow: inset 0 0 0 1px rgba(255,250,231,.24);
 }
-#board-grid .map-tile.worldmap-castle-cell .castle-owner-label,
-#board-grid .map-tile.worldmap-castle-cell .castle-neutral-label {
-  min-height: 12px;
-  padding: 2px 4px;
-  font-size: 8px;
-  line-height: 1.15;
-  border: 1px solid var(--castle-owner-color, #8b806f);
-  box-shadow: 0 1px 3px rgba(25,18,10,.5);
+#board-grid .map-tile.worldmap-castle-owned.worldmap-castle-core::before {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--castle-owner-color) 13%, transparent), color-mix(in srgb, var(--castle-owner-color) 7%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--castle-owner-color) 28%, rgba(255,250,231,.24));
 }
-#board-grid .map-tile.worldmap-castle-cell .castle-owner-flag {
-  width: 10px;
-  height: 11px;
-  flex-basis: 10px;
+#board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-core::before {
+  background: linear-gradient(145deg, rgba(246,238,216,.12), rgba(90,78,59,.05));
 }
-#board-grid .map-tile.worldmap-castle-cell .castle-owner-flag::after {
+#board-grid .map-tile.worldmap-castle-owned.worldmap-castle-wall {
+  border-color: color-mix(in srgb, var(--castle-owner-color) 30%, rgba(100,78,49,.34)) !important;
+}
+#board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-wall {
+  border-color: rgba(100,88,69,.3) !important;
+}
+#board-grid .map-tile.worldmap-castle-cell > .lod-core-name,
+#board-grid .map-tile.worldmap-castle-cell > .lod-detail {
+  z-index: 5 !important;
+}
+#board-grid .map-tile.worldmap-castle-cell > .castle-owner-label,
+#board-grid .map-tile.worldmap-castle-cell > .castle-neutral-label {
+  position: absolute !important;
+  top: -9px;
+  right: -7px;
+  z-index: 40 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 15px;
+  max-width: 62px;
+  padding: 2px 4px 2px 3px;
+  overflow: visible;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 52%, #e9d8b5);
+  border-radius: 4px;
+  background: rgba(250,245,230,.96);
+  color: #493722;
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgba(38,27,15,.22);
+}
+#board-grid .map-tile.worldmap-castle-neutral > .castle-neutral-label {
+  color: #716653;
+  border-color: rgba(126,112,89,.45);
+}
+.castle-owner-flag {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 11px;
+  width: 11px;
+  height: 13px;
+  margin-right: 1px;
+  overflow: visible;
+  transform: translateZ(0);
+}
+.castle-owner-flag::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 0;
+  width: 1.5px;
+  height: 13px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #6c5537, #d6bd83);
+  box-shadow: 0 0 1px rgba(35,25,14,.4);
+}
+.castle-owner-flag::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 1px;
   width: 8px;
   height: 6px;
+  background: var(--flag-color, #9b3028);
+  border: 1px solid rgba(66,39,23,.38);
+  border-left: 0;
+  clip-path: polygon(0 0, 100% 8%, 78% 54%, 100% 100%, 0 88%);
+  transform-origin: left center;
+  animation: castleFlagWave 1.9s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgba(36,24,12,.2));
+}
+@keyframes castleFlagWave {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  50% { transform: skewY(-8deg) scaleX(.88); }
 }
 #board-grid .map-tile.worldmap-castle-road {
   position: relative !important;
   isolation: isolate;
-  border: 2px solid color-mix(in srgb, var(--castle-road-owner, #a67c46) 80%, #fff8e9) !important;
-  background: #e7ddc8 !important;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), 0 1px 2px rgba(50,35,18,.28) !important;
+  border: 1px solid color-mix(in srgb, var(--castle-road-owner, #a67c46) 42%, #cbb995) !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(250,244,226,.88), rgba(213,198,168,.72)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 1px 1px rgba(55,39,20,.12) !important;
 }
 #board-grid .map-tile.worldmap-castle-road::before {
-  content: "";
+  content: '';
   position: absolute;
-  inset: 2px;
+  inset: 3px;
   z-index: 1;
   pointer-events: none;
-  background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.72) 0 2px, rgba(174,157,128,.18) 2px 5px),
-    linear-gradient(90deg, transparent 0 45%, rgba(117,96,65,.18) 48% 52%, transparent 55%),
-    linear-gradient(180deg, #fffdf5 0%, #d6cbb6 100%);
-  box-shadow: inset 0 0 0 1px rgba(133,105,66,.38);
+  border: 1px solid rgba(145,119,82,.18);
+  background: repeating-linear-gradient(0deg, transparent 0 7px, rgba(135,111,78,.10) 7px 8px);
 }
 #board-grid .map-tile.worldmap-castle-road > * {
   position: relative;
@@ -974,6 +1016,55 @@
 @media (prefers-reduced-motion: reduce) {
   .castle-owner-flag::after { animation: none !important; }
 }
+
+/* 지도 생성 대기: 전장 위에 얇은 한지 커튼이 내려오고, 인장이 숨 쉬듯 빛난다. */
+.world-loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(246,238,214,.97), rgba(44,34,24,.94));
+  opacity: 1;
+  transition: opacity .42s ease, visibility .42s ease;
+}
+.world-loading-screen.hidden { display: none !important; }
+.world-loading-screen.is-leaving { opacity: 0; pointer-events: none; }
+.world-loading-card {
+  width: min(100%, 340px);
+  padding: 30px 24px 24px;
+  text-align: center;
+  color: #f7e8c4;
+  border: 1px solid rgba(207,171,104,.62);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(65,48,31,.94), rgba(35,29,23,.97));
+  box-shadow: 0 18px 48px rgba(0,0,0,.34), inset 0 0 0 4px rgba(221,190,132,.07);
+}
+.world-loading-seal {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 15px;
+  border: 2px solid #c8a35f;
+  border-radius: 50%;
+  color: #f2d18c;
+  box-shadow: 0 0 0 5px rgba(200,163,95,.1), 0 0 24px rgba(214,174,96,.18);
+  animation: loadingSealPulse 2.4s ease-in-out infinite;
+}
+.world-loading-seal span { font-family: 'Noto Serif KR',serif; font-size: 25px; font-weight: 900; }
+.world-loading-kicker { color: #c7a96e; font-size: 9px; letter-spacing: .24em; font-weight: 900; }
+.world-loading-title { margin-top: 8px; color: #fff3d7; font-family: 'Noto Serif KR',serif; font-size: 19px; font-weight: 900; letter-spacing: .04em; }
+.world-loading-subtitle { margin-top: 7px; color: #c8b797; font-size: 10px; letter-spacing: .04em; }
+.world-loading-progress-track { height: 5px; margin-top: 25px; overflow: hidden; border-radius: 9px; background: rgba(255,244,215,.14); }
+.world-loading-progress-track span { display: block; width: 12%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#9a7138,#f0d18c,#b78c4e); box-shadow: 0 0 12px rgba(240,209,140,.35); transition: width .42s ease; }
+.world-loading-status { margin-top: 10px; min-height: 14px; color: #e7d4ae; font-size: 10px; }
+.world-loading-ornament { margin-top: 18px; color: #b48b4d; font-size: 11px; letter-spacing: .28em; animation: loadingOrnament 2.8s ease-in-out infinite; }
+@keyframes loadingSealPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 5px rgba(200,163,95,.1), 0 0 18px rgba(214,174,96,.12); } 50% { transform: scale(1.045); box-shadow: 0 0 0 8px rgba(200,163,95,.08), 0 0 28px rgba(214,174,96,.28); } }
+@keyframes loadingOrnament { 0%,100% { opacity:.48; transform: translateY(0); } 50% { opacity:1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .world-loading-seal, .world-loading-ornament { animation: none !important; } }
 </style>
 
   </head>
@@ -981,6 +1072,17 @@
 
   <!-- 모바일 세로 고정형 컨테이너 (최대 너비 480px, 100dvh) -->
   <div id="app-shell" class="w-full max-w-[480px] h-[100dvh] hanji-paper border-x-2 border-[#cbb99b] flex flex-col overflow-hidden relative shadow-2xl">
+    <div id="world-loading-screen" class="world-loading-screen hidden" role="status" aria-live="polite" aria-hidden="true">
+      <div class="world-loading-card">
+        <div class="world-loading-seal"><span>漢</span></div>
+        <div class="world-loading-kicker">三國志 · 天下爭覇</div>
+        <div class="world-loading-title">천하의 지도를 펼칩니다</div>
+        <div class="world-loading-subtitle">산하와 성곽, 천하의 길을 잇는 중</div>
+        <div class="world-loading-progress-track"><span id="world-loading-progress"></span></div>
+        <div id="world-loading-status" class="world-loading-status">천하의 지형을 펼치는 중</div>
+        <div class="world-loading-ornament">✦　✧　✦</div>
+      </div>
+    </div>
 
     <!-- 1. 상단 슬림 헤더 (42px 고정) -->
     <header class="h-[42px] bg-[#2d2218] border-b-2 border-[#c5a059] px-2.5 flex items-center justify-between shrink-0 z-30 shadow-sm gap-1">
@@ -4353,8 +4455,58 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       recalculateRoadCorridors(true);
     }
 
-    function startGame(chosenFaction) {
+    function showWorldLoading(message = '천하의 지형을 펼치는 중') {
+      const screen = document.getElementById('world-loading-screen');
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = '12%';
+      screen.classList.remove('hidden', 'is-leaving');
+      screen.setAttribute('aria-hidden', 'false');
+    }
+
+    function updateWorldLoading(message, percent) {
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = Math.max(8, Math.min(96, percent)) + '%';
+    }
+
+    function hideWorldLoading() {
+      const screen = document.getElementById('world-loading-screen');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (progress) progress.style.width = '100%';
+      screen.classList.add('is-leaving');
+      screen.setAttribute('aria-hidden', 'true');
+      setTimeout(() => screen.classList.add('hidden'), 460);
+    }
+
+    function waitForWorldMapArtwork(timeoutMs = 9000) {
+      const image = document.querySelector('#worldmap-terrain-layer image[data-worldmap-art]');
+      if (!image || ['loaded', 'fallback', 'error'].includes(image.getAttribute('data-worldmap-art-status'))) return Promise.resolve();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          image.removeEventListener('load', finish);
+          image.removeEventListener('error', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        image.addEventListener('load', finish, { once: true });
+        image.addEventListener('error', finish, { once: true });
+      });
+    }
+
+    async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+
+      showWorldLoading('천하의 지형을 펼치는 중');
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
       // v42: close any shared popup before entering the playable board.
       closeModal();
@@ -4408,13 +4560,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const logBox = document.getElementById('battle-log-box');
       if (logBox) logBox.innerHTML = '';
 
+      updateWorldLoading('성곽과 가도, 지형 타일을 배치하는 중', 38);
       buildBoardDOM();
+      updateWorldLoading('군주와 영토 정보를 그리는 중', 68);
       renderAll();
       updateWorldMapRenderDiagnostic();
 
       setTimeout(() => {
         centerCameraOnTile(state.factions[chosenFaction].pos, false);
       }, 50);
+
+      updateWorldLoading('지형 이미지와 화면 배치를 마무리하는 중', 86);
+      await waitForWorldMapArtwork();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      hideWorldLoading();
 
       const meta = FACTIONS_META[chosenFaction];
       const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
@@ -4584,7 +4743,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
                 const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}"><span class="castle-owner-flag" style="--flag-color:${flagColor}"></span><span>${m.short}★${city.level}</span></span>`;
+                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성"><span class="castle-owner-flag" style="--flag-color:${flagColor}" aria-hidden="true"></span><span>${m.short} · ★${city.level}</span></span>`;
               } else {
                 topLabel = `<span class="castle-neutral-label">중립★${city.level}</span>`;
               }
@@ -4692,7 +4851,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
             el.style.setProperty('--castle-owner-color', castleColor);
             el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
-            el.classList.add('worldmap-castle-cell', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
+            el.classList.add('worldmap-castle-cell', tile.zonePart === 'core' ? 'worldmap-castle-core' : 'worldmap-castle-wall', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
           } else if (tile.type === 'facility' && tile.facilityPart) {
@@ -10554,7 +10713,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v109</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v110</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10619,7 +10778,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v109', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v110', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
