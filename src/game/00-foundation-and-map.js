@@ -1623,11 +1623,17 @@
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
       const tileChoices = {
-        plains: [0, 0, 0, 6, 8, 0],
+        plains: [0, 0, 0, 0, 8],
         forest: [1, 1, 1, 10],
-        mountain: [2, 2, 2, 3, 3, 7],
-        river: [4, 5, 11],
-        coast: [10, 11, 5]
+        mountain: [2, 2, 2, 3, 7],
+        hills: [3, 3, 8, 7],
+        river: [4, 4, 4],
+        coast: [5, 11, 10],
+        wetland: [5, 11, 10],
+        farmland: [6, 6, 6, 0],
+        plateau: [7, 7, 8, 3],
+        'dry-plateau': [7, 8, 7],
+        rocky: [8, 8, 3]
       };
       for (let tileIndex = 0; tileIndex < 12; tileIndex++) {
         const pattern = document.createElementNS(ns, 'pattern');
