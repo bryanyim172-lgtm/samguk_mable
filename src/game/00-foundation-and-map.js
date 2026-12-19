@@ -1632,17 +1632,17 @@
       // v90: 타일별 장식과 아틀라스 무늬를 제거하고, 지형 종류별 차분한 색면만 사용한다.
       // 같은 지형이 이어지는 곳은 동일한 색으로 맞닿아 하나의 넓은 지역처럼 보이게 한다.
       const terrainColors = {
-        plains: '#b9b68e',
-        forest: '#74866b',
-        mountain: '#85877d',
-        hills: '#a4a184',
-        river: '#7e9eaa',
-        coast: '#b6bea3',
-        wetland: '#929f89',
-        farmland: '#b9aa7d',
-        plateau: '#aaa184',
-        'dry-plateau': '#b2a080',
-        rocky: '#858276'
+        plains: '#c2bd8d',
+        forest: '#74845f',
+        mountain: '#77796b',
+        hills: '#9b9876',
+        river: '#6f9aa4',
+        coast: '#b6b18c',
+        wetland: '#879981',
+        farmland: '#b9aa7c',
+        plateau: '#b8a477',
+        'dry-plateau': '#c0a06e',
+        rocky: '#8f826b'
       };
       const hash = (x, y, salt = 0) => {
         const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
@@ -1699,6 +1699,7 @@
           : (item.kind==='river-secondary'||item.kind==='river-tributary') ? 'map-river-secondary'
           : item.kind==='mountain-mass' ? 'map-mountain-mass'
           : item.kind==='forest-mass' ? 'map-forest-mass'
+          : item.kind==='loess-gully' ? 'map-loess-gully'
           : 'map-mountain-ridge';
         path.setAttribute('class',className);
         svg.appendChild(path);
@@ -1725,7 +1726,7 @@
       const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v90 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v91 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산악 셀 ' + mountainCount;
