@@ -1077,7 +1077,7 @@
 
 
 /* v113 · 이동 가능 사각 테두리를 제거해 연속형 가도 노출 */
-/* v113 · 기존 SVG 가도 디테일을 살리는 반투명 타일 텍스처 */
+/* v112 · 기존 SVG 가도 디테일을 살리는 반투명 타일 텍스처 */
 #worldmap-road-network .road-material-textures { pointer-events:none; }
 #worldmap-road-network .road-dirt-texture,
 #worldmap-road-network .road-marble-texture {
@@ -1094,6 +1094,7 @@
   #worldmap-road-network .road-dirt-texture { stroke-width:8.2; }
   #worldmap-road-network .road-marble-texture { stroke-width:8.8; }
 }
+
 
 /* v114: 제공된 흙길 타일의 핵심 비율에 맞춰 가도 본체를 타일 폭으로 확장.
    주황색 이동 가능 셀 오버레이는 별도 계층이므로 이 규칙에서 변경하지 않는다. */
@@ -1131,7 +1132,6 @@
   #worldmap-road-network .road-dirt-texture { stroke-width:24; }
   #worldmap-road-network .road-marble-texture { stroke-width:27; }
 }
-
 
 /* Keep material strokes in the same map coordinate scale as the road body. */
 #worldmap-road-network .road-material-textures path { vector-effect:none; }
