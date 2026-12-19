@@ -207,8 +207,99 @@
       });
     }
 
+    const BACKGROUND_MUSIC_PREF_KEY = 'samgukji_background_music_enabled_v1';
+    const BACKGROUND_MUSIC_VOLUME_KEY = 'samgukji_background_music_volume_v1';
+
+    function isBackgroundMusicEnabled() {
+      try { return localStorage.getItem(BACKGROUND_MUSIC_PREF_KEY) !== 'false'; }
+      catch (e) { return true; }
+    }
+
+    function setBackgroundMusicVolume(value) {
+      const audio = document.getElementById('bgm-audio');
+      const volume = Math.max(0, Math.min(100, Number(value) || 0));
+      if (audio) audio.volume = volume / 100;
+      const valueLabel = document.getElementById('music-volume-value');
+      if (valueLabel) valueLabel.textContent = volume + '%';
+      try { localStorage.setItem(BACKGROUND_MUSIC_VOLUME_KEY, String(volume)); } catch (e) {}
+    }
+
+    function syncBackgroundMusicControls() {
+      const audio = document.getElementById('bgm-audio');
+      const button = document.getElementById('btn-music-toggle');
+      const volumeInput = document.getElementById('music-volume');
+      const valueLabel = document.getElementById('music-volume-value');
+      const enabled = isBackgroundMusicEnabled();
+      const playing = !!(audio && !audio.paused);
+      if (button) {
+        button.textContent = enabled ? '끄기' : '켜기';
+        button.classList.toggle('bg-[#2d4b36]', enabled);
+        button.classList.toggle('bg-[#7f1d1d]', !enabled);
+      }
+      if (volumeInput && audio) volumeInput.value = String(Math.round(audio.volume * 100));
+      if (valueLabel && audio) valueLabel.textContent = Math.round(audio.volume * 100) + '%';
+      const status = document.getElementById('music-status');
+      if (status) status.textContent = playing ? '재생 중 · 반복 재생' : (enabled ? '게임 시작 시 자동 재생' : '배경음악 꺼짐');
+      const panelButton = document.getElementById('btn-music-panel');
+      if (panelButton) panelButton.textContent = playing ? '♫' : '♪';
+    }
+
+    function startBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio || !isBackgroundMusicEnabled()) return;
+      try {
+        audio.loop = true;
+        const savedVolume = Number(localStorage.getItem(BACKGROUND_MUSIC_VOLUME_KEY));
+        audio.volume = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100 ? savedVolume / 100 : 0.22;
+      } catch (e) { audio.volume = 0.22; }
+      const playResult = audio.play();
+      if (playResult && typeof playResult.catch === 'function') {
+        playResult.catch(() => {
+          const status = document.getElementById('music-status');
+          if (status) status.textContent = '재생하려면 음악 켜기를 눌러주세요';
+          syncBackgroundMusicControls();
+        });
+      }
+      syncBackgroundMusicControls();
+    }
+
+    function toggleBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio) return;
+      if (isBackgroundMusicEnabled()) {
+        try { localStorage.setItem(BACKGROUND_MUSIC_PREF_KEY, 'false'); } catch (e) {}
+        audio.pause();
+      } else {
+        try { localStorage.setItem(BACKGROUND_MUSIC_PREF_KEY, 'true'); } catch (e) {}
+        startBackgroundMusic();
+      }
+      syncBackgroundMusicControls();
+    }
+
+    function toggleMusicPanel() {
+      const panel = document.getElementById('music-control-panel');
+      if (panel) panel.classList.toggle('hidden');
+      syncBackgroundMusicControls();
+    }
+
+    function initializeBackgroundMusic() {
+      const audio = document.getElementById('bgm-audio');
+      if (!audio) return;
+      audio.volume = 0.22;
+      try {
+        const savedVolume = Number(localStorage.getItem(BACKGROUND_MUSIC_VOLUME_KEY));
+        if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) audio.volume = savedVolume / 100;
+      } catch (e) {}
+      syncBackgroundMusicControls();
+    }
+
+    window.toggleBackgroundMusic = toggleBackgroundMusic;
+    window.toggleMusicPanel = toggleMusicPanel;
+    window.setBackgroundMusicVolume = setBackgroundMusicVolume;
+
     async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+      startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
