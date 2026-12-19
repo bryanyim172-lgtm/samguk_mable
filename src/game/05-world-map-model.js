@@ -121,6 +121,7 @@ function createWarlords190MapDefinition(tiles, cities, scenarioId) {
     nodes,
     edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
     cities:cityEntities, facilities:[], decor:source.decor.map(item=>({...item})),
+    artDataUri:source.artDataUri || '',
     legacy:{indexToNodeId,nodeIdToIndex}
   };
 }
