@@ -1623,9 +1623,9 @@
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
       const tileChoices = {
-        plains: [0, 6, 9, 8],
-        forest: [1, 1, 10],
-        mountain: [2, 3, 7],
+        plains: [0, 0, 0, 6, 8, 0],
+        forest: [1, 1, 1, 10],
+        mountain: [2, 2, 2, 3, 3, 7],
         river: [4, 5, 11],
         coast: [10, 11, 5]
       };
