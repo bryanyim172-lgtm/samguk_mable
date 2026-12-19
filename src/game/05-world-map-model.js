@@ -113,7 +113,8 @@ function createWarlords190MapDefinition(tiles, cities, scenarioId) {
   });
   const cityEntities = cities.map(city => ({
     id:city.id, nodeId:indexToNodeId[city.centerIdx], name:city.name,
-    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1
+    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1,
+    width:Number(city.width)||null, height:Number(city.height)||null, span:Number(city.span)||null
   }));
   return {
     schemaVersion:1, id:source.id, scenarioId, size:{...source.size},
