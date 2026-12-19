@@ -296,6 +296,7 @@
     window.toggleBackgroundMusic = toggleBackgroundMusic;
     window.toggleMusicPanel = toggleMusicPanel;
     window.setBackgroundMusicVolume = setBackgroundMusicVolume;
+    initializeBackgroundMusic();
 
     async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
