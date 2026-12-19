@@ -1108,3 +1108,21 @@
 
 /* Keep material strokes in the same map coordinate scale as the road body. */
 #worldmap-road-network .road-material-textures path { vector-effect:none; }
+
+
+/* v117: 원본 흙길·대리석길 스프라이트를 간선 한 칸 단위로 렌더링 */
+#worldmap-road-network .road-shadow,
+#worldmap-road-network .road-earth,
+#worldmap-road-network .road-center,
+#worldmap-road-network .road-wear { display:none !important; }
+#worldmap-road-network .road-material-textures { pointer-events:none; }
+#worldmap-road-network .road-material-textures path {
+  fill:none;
+  stroke-width:49px;
+  stroke-linecap:butt;
+  stroke-linejoin:round;
+  opacity:1;
+  shape-rendering:crispEdges;
+}
+#worldmap-road-network .road-dirt-texture,
+#worldmap-road-network .road-marble-texture { vector-effect:none; }
