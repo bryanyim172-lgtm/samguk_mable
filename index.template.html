@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v109 · 성곽 점령 표시 및 성 접근로 가시성 수정</title>
+  <title>삼국지 천하쟁패 261219 v110 · 성곽 픽셀 아트·깃발·지도 로딩 개선</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- BUILD:STYLES -->
 
@@ -12,6 +12,17 @@
 
   <!-- 모바일 세로 고정형 컨테이너 (최대 너비 480px, 100dvh) -->
   <div id="app-shell" class="w-full max-w-[480px] h-[100dvh] hanji-paper border-x-2 border-[#cbb99b] flex flex-col overflow-hidden relative shadow-2xl">
+    <div id="world-loading-screen" class="world-loading-screen hidden" role="status" aria-live="polite" aria-hidden="true">
+      <div class="world-loading-card">
+        <div class="world-loading-seal"><span>漢</span></div>
+        <div class="world-loading-kicker">三國志 · 天下爭覇</div>
+        <div class="world-loading-title">천하의 지도를 펼칩니다</div>
+        <div class="world-loading-subtitle">산하와 성곽, 천하의 길을 잇는 중</div>
+        <div class="world-loading-progress-track"><span id="world-loading-progress"></span></div>
+        <div id="world-loading-status" class="world-loading-status">천하의 지형을 펼치는 중</div>
+        <div class="world-loading-ornament">✦　✧　✦</div>
+      </div>
+    </div>
 
     <!-- 1. 상단 슬림 헤더 (42px 고정) -->
     <header class="h-[42px] bg-[#2d2218] border-b-2 border-[#c5a059] px-2.5 flex items-center justify-between shrink-0 z-30 shadow-sm gap-1">
@@ -392,7 +403,7 @@
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v109</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v110</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
