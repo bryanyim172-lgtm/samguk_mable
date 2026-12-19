@@ -315,7 +315,7 @@ const WARLORDS_190_MAP = (() => {
   {id:'label-nanyang',kind:'label',label:'南陽',x:420,y:835}
  ];;
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
-  terrain:{cellSize:1,columns,rows,cells},decor,artDataUri:WARLORDS_MAP_ART_DATA_URI,
+  terrain:{cellSize:1,columns,rows,cells},decor,artDataUri:WARLORDS_MAP_ART_DATA_URI,artUrl:WARLORDS_MAP_ART_URL,
   starts:{SHU:liubei.legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:jiangdong.legacyIndex},
   metadata:{period:'서기 190년 전후',region:'관중·하내·기주·연주·서주·남양·회수 북안'}};
 })();
