@@ -242,16 +242,23 @@ const WARLORDS_190_MAP = (() => {
  const cityFootprints={
   c_changan:[3,3],c_luoyang:[3,3],
   c_ye:[3,2],c_chenliu:[3,2],c_xuchang:[3,2],c_xuzhou:[3,2],
-  c_henei:[3,1],c_puyang:[3,1],c_xiapi:[3,1],
-  c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
-  c_shangdang:[1,2],c_nanpi:[1,2],c_beiping:[1,2]
+  c_henei:[2,2],
+  c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
+  c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2]
  };
+ // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
+ const supportedCastleFootprints=new Set(['1x1','2x1','2x2','3x2','3x3']);
+ const unsupportedCities=cities.filter(([id])=>{
+  const size=cityFootprints[id];
+  return !size || !supportedCastleFootprints.has(size[0]+'x'+size[1]);
+ });
+ if(unsupportedCities.length)throw new Error('Unsupported castle atlas footprint: '+unsupportedCities.map(([id])=>id).join(', '));
  const cityData=cities.map(([id,name,x,y,gold,troops])=>{
   const approach=nodeById['city-'+id];
   approach.kind='road';approach.tileType='road';approach.cityApproach=true;approach.zonePart='approach';approach.name=name+' 성 소속 가도';
   approach.eventOwner={type:'city',id};approach.eventId='city:'+id;approach.cityId=id;
 
-  const [width,height]=cityFootprints[id]||[2,2];
+  const [width,height]=cityFootprints[id];
   const candidates=[];
   for(let top=2;top<=rows-height;top++)for(let left=2;left<=columns-width;left++){
    let clear=true;
