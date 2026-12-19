@@ -190,6 +190,7 @@
 
       buildBoardDOM();
       renderAll();
+      updateWorldMapRenderDiagnostic();
 
       setTimeout(() => {
         centerCameraOnTile(state.factions[chosenFaction].pos, false);
