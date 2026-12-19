@@ -1192,7 +1192,7 @@
           <button type="button" id="btn-pick-SHU" data-faction="SHU" onclick="selectStartFaction('SHU')" class="faction-select-btn w-full p-3 rounded-xl bg-[#f0fdf4] hover:bg-[#dcfce7] border-2 border-[#166534] ring-2 ring-[#166534]/35 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#166534]">촉나라 · 유비</span>
-              <span class="text-[11px] bg-[#166534] text-white px-2 py-0.5 rounded font-bold">본진: 성도 (3칸 · ★2)</span>
+              <span id="start-base-SHU" class="text-[11px] bg-[#166534] text-white px-2 py-0.5 rounded font-bold">본진: 평원</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 관우, 장비, 조운, 마초, 황충 (최상급 무력 돌파)</p>
           </button>
@@ -1200,7 +1200,7 @@
           <button type="button" id="btn-pick-WEI" data-faction="WEI" onclick="selectStartFaction('WEI')" class="faction-select-btn w-full p-3 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] border-2 border-[#1e40af]/45 opacity-80 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#1e40af]">위나라 · 조조</span>
-              <span class="text-[11px] bg-[#1e40af] text-white px-2 py-0.5 rounded font-bold">본진: 허창 (3칸 · ★2)</span>
+              <span id="start-base-WEI" class="text-[11px] bg-[#1e40af] text-white px-2 py-0.5 rounded font-bold">본진: 진류</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 하후돈, 장료, 허저, 서황, 곽가 (균형 잡힌 지략·무력)</p>
           </button>
@@ -1208,7 +1208,7 @@
           <button type="button" id="btn-pick-WU" data-faction="WU" onclick="selectStartFaction('WU')" class="faction-select-btn w-full p-3 rounded-xl bg-[#fef2f2] hover:bg-[#fee2e2] border-2 border-[#991b1b]/45 opacity-80 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#991b1b]">오나라 · 손권</span>
-              <span class="text-[11px] bg-[#991b1b] text-white px-2 py-0.5 rounded font-bold">본진: 건업 (3칸 · ★2)</span>
+              <span id="start-base-WU" class="text-[11px] bg-[#991b1b] text-white px-2 py-0.5 rounded font-bold">본진: 하비</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 주유, 감녕, 여몽, 황개, 정보 (최상급 책략가 보유)</p>
           </button>
@@ -9732,6 +9732,16 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       }
       const desc = document.getElementById('scenario-description');
       if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+      const baseLabels = {
+        warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
+        guandu:{SHU:'영안',WEI:'허창',WU:'건업'},
+        redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
+        three:{SHU:'성도',WEI:'허창',WU:'건업'}
+      };
+      ['SHU','WEI','WU'].forEach(key => {
+        const label = document.getElementById('start-base-' + key);
+        if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
+      });
     }
     window.selectStartScenario = selectStartScenario;
 
