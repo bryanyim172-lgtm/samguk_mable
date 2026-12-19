@@ -352,14 +352,14 @@
           const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
           borderCls = ownerMeta ? `border-2 ${ownerMeta.border} ${ownerMeta.bg}` : 'border-2 border-[#a67c46] bg-[#ead9b8]';
           topLabel = '<span class="text-[7px] font-black ' + (ownerMeta ? ownerMeta.text : 'text-[#78350f]') + ' leading-none">' + (ownerMeta ? ownerMeta.short : '중립') + ' · 성 접근</span>';
-          midLabel = '<span class="text-[17px] leading-none">🏯</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          midLabel = '<span class="text-[16px] leading-none">🛣️</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
           botLabel = '<span class="lod-detail text-[7px] font-bold text-[#8b5e34]">성 소속 가도</span>';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
           const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
-          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart);
+          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart, tile.wallPart);
 
           if (city.owner) {
             const m = FACTIONS_META[city.owner];
