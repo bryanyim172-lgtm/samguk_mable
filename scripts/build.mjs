@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const template = await readFile(new URL('../index.template.html', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const gameParts = await Promise.all([
-  readFile(new URL('../src/assets/building-atlases.js', import.meta.url), 'utf8'),
+  '../assets/building-atlases.js',
   'scenarios/warlords-map.js',
   '00-foundation-and-map.js',
   '05-world-map-model.js',
