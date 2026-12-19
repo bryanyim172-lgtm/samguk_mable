@@ -390,7 +390,7 @@
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
           if (useAtlasCastle) {
-            borderCls = 'border-0 bg-transparent castle-tile-3d';
+            borderCls = 'border-0 bg-transparent';
             if (isCore) {
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
@@ -435,7 +435,7 @@
           const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             tile.subtype !== 'fortune' && Boolean(tile.facilityPart);
           if (useAtlasFacility) {
-            borderCls = 'border-0 bg-transparent castle-tile-3d';
+            borderCls = 'border-0 bg-transparent';
             if (tile.facilityPart === 'core') {
               topLabel = '';
               const nameColor = tile.subtype === 'blackmarket' ? 'text-[#581c87]' : 'text-[#78350f]';
