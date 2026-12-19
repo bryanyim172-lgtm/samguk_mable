@@ -32,8 +32,12 @@ for (const [marker, replacement] of replacements) {
   if (html.split(marker).length !== 2) throw new Error('Expected exactly one build marker: ' + marker);
   html = html.replace(marker, replacement);
 }
-const versionMarkers = (html.match(/v\\d{2,3}/g) || []).filter((value) => value === 'v109' || value === 'v113');
-if (versionMarkers.length) throw new Error('Stale visible version marker found: ' + versionMarkers.join(', '));
+const staleVisibleMarkers = ['BUILD</span><span>v109', '모바일 실행 진단 · v113', '진단 보고서 v115'];
+const staleFound = staleVisibleMarkers.filter((marker) => html.includes(marker));
+if (staleFound.length) throw new Error('Stale visible version marker found: ' + staleFound.join(' | '));
+for (const required of [`BUILD</span><span>v${version.version}`, `모바일 실행 진단 · v${version.version}`, `진단 보고서 v${version.version}`]) {
+  if (!html.includes(required)) throw new Error('Missing synchronized version label: ' + required);
+}
 await mkdir(new URL('../.build/', import.meta.url), { recursive: true });
 await writeFile(new URL('../.build/game.js', import.meta.url), expandedGame, 'utf8');
 await writeFile(new URL('../index.html', import.meta.url), html, 'utf8');
