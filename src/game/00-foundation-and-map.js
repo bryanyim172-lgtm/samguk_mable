@@ -1935,8 +1935,9 @@
             return {row:variant === 0 ? 1 : 2,col:variant === 0 ? 2 : variant === 1 ? 3 : 0,rotation:0};
           }
           // Atlas corner 기본 방향은 서쪽+남쪽이며 90도 단위로 회전한다.
-          const key = dirs.join('');
-          const rotation = key === 'SW' ? 0 : key === 'NW' ? 90 : key === 'EN' ? 180 : 270;
+          const rotation = connections.has('W') && connections.has('S') ? 0
+            : connections.has('N') && connections.has('W') ? 90
+            : connections.has('N') && connections.has('E') ? 180 : 270;
           return {row:1,col:0,rotation};
         }
         if (count === 3) {
