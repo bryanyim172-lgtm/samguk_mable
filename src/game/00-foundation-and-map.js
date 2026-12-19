@@ -137,7 +137,7 @@
       return marks[owner] || marks.NEU;
     }
 
-    function getCastleTileArtworkHtml(city, zonePart) {
+    function getCastleTileArtworkHtml(city, zonePart, wallPart) {
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
@@ -220,6 +220,37 @@
           <rect x="24" y="5" width="5" height="4" fill="#38291d"/><rect x="25" y="6" width="3" height="2" fill="${hex.roof}"/>
           <rect x="14" y="11" width="4" height="6" fill="#38291d"/>
           <rect x="8" y="11" width="2" height="2" fill="#8e795e"/><rect x="22" y="11" width="2" height="2" fill="#8e795e"/>
+        </svg>`;
+      }
+      if (zonePart === 'wall' && wallPart) {
+        const corner = wallPart.length > 5;
+        const vertical = wallPart === 'west' || wallPart === 'east';
+        const gate = wallPart === 'south';
+        if (corner) {
+          const left = wallPart.endsWith('west');
+          const right = wallPart.endsWith('east');
+          const x = left ? 3 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x-1}" y="4" width="11" height="13" fill="#38291d"/><rect x="${x}" y="5" width="9" height="10" fill="#c5b18f"/>
+            <rect x="${x}" y="3" width="9" height="3" fill="${hex.main}"/><rect x="${x+1}" y="1" width="2" height="3" fill="#38291d"/><rect x="${x+6}" y="1" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="2" width="2" height="2" fill="${hex.roof}"/><rect x="${x+7}" y="2" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${left?x+3:x+2}" y="9" width="3" height="6" fill="#38291d"/><rect x="2" y="16" width="28" height="1" fill="#38291d" opacity=".45"/>
+          </svg>`;
+        }
+        if (vertical) {
+          const x = wallPart === 'west' ? 5 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x}" y="1" width="8" height="16" fill="#38291d"/><rect x="${x+1}" y="3" width="6" height="13" fill="#c5b18f"/>
+            <rect x="${x}" y="2" width="8" height="3" fill="${hex.main}"/><rect x="${x+1}" y="0" width="2" height="3" fill="#38291d"/><rect x="${x+5}" y="0" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="1" width="1" height="2" fill="${hex.roof}"/><rect x="${x+6}" y="1" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${x+3}" y="8" width="2" height="4" fill="#8e795e"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+          <rect x="1" y="7" width="30" height="10" fill="#38291d"/><rect x="2" y="9" width="28" height="7" fill="#c5b18f"/>
+          <rect x="1" y="5" width="30" height="4" fill="${hex.main}"/>
+          <path d="M2 5V2h4v3M10 5V1h4v4M18 5V1h4v4M26 5V2h4v3" fill="${hex.roof}" stroke="#38291d" stroke-width="1"/>
+          ${gate?'<rect x="13" y="9" width="6" height="8" fill="#2c1e12"/><rect x="14" y="10" width="4" height="7" fill="#8b5a2b"/>':'<rect x="14" y="10" width="4" height="3" fill="#8e795e"/>'}
         </svg>`;
       }
       return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
@@ -865,7 +896,7 @@
         cities.forEach(recalcCityGrade);
         const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
-          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), mapNodeId:node.id
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
         }));
         return { tiles, cities };
       }
