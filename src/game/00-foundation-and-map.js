@@ -143,27 +143,23 @@
       const wallPart = tile ? tile.wallPart : legacyWallPart;
       if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
           city && Number(city.width) > 0 && Number(city.height) > 0) {
-        if (zonePart !== 'core') return '';
         const mapNodes = state.worldMap.nodes || [];
-        const coreNode = mapNodes.find(node => node.id === tile.mapNodeId);
         const parts = mapNodes.filter(node => node.cityId === city.id &&
           (node.zonePart === 'core' || node.zonePart === 'wall'));
-        if (coreNode && parts.length) {
-          const minX = Math.min(...parts.map(node => node.x));
-          const minY = Math.min(...parts.map(node => node.y));
-          const width = Number(city.width), height = Number(city.height);
-          let row = 0;
-          if (width === 3 && height === 3) row = 4;
-          else if (width === 3 && height === 2) row = 3;
-          else if (width === 2 && height === 2) row = 2;
-          else if (width === 3 && height === 1) row = 1;
-          const levelColumn = Math.max(0, Math.min(4, (Number(city.level) || 1) - 1));
-          const rect = WARLORDS_CASTLE_ATLAS_RECTS[row] && WARLORDS_CASTLE_ATLAS_RECTS[row][levelColumn];
-          if (rect) {
-            const [sx, sy, sw, sh] = rect;
-            const left = (minX - coreNode.x) * 49, top = (minY - coreNode.y) * 49;
-            return `<svg viewBox="${sx} ${sy} ${sw} ${sh}" class="absolute pointer-events-none overflow-visible" style="left:${left}px;top:${top}px;width:${width * 49}px;height:${height * 49}px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
-          }
+        const width = Number(city.width), height = Number(city.height);
+        const layoutRows = {'1x1':0,'2x1':1,'2x2':2,'3x2':3,'3x3':4};
+        const row = layoutRows[width + 'x' + height];
+        const levelColumn = Math.max(0, Math.min(4, (Number(city.level) || 1) - 1));
+        const rect = row === undefined ? null : WARLORDS_CASTLE_ATLAS_RECTS[row][levelColumn];
+        const node = mapNodes.find(item => item.id === tile.mapNodeId);
+        if (node && parts.length === width * height && rect) {
+          const minX = Math.min(...parts.map(item => item.x));
+          const minY = Math.min(...parts.map(item => item.y));
+          const col = node.x - minX, rowIndex = node.y - minY;
+          const [sx, sy, sw, sh] = rect;
+          const sliceW = sw / width, sliceH = sh / height;
+          const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
+          return `<svg viewBox="${vx} ${vy} ${sliceW} ${sliceH}" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
         }
       }
       const ownerKey = city.owner || 'NEU';
@@ -299,7 +295,6 @@
       const subtype = tile ? tile.subtype : tileOrSubtype;
       if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
           subtype !== 'fortune' && tile.eventId && tile.facilityPart) {
-        if (tile.facilityPart !== 'core') return '';
         const mapNodes = state.worldMap.nodes || [];
         const members = state.tiles.filter(item => item.type === 'facility' && item.eventId === tile.eventId);
         const memberNodes = members.map(item => mapNodes.find(node => node.id === item.mapNodeId)).filter(Boolean);
@@ -311,15 +306,17 @@
           const width = maxX - minX + 1, height = maxY - minY + 1;
           const isFullRectangle = memberNodes.length === width * height;
           const layoutRows = {'1x1':0,'2x1':1,'1x2':2,'3x1':3,'1x3':4};
-          const row = layoutRows[width + 'x' + height];
+          const atlasRow = layoutRows[width + 'x' + height];
           const columns = {armory:0,barracks:1,blackmarket:2,strategy:3,tavern:4};
           const column = columns[subtype];
-          const coreNode = mapNodes.find(node => node.id === tile.mapNodeId);
-          const rect = row === undefined || column === undefined ? null : WARLORDS_FACILITY_ATLAS_RECTS[row][column];
-          if (isFullRectangle && coreNode && rect) {
+          const node = mapNodes.find(item => item.id === tile.mapNodeId);
+          const rect = atlasRow === undefined || column === undefined ? null : WARLORDS_FACILITY_ATLAS_RECTS[atlasRow][column];
+          if (isFullRectangle && node && rect) {
             const [sx, sy, sw, sh] = rect;
-            const left = (minX - coreNode.x) * 49, top = (minY - coreNode.y) * 49;
-            return `<svg viewBox="${sx} ${sy} ${sw} ${sh}" class="absolute pointer-events-none overflow-visible" style="left:${left}px;top:${top}px;width:${width * 49}px;height:${height * 49}px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_FACILITY_ATLAS_URL}" xlink:href="${WARLORDS_FACILITY_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+            const col = node.x - minX, rowIndex = node.y - minY;
+            const sliceW = sw / width, sliceH = sh / height;
+            const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
+            return `<svg viewBox="${vx} ${vy} ${sliceW} ${sliceH}" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_FACILITY_ATLAS_URL}" xlink:href="${WARLORDS_FACILITY_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
           }
         }
       }
