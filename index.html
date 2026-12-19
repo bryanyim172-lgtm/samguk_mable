@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v83 · 픽셀 산맥 배경 1차</title>
+  <title>삼국지 천하쟁패 261219 v84 · 실제 지도 레이어 표시 수정</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -774,7 +774,9 @@
       box-shadow: inset 0 0 0 2px rgba(235,220,174,.75), inset 0 0 34px rgba(50,66,39,.25), 0 10px 0 rgba(29,22,16,.5) !important;
       isolation: isolate;
     }
-    #board-grid > .map-tile { z-index: 2; }
+    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none; overflow:hidden; }
+    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:2; display:block; pointer-events:none; overflow:visible; }
+    #board-grid > .map-tile { z-index: 3; }
     #board-grid .worldmap-road-cell {
       background: transparent !important;
       background-color: transparent !important;
@@ -782,7 +784,7 @@
       border-color: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      z-index: 2;
+      z-index: 3;
     }
     #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
     #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
@@ -796,7 +798,7 @@
       box-shadow: inset 0 0 0 2px rgba(217,119,6,.82), 0 0 9px rgba(217,119,6,.32) !important;
       border-radius: 5px !important;
     }
-    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:hidden; }
+
     #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
     #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
     #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
@@ -804,7 +806,7 @@
     #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
     #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
     #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
-    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+
     #worldmap-road-network .road-shadow { fill:none; stroke:#463624; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; opacity:.72; }
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
@@ -1120,7 +1122,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v83 · 픽셀 산맥 배경 1차</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v84 · 실제 지도 레이어 표시 수정</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3126,7 +3128,11 @@ const WARLORDS_190_MAP = (() => {
       svg.id = 'worldmap-terrain-layer';
       const boardSize = getActiveBoardPixelSize();
       svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-terrain-svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;overflow:hidden;';
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
       const tileChoices = {
@@ -3258,7 +3264,11 @@ const WARLORDS_190_MAP = (() => {
       svg.id = 'worldmap-road-network';
       const boardSize = getActiveBoardPixelSize();
       svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
