@@ -994,16 +994,17 @@
         let assigned = 1;
         while (queue.length && assigned < targetCount) {
           const current = queue.shift();
-          (GRAPH_ADJ[current] || []).forEach(edge => {
+          for (const edge of (GRAPH_ADJ[current] || [])) {
+            if (assigned >= targetCount) break;
             const next = edge.to;
-            if (visited.has(next)) return;
+            if (visited.has(next)) continue;
             visited.add(next);
             const candidate = tiles[next];
-            if (!candidate || candidate.type !== 'road') return;
+            if (!candidate || candidate.type !== 'road') continue;
             assignEventTile(next, true);
             assigned++;
             queue.push(next);
-          });
+          }
         }
         if (assigned !== targetCount) {
           throw new Error('Unable to expand ' + fac.name + ' event area to ' + targetCount + ' tiles.');
