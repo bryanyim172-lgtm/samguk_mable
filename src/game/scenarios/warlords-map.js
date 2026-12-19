@@ -170,15 +170,14 @@ const WARLORDS_190_MAP = (() => {
  ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300]
  ];
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
- const facilityKinds={'r_tongguan':'gate','r_hulao':'gate','r_henei_pass':'ferry','r_taihang_south':'fort','r_yan_gate':'gate','r_huai_east':'ferry','r_taiyuan_road':'fort'};
- const addRoad=(id,name,x,y)=>{const facilityType=facilityKinds[id]||null;return addNode({id,name,x,y,kind:facilityType?'facility':'road',tileType:facilityType?'facility':'road',facilityType,cityId:null});};
+ const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
  [
- ['r_tongguan','동관',5,12],['r_hangu','함곡관',8,10],['r_hulao','호로관',11,9],['r_henei_pass','하내 나루',11,8],
- ['r_taihang_south','태항 남로',12,5],['r_taiyuan_road','병주 산길',11,3],['r_yetaihang','태항 관문',14,6],
- ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 관문',21,3],['r_pingyuan_road','평원 동로',18,7],
+ ['r_tongguan','관중 동쪽 가도',5,12],['r_hangu','함곡관',8,10],['r_hulao','낙양 동쪽 가도',11,9],['r_henei_pass','하내 북쪽 가도',11,8],
+ ['r_taihang_south','태항 남쪽 가도',12,5],['r_taiyuan_road','병주 산악 가도',11,3],['r_yetaihang','태항 관문',14,6],
+ ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 남쪽 가도',21,3],['r_pingyuan_road','평원 동로',18,7],
  ['r_xuzhou_road','서주 북로',20,11],['r_xiapi_road','하비 남로',22,15],['r_puyang_road','복양 동로',17,9],
  ['r_chenliu_road','진류 서쪽 가도',14,11],['r_xuchang_road','허창 북로',14,14],['r_wancheng_road','완성 북로',11,14],
- ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안로',18,18],['r_liubei_road','평원 야영로',18,8]
+ ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안 가도',18,18],['r_liubei_road','평원 야영로',18,8]
  ].forEach(a=>addRoad(...a));
  const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
  const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
@@ -371,7 +370,7 @@ const WARLORDS_190_MAP = (() => {
    reservedFacilityNodes.add(node.id);
   });
  });
- // 관문·나루·요새와 새로 추가한 상점 시설의 각 타일에 단일 이벤트 소유자를 등록한다.
+ // 새로 추가한 상점 시설의 각 타일에 단일 이벤트 소유자를 등록한다.
  nodes.filter(node=>node.tileType==='facility'&&node.facilityType).forEach(node=>{
   if(node.eventOwner)throw new Error('Overlapping event owner on facility node: '+node.id);
   node.eventOwner={type:'facility',id:'facility-'+node.id};
