@@ -1619,7 +1619,11 @@
       svg.id = 'worldmap-terrain-layer';
       const boardSize = getActiveBoardPixelSize();
       svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-terrain-svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;overflow:hidden;';
       svg.setAttribute('aria-hidden', 'true');
       const defs = document.createElementNS(ns, 'defs');
       const tileChoices = {
@@ -1751,7 +1755,11 @@
       svg.id = 'worldmap-road-network';
       const boardSize = getActiveBoardPixelSize();
       svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
