@@ -1903,9 +1903,18 @@
       svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
       svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
+      const defs = document.createElementNS(ns, 'defs');
+      const dirtPattern = document.createElementNS(ns, 'pattern');
+      dirtPattern.setAttribute('id', 'worldmap-dirt-road-pattern'); dirtPattern.setAttribute('patternUnits', 'userSpaceOnUse'); dirtPattern.setAttribute('width', '72'); dirtPattern.setAttribute('height', '40');
+      const dirtImage = document.createElementNS(ns, 'image'); dirtImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAoAEgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QALhAAAgEDAQQHCQAAAAAAAAAAAAECAxEhEzFBQoEEEhRRUmGRIiMyYnGhsfDx/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAEDBP/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwD1pdW/tIV4FtN7yHRvtkcrUnUgtxMql/hxyHoR72NUUt7IrPrVP1Cc6q/hqqVuJj0342Bz6tTz9C1Xn4UbYSzkEoyWAMe0SW5AbKlDfFPkBUWAhdZJ2bCndXtdXMpV0nhNmjSltJlRi9l19AgVRNXSv5FKV+FijTjTV88wdWmuJCB2UtqGklsRi+kx7mLtMe5gdFwOZ9KXCnfzAC3SzhvmwtUWFFeoAAe98K9RONWW3HMAAnRnfP5LVD5gAClQit/2DRgAALRgAAB//9k='); dirtImage.setAttribute('width', '72'); dirtImage.setAttribute('height', '40'); dirtImage.setAttribute('preserveAspectRatio', 'none'); dirtImage.setAttribute('image-rendering', 'pixelated'); dirtPattern.appendChild(dirtImage); defs.appendChild(dirtPattern);
+      const marblePattern = document.createElementNS(ns, 'pattern');
+      marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
+      const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
+      svg.appendChild(defs);
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
+      const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
       const seen = new Set();
       (state.worldMap.edges || []).forEach(edge => {
         const fromIndex = state.worldMap.getLegacyIndex(edge.from);
@@ -1935,6 +1944,15 @@
           path.setAttribute('data-edge-key', key);
           g.appendChild(path);
         });
+        const fromNode = (state.worldMap.nodes || []).find(node => node.id === edge.from);
+        const toNode = (state.worldMap.nodes || []).find(node => node.id === edge.to);
+        const isCastleApproach = Boolean((fromNode && fromNode.cityApproach) || (toNode && toNode.cityApproach));
+        const materialPath = document.createElementNS(ns, 'path');
+        materialPath.setAttribute('d', d);
+        materialPath.setAttribute('data-edge-key', key);
+        materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
+        materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
+        materialGroup.appendChild(materialPath);
       });
       grid.appendChild(svg);
     }
