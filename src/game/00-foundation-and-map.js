@@ -1629,6 +1629,19 @@
       svg.appendChild(defs);
       const layer = document.createElementNS(ns, 'g');
       const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
+      const artDataUri = state.worldMap.artDataUri || '';
+      if (artDataUri) {
+        const mapArt = document.createElementNS(ns, 'image');
+        mapArt.setAttribute('href', artDataUri);
+        mapArt.setAttribute('x', '0');
+        mapArt.setAttribute('y', '0');
+        mapArt.setAttribute('width', String(boardSize.width));
+        mapArt.setAttribute('height', String(boardSize.height));
+        mapArt.setAttribute('preserveAspectRatio', 'none');
+        mapArt.setAttribute('image-rendering', 'pixelated');
+        mapArt.setAttribute('data-worldmap-art', 'true');
+        layer.appendChild(mapArt);
+      }
       // v90: 타일별 장식과 아틀라스 무늬를 제거하고, 지형 종류별 차분한 색면만 사용한다.
       // 같은 지형이 이어지는 곳은 동일한 색으로 맞닿아 하나의 넓은 지역처럼 보이게 한다.
       const terrainColors = {
@@ -1666,14 +1679,16 @@
         const points=[tl,edgeMid(x,y,'h'),tr,edgeMid(x+1,y,'v'),br,edgeMid(x,y+1,'h'),bl,edgeMid(x,y,'v')];
         return points.map((p,i)=>(i?'L ':'M ')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+' Z';
       };
-      terrainCells.forEach(cell => {
-        const shape = document.createElementNS(ns, 'path');
-        shape.setAttribute('d', polygonForCell(cell));
-        shape.setAttribute('fill', terrainColors[cell.type] || terrainColors.plains);
-        shape.setAttribute('data-terrain-base', cell.type || 'plains');
-        shape.setAttribute('shape-rendering', 'crispEdges');
-        layer.appendChild(shape);
-      });
+      if (!artDataUri) {
+        terrainCells.forEach(cell => {
+          const shape = document.createElementNS(ns, 'path');
+          shape.setAttribute('d', polygonForCell(cell));
+          shape.setAttribute('fill', terrainColors[cell.type] || terrainColors.plains);
+          shape.setAttribute('data-terrain-base', cell.type || 'plains');
+          shape.setAttribute('shape-rendering', 'crispEdges');
+          layer.appendChild(shape);
+        });
+      }
       svg.appendChild(layer);
       const addPixelPath = (parent, d, fill, stroke, strokeWidth = 1) => {
         const path = document.createElementNS(ns, 'path');
@@ -1683,7 +1698,7 @@
         path.setAttribute('shape-rendering', 'crispEdges');
         parent.appendChild(path);
       };
-      (state.worldMap.decor || []).forEach(item => {
+      (artDataUri ? [] : (state.worldMap.decor || [])).forEach(item => {
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
@@ -1726,10 +1741,10 @@
       const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v91 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v92 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
-        ' · 산악 셀 ' + mountainCount;
+        ' · 산악 셀 ' + mountainCount + (state.worldMap && state.worldMap.artDataUri ? ' · 시안 지형 이미지' : '');
       badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
       document.body.appendChild(badge);
     }
