@@ -137,7 +137,35 @@
       return marks[owner] || marks.NEU;
     }
 
-    function getCastleTileArtworkHtml(city, zonePart, wallPart) {
+    function getCastleTileArtworkHtml(city, tileOrZonePart, legacyWallPart) {
+      const tile = tileOrZonePart && typeof tileOrZonePart === 'object' ? tileOrZonePart : null;
+      const zonePart = tile ? tile.zonePart : tileOrZonePart;
+      const wallPart = tile ? tile.wallPart : legacyWallPart;
+      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+          city && Number(city.width) > 0 && Number(city.height) > 0) {
+        if (zonePart !== 'core') return '';
+        const mapNodes = state.worldMap.nodes || [];
+        const coreNode = mapNodes.find(node => node.id === tile.mapNodeId);
+        const parts = mapNodes.filter(node => node.cityId === city.id &&
+          (node.zonePart === 'core' || node.zonePart === 'wall'));
+        if (coreNode && parts.length) {
+          const minX = Math.min(...parts.map(node => node.x));
+          const minY = Math.min(...parts.map(node => node.y));
+          const width = Number(city.width), height = Number(city.height);
+          let row = 0;
+          if (width === 3 && height === 3) row = 4;
+          else if (width === 3 && height === 2) row = 3;
+          else if (width === 2 && height === 2) row = 2;
+          else if (width === 3 && height === 1) row = 1;
+          const levelColumn = Math.max(0, Math.min(4, (Number(city.level) || 1) - 1));
+          const rect = WARLORDS_CASTLE_ATLAS_RECTS[row] && WARLORDS_CASTLE_ATLAS_RECTS[row][levelColumn];
+          if (rect) {
+            const [sx, sy, sw, sh] = rect;
+            const left = (minX - coreNode.x) * 49, top = (minY - coreNode.y) * 49;
+            return `<svg viewBox="${sx} ${sy} ${sw} ${sh}" class="absolute pointer-events-none overflow-visible" style="left:${left}px;top:${top}px;width:${width * 49}px;height:${height * 49}px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+          }
+        }
+      }
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
@@ -266,7 +294,35 @@
       </svg>`;
     }
 
-    function getFacilityArtworkHtml(subtype) {
+    function getFacilityArtworkHtml(tileOrSubtype) {
+      const tile = tileOrSubtype && typeof tileOrSubtype === 'object' ? tileOrSubtype : null;
+      const subtype = tile ? tile.subtype : tileOrSubtype;
+      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+          subtype !== 'fortune' && tile.eventId && tile.facilityPart) {
+        if (tile.facilityPart !== 'core') return '';
+        const mapNodes = state.worldMap.nodes || [];
+        const members = state.tiles.filter(item => item.type === 'facility' && item.eventId === tile.eventId);
+        const memberNodes = members.map(item => mapNodes.find(node => node.id === item.mapNodeId)).filter(Boolean);
+        if (memberNodes.length === members.length && memberNodes.length) {
+          const minX = Math.min(...memberNodes.map(node => node.x));
+          const maxX = Math.max(...memberNodes.map(node => node.x));
+          const minY = Math.min(...memberNodes.map(node => node.y));
+          const maxY = Math.max(...memberNodes.map(node => node.y));
+          const width = maxX - minX + 1, height = maxY - minY + 1;
+          const isFullRectangle = memberNodes.length === width * height;
+          const layoutRows = {'1x1':0,'2x1':1,'1x2':2,'3x1':3,'1x3':4};
+          const row = layoutRows[width + 'x' + height];
+          const columns = {armory:0,barracks:1,blackmarket:2,strategy:3,tavern:4};
+          const column = columns[subtype];
+          const coreNode = mapNodes.find(node => node.id === tile.mapNodeId);
+          const rect = row === undefined || column === undefined ? null : WARLORDS_FACILITY_ATLAS_RECTS[row][column];
+          if (isFullRectangle && coreNode && rect) {
+            const [sx, sy, sw, sh] = rect;
+            const left = (minX - coreNode.x) * 49, top = (minY - coreNode.y) * 49;
+            return `<svg viewBox="${sx} ${sy} ${sw} ${sh}" class="absolute pointer-events-none overflow-visible" style="left:${left}px;top:${top}px;width:${width * 49}px;height:${height * 49}px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_FACILITY_ATLAS_URL}" xlink:href="${WARLORDS_FACILITY_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+          }
+        }
+      }
       const customUrl = MAP_ASSET_URLS[subtype];
       if (customUrl) {
         return `<img src="${customUrl}" alt="${subtype}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
@@ -888,7 +944,7 @@
         cities.forEach(recalcCityGrade);
         const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
-          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
         }));
         return { tiles, cities };
       }
