@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v108 · 점령 성곽·성 접근로 시각 개선</title>
+  <title>삼국지 천하쟁패 261219 v109 · 성곽 점령 표시 및 성 접근로 가시성 수정</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -886,96 +886,84 @@
 }
 
 
-/* v108: 점령 세력, 성 이벤트 가도 및 갈림길 시각 요소 정리 */
-.worldmap-castle-cell {
-  border: 1px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 72%, #fff7e6) !important;
-  border-radius: 3px !important;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--castle-owner-color, #8b806f) 15%, #fffaf0),
-    color-mix(in srgb, var(--castle-owner-color, #8b806f) 7%, #e4d5bd)
-  ) !important;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.48), inset 0 -2px 0 rgba(61,43,25,.12);
+/* v109: 성곽 아틀라스와 성 접근로 위에 상태 표시를 확실히 합성한다.
+   이전 v108은 타일 바탕만 변경해 아틀라스 이미지에 가려질 수 있었다. */
+#board-grid .map-tile.worldmap-castle-cell {
+  position: relative !important;
+  isolation: isolate;
+  overflow: visible !important;
+  border: 2px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 82%, #fff7e6) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.72), 0 0 0 1px rgba(52,38,23,.42) !important;
 }
-.worldmap-castle-neutral {
-  --castle-owner-color: #8b806f;
-  filter: saturate(.72);
+#board-grid .map-tile.worldmap-castle-cell::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--castle-owner-color, #8b806f) 42%, transparent),
+      color-mix(in srgb, var(--castle-owner-color, #8b806f) 20%, transparent));
+  box-shadow: inset 0 0 0 1px rgba(255,250,235,.58);
 }
-.worldmap-castle-owned {
-  box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.52),
-    inset 0 -2px 0 rgba(61,43,25,.14),
-    0 0 0 1px color-mix(in srgb, var(--castle-owner-color) 35%, transparent);
+#board-grid .map-tile.worldmap-castle-neutral {
+  --castle-owner-color: #817b70 !important;
+  filter: saturate(.58) contrast(1.04);
 }
-.castle-owner-label,
-.castle-neutral-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 1px 3px;
-  border-radius: 3px;
-  background: rgba(255,250,239,.96);
-  border: 1px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 55%, #d8c6a8);
-  box-shadow: 0 1px 2px rgba(45,34,24,.22);
-  font-size: 7px;
-  font-weight: 900;
-  line-height: 1;
-  white-space: nowrap;
+#board-grid .map-tile.worldmap-castle-owned::before {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--castle-owner-color) 48%, transparent),
+      color-mix(in srgb, var(--castle-owner-color) 24%, transparent));
 }
-.castle-neutral-label {
-  color: #625747;
-  border-color: #9a8b76;
-}
-.castle-owner-flag {
+#board-grid .map-tile.worldmap-castle-cell > * {
   position: relative;
-  display: inline-block;
-  width: 9px;
-  height: 10px;
-  flex: 0 0 9px;
+  z-index: 3;
 }
-.castle-owner-flag::before {
+#board-grid .map-tile.worldmap-castle-cell .castle-owner-label,
+#board-grid .map-tile.worldmap-castle-cell .castle-neutral-label {
+  min-height: 12px;
+  padding: 2px 4px;
+  font-size: 8px;
+  line-height: 1.15;
+  border: 1px solid var(--castle-owner-color, #8b806f);
+  box-shadow: 0 1px 3px rgba(25,18,10,.5);
+}
+#board-grid .map-tile.worldmap-castle-cell .castle-owner-flag {
+  width: 10px;
+  height: 11px;
+  flex-basis: 10px;
+}
+#board-grid .map-tile.worldmap-castle-cell .castle-owner-flag::after {
+  width: 8px;
+  height: 6px;
+}
+#board-grid .map-tile.worldmap-castle-road {
+  position: relative !important;
+  isolation: isolate;
+  border: 2px solid color-mix(in srgb, var(--castle-road-owner, #a67c46) 80%, #fff8e9) !important;
+  background: #e7ddc8 !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.85), 0 1px 2px rgba(50,35,18,.28) !important;
+}
+#board-grid .map-tile.worldmap-castle-road::before {
   content: "";
   position: absolute;
-  left: 1px;
-  top: 0;
-  width: 1px;
-  height: 10px;
-  background: #493522;
+  inset: 2px;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.72) 0 2px, rgba(174,157,128,.18) 2px 5px),
+    linear-gradient(90deg, transparent 0 45%, rgba(117,96,65,.18) 48% 52%, transparent 55%),
+    linear-gradient(180deg, #fffdf5 0%, #d6cbb6 100%);
+  box-shadow: inset 0 0 0 1px rgba(133,105,66,.38);
 }
-.castle-owner-flag::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 1px;
-  width: 7px;
-  height: 5px;
-  background: var(--flag-color, #786550);
-  border: 1px solid rgba(44,30,18,.7);
-  clip-path: polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);
-  transform-origin: left center;
-  animation: castleFlagWave 1.7s ease-in-out infinite;
-}
-@keyframes castleFlagWave {
-  0%,100% { transform: skewY(0deg) scaleX(1); }
-  45% { transform: skewY(-9deg) scaleX(.82); }
-  70% { transform: skewY(4deg) scaleX(.94); }
-}
-.worldmap-castle-road {
-  border: 1.5px solid color-mix(in srgb, var(--castle-road-owner, #a67c46) 68%, #fff8e9) !important;
-  border-radius: 2px !important;
-  background-color: #e8e0cf !important;
-  background-image:
-    linear-gradient(90deg, transparent 0 47%, rgba(124,105,78,.13) 48% 52%, transparent 53%),
-    repeating-linear-gradient(0deg, rgba(255,255,255,.46) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, #f8f4e9 0%, #d9ceb9 100%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.9),
-    inset 0 -2px 0 rgba(112,91,62,.2),
-    0 0 0 1px rgba(255,250,238,.5) !important;
+#board-grid .map-tile.worldmap-castle-road > * {
+  position: relative;
+  z-index: 2;
 }
 @media (prefers-reduced-motion: reduce) {
-  .castle-owner-flag::after { animation: none; }
+  .castle-owner-flag::after { animation: none !important; }
 }
 </style>
 
@@ -1267,7 +1255,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v101 · 특수 시설 및 본진 출발 개선</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v109 · 성곽 점령 표시 및 성 접근로 가시성 수정</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -4687,13 +4675,15 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             const roadColor = approachCity && approachCity.owner
               ? (FACTION_HEX[approachCity.owner] || FACTION_HEX.NEU).main : '#a67c46';
             el.style.setProperty('--castle-road-owner', roadColor);
+            el.dataset.castleApproach = 'true';
           }
           if (tile.type === 'city') {
             const castleCity = getCityByTile(tile);
             const castleColor = castleCity && castleCity.owner
               ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
             el.style.setProperty('--castle-owner-color', castleColor);
-            el.classList.add(castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
+            el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
+            el.classList.add('worldmap-castle-cell', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
           } else if (tile.type === 'facility' && tile.facilityPart) {
@@ -10555,7 +10545,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v38</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v109</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10620,7 +10610,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v38', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v109', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
