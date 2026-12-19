@@ -83,6 +83,10 @@
         } else if (city.owner) {
           city.gold = Math.max(city.gold, 2300);
           city.troops = Math.max(city.troops, 6800);
+          if (['SHU','WEI','WU'].includes(city.owner) && city.isCapital) {
+            city.gold = Math.max(city.gold, 3000);
+            city.troops = Math.max(city.troops, 10000);
+          }
         } else {
           city.gold = Math.max(1200, Math.round(city.gold * 0.8));
           city.troops = Math.max(1400, Math.round(city.troops * 0.8));
@@ -126,9 +130,20 @@
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
+      // 각 플레이 세력은 시나리오에 지정된 본진 성에서 출발한다.
+      // 본진이 없는 구형 시나리오 데이터에 한해 기존 시작 인덱스를 폴백으로 사용한다.
       ['SHU','WEI','WU'].forEach(key => {
         const f = state.factions[key];
-        if (f && scenario.starts[key] !== undefined) f.pos = scenario.starts[key];
+        if (!f) return;
+        const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
+          || state.cities.find(city => city.owner === key);
+        if (baseCity && Number.isInteger(baseCity.centerIdx)) {
+          f.pos = baseCity.centerIdx;
+          f.prevPos = null;
+        } else if (scenario.starts[key] !== undefined) {
+          f.pos = scenario.starts[key];
+          f.prevPos = null;
+        }
       });
       recalculateRoadCorridors(true);
     }
