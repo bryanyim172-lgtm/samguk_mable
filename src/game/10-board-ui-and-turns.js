@@ -160,8 +160,58 @@
       recalculateRoadCorridors(true);
     }
 
-    function startGame(chosenFaction) {
+    function showWorldLoading(message = '천하의 지형을 펼치는 중') {
+      const screen = document.getElementById('world-loading-screen');
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = '12%';
+      screen.classList.remove('hidden', 'is-leaving');
+      screen.setAttribute('aria-hidden', 'false');
+    }
+
+    function updateWorldLoading(message, percent) {
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = Math.max(8, Math.min(96, percent)) + '%';
+    }
+
+    function hideWorldLoading() {
+      const screen = document.getElementById('world-loading-screen');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (progress) progress.style.width = '100%';
+      screen.classList.add('is-leaving');
+      screen.setAttribute('aria-hidden', 'true');
+      setTimeout(() => screen.classList.add('hidden'), 460);
+    }
+
+    function waitForWorldMapArtwork(timeoutMs = 9000) {
+      const image = document.querySelector('#worldmap-terrain-layer image[data-worldmap-art]');
+      if (!image || ['loaded', 'fallback', 'error'].includes(image.getAttribute('data-worldmap-art-status'))) return Promise.resolve();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          image.removeEventListener('load', finish);
+          image.removeEventListener('error', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        image.addEventListener('load', finish, { once: true });
+        image.addEventListener('error', finish, { once: true });
+      });
+    }
+
+    async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+
+      showWorldLoading('천하의 지형을 펼치는 중');
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
       // v42: close any shared popup before entering the playable board.
       closeModal();
@@ -215,13 +265,20 @@
       const logBox = document.getElementById('battle-log-box');
       if (logBox) logBox.innerHTML = '';
 
+      updateWorldLoading('성곽과 가도, 지형 타일을 배치하는 중', 38);
       buildBoardDOM();
+      updateWorldLoading('군주와 영토 정보를 그리는 중', 68);
       renderAll();
       updateWorldMapRenderDiagnostic();
 
       setTimeout(() => {
         centerCameraOnTile(state.factions[chosenFaction].pos, false);
       }, 50);
+
+      updateWorldLoading('지형 이미지와 화면 배치를 마무리하는 중', 86);
+      await waitForWorldMapArtwork();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      hideWorldLoading();
 
       const meta = FACTIONS_META[chosenFaction];
       const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
@@ -391,7 +448,7 @@
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
                 const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}"><span class="castle-owner-flag" style="--flag-color:${flagColor}"></span><span>${m.short}★${city.level}</span></span>`;
+                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성"><span class="castle-owner-flag" style="--flag-color:${flagColor}" aria-hidden="true"></span><span>${m.short} · ★${city.level}</span></span>`;
               } else {
                 topLabel = `<span class="castle-neutral-label">중립★${city.level}</span>`;
               }
@@ -499,7 +556,7 @@
               ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
             el.style.setProperty('--castle-owner-color', castleColor);
             el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
-            el.classList.add('worldmap-castle-cell', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
+            el.classList.add('worldmap-castle-cell', tile.zonePart === 'core' ? 'worldmap-castle-core' : 'worldmap-castle-wall', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
           } else if (tile.type === 'facility' && tile.facilityPart) {
