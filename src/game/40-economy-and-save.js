@@ -1305,6 +1305,16 @@
       }
       const desc = document.getElementById('scenario-description');
       if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+      const baseLabels = {
+        warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
+        guandu:{SHU:'영안',WEI:'허창',WU:'건업'},
+        redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
+        three:{SHU:'성도',WEI:'허창',WU:'건업'}
+      };
+      ['SHU','WEI','WU'].forEach(key => {
+        const label = document.getElementById('start-base-' + key);
+        if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
+      });
     }
     window.selectStartScenario = selectStartScenario;
 
