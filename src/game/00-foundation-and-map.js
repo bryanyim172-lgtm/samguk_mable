@@ -1911,10 +1911,31 @@
       marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
       const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
       svg.appendChild(defs);
+      const prototypePattern = document.createElementNS(ns, 'pattern');
+      prototypePattern.setAttribute('id', 'worldmap-dirt-prototype-pattern');
+      prototypePattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      prototypePattern.setAttribute('width', '72'); prototypePattern.setAttribute('height', '44');
+      const prototypeImage = document.createElementNS(ns, 'image');
+      prototypeImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wgARCAA6AGADASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAEDAgT/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAgP/2gAMAwEAAhADEAAAAekssLkURNbA1hFNwZYiF87CZsMDYhgAwGCMM1jQT0IoRRcgi+ZBdRZUkyhgKEkWJbG5s//EAB0QAAIDAQEAAwAAAAAAAAAAAAARARASICECMDH/2gAIAQEAAQUCQhCMmSPiIQhCpjNUhSKT09HJqkZMiMi4XTp0u0KSI5ZqB2zRoc0jJkzWTJmBQKKYxj+qP2//xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAEDAQE/AUf/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAECAQE/AUf/xAAVEAEBAAAAAAAAAAAAAAAAAABQMf/aAAgBAQAGPwJyCf/EAB4QAAMAAQUBAQAAAAAAAAAAAAABEWEQIEFRcSEx/9oACAEBAAE/IWy0UX0X0WdmmdgbwQSeD6ysnoeh8F7mYog75ZBB7I7PbJColIIutjcJKoR2VEbmqhu+TqQxfpNjRGQ9i5hckHgeJkGm+Syii8nxkEbCqkJSSSC6UrK9X+HGk9Ef/9oADAMBAAIAAwAAABCklEmVXGnVXVfFV3kVH21HWn3/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAEDAQE/EEf/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAECAQE/EEf/xAAjEAEAAgEEAgMAAwAAAAAAAAABABEhQVFhkRAxcYGhwfDx/9oACAEBAAE/EFKfyXm1L/d42XY+ycT3GCsA9Su71AH0MBVEpxCKNUS94iXqfB3F1Xuf3Man+U4YBsCM30RJq/cD1v5inWpqmnMzmZUKtUo1eEa6vzEXIdSg0p4gGg/U4nUvyAtaI31b1ErKVvBSwSzUmS3MKANDxfnAZhNIqJNWG8vMWANCYNpZuSzeAWsP8kuNITMH9Ib7TmO4nRPyxHBXm4s4ZErbS7JfUdh6me6eoo3X0JWgMVbp+pxvc4HucX7AHB+ynT6IloY7k5JzQCWMtszFYyw3HuZPb3BX23490PAHhIYWf//Z');
+      prototypeImage.setAttribute('width', '72'); prototypeImage.setAttribute('height', '44');
+      prototypeImage.setAttribute('preserveAspectRatio', 'none'); prototypeImage.setAttribute('image-rendering', 'pixelated');
+      prototypePattern.appendChild(prototypeImage); defs.appendChild(prototypePattern);
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
+      const prototypeGroup = document.createElementNS(ns, 'g'); prototypeGroup.setAttribute('class', 'road-prototype-textures'); svg.appendChild(prototypeGroup);
+      const eligiblePrototypeKeys = (state.worldMap.edges || []).filter(edge => {
+        const a = (state.worldMap.nodes || []).find(node => node.id === edge.from);
+        const b = (state.worldMap.nodes || []).find(node => node.id === edge.to);
+        return a && b && a.tileType === 'road' && b.tileType === 'road' &&
+          !a.eventOwner && !b.eventOwner && !a.cityApproach && !b.cityApproach &&
+          !a.facilityType && !b.facilityType && edge.geometry && edge.geometry.type === 'quadratic';
+      }).map(edge => {
+        const a = state.worldMap.getLegacyIndex(edge.from), b = state.worldMap.getLegacyIndex(edge.to);
+        return Number.isInteger(a) && Number.isInteger(b) ? (a < b ? `${a}-${b}` : `${b}-${a}`) : null;
+      }).filter(Boolean);
+      const prototypeEdgeKeys = new Set(Array.from(new Set(eligiblePrototypeKeys)).sort().slice(0, 2));
       const seen = new Set();
       (state.worldMap.edges || []).forEach(edge => {
         const fromIndex = state.worldMap.getLegacyIndex(edge.from);
@@ -1953,6 +1974,14 @@
         materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
         materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
         materialGroup.appendChild(materialPath);
+        if (prototypeEdgeKeys.has(key) && !isCastleApproach) {
+          const prototypePath = document.createElementNS(ns, 'path');
+          prototypePath.setAttribute('d', d);
+          prototypePath.setAttribute('data-edge-key', key);
+          prototypePath.setAttribute('data-road-prototype', 'v119-dirt');
+          prototypePath.setAttribute('class', 'road-dirt-prototype-texture');
+          prototypeGroup.appendChild(prototypePath);
+        }
       });
       grid.appendChild(svg);
     }
