@@ -865,7 +865,7 @@
         cities.forEach(recalcCityGrade);
         const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
-          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), mapNodeId:node.id
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), mapNodeId:node.id
         }));
         return { tiles, cities };
       }
