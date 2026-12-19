@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v118 · 가도 렌더링 긴급 복구</title>
+  <title>삼국지 천하쟁패 261219 v119 · 원본 흙길 타일 제한 구간 시험</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1118,6 +1118,17 @@
 
 
 /* v118: 검증된 v116 SVG 도로 렌더링 복구. 외부 이미지 로딩에 의존하지 않는다. */
+
+
+/* v119: 원본 흙길 타일 질감의 제한 구간 시험. 기존 가도 본체/패턴은 그대로 유지. */
+#worldmap-road-network .road-prototype-textures { pointer-events:none; }
+#worldmap-road-network .road-dirt-prototype-texture {
+  fill:none; stroke:url(#worldmap-dirt-prototype-pattern); stroke-width:23;
+  stroke-linecap:round; stroke-linejoin:round; opacity:.88; shape-rendering:geometricPrecision;
+}
+@media (max-width:480px) {
+  #worldmap-road-network .road-dirt-prototype-texture { stroke-width:20; }
+}
 </style>
 
   </head>
@@ -1419,7 +1430,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v118 · 가도 렌더링 긴급 복구</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v119 · 원본 흙길 타일 제한 구간 시험</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3947,10 +3958,31 @@ const WARLORDS_190_MAP = (() => {
       marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
       const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
       svg.appendChild(defs);
+      const prototypePattern = document.createElementNS(ns, 'pattern');
+      prototypePattern.setAttribute('id', 'worldmap-dirt-prototype-pattern');
+      prototypePattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      prototypePattern.setAttribute('width', '72'); prototypePattern.setAttribute('height', '44');
+      const prototypeImage = document.createElementNS(ns, 'image');
+      prototypeImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wgARCAA6AGADASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAEDAgT/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAgP/2gAMAwEAAhADEAAAAekssLkURNbA1hFNwZYiF87CZsMDYhgAwGCMM1jQT0IoRRcgi+ZBdRZUkyhgKEkWJbG5s//EAB0QAAIDAQEAAwAAAAAAAAAAAAARARASICECMDH/2gAIAQEAAQUCQhCMmSPiIQhCpjNUhSKT09HJqkZMiMi4XTp0u0KSI5ZqB2zRoc0jJkzWTJmBQKKYxj+qP2//xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAEDAQE/AUf/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAECAQE/AUf/xAAVEAEBAAAAAAAAAAAAAAAAAABQMf/aAAgBAQAGPwJyCf/EAB4QAAMAAQUBAQAAAAAAAAAAAAABEWEQIEFRcSEx/9oACAEBAAE/IWy0UX0X0WdmmdgbwQSeD6ysnoeh8F7mYog75ZBB7I7PbJColIIutjcJKoR2VEbmqhu+TqQxfpNjRGQ9i5hckHgeJkGm+Syii8nxkEbCqkJSSSC6UrK9X+HGk9Ef/9oADAMBAAIAAwAAABCklEmVXGnVXVfFV3kVH21HWn3/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAEDAQE/EEf/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAECAQE/EEf/xAAjEAEAAgEEAgMAAwAAAAAAAAABABEhQVFhkRAxcYGhwfDx/9oACAEBAAE/EFKfyXm1L/d42XY+ycT3GCsA9Su71AH0MBVEpxCKNUS94iXqfB3F1Xuf3Man+U4YBsCM30RJq/cD1v5inWpqmnMzmZUKtUo1eEa6vzEXIdSg0p4gGg/U4nUvyAtaI31b1ErKVvBSwSzUmS3MKANDxfnAZhNIqJNWG8vMWANCYNpZuSzeAWsP8kuNITMH9Ib7TmO4nRPyxHBXm4s4ZErbS7JfUdh6me6eoo3X0JWgMVbp+pxvc4HucX7AHB+ynT6IloY7k5JzQCWMtszFYyw3HuZPb3BX23490PAHhIYWf//Z');
+      prototypeImage.setAttribute('width', '72'); prototypeImage.setAttribute('height', '44');
+      prototypeImage.setAttribute('preserveAspectRatio', 'none'); prototypeImage.setAttribute('image-rendering', 'pixelated');
+      prototypePattern.appendChild(prototypeImage); defs.appendChild(prototypePattern);
       const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
         const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
       });
       const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
+      const prototypeGroup = document.createElementNS(ns, 'g'); prototypeGroup.setAttribute('class', 'road-prototype-textures'); svg.appendChild(prototypeGroup);
+      const eligiblePrototypeKeys = (state.worldMap.edges || []).filter(edge => {
+        const a = (state.worldMap.nodes || []).find(node => node.id === edge.from);
+        const b = (state.worldMap.nodes || []).find(node => node.id === edge.to);
+        return a && b && a.tileType === 'road' && b.tileType === 'road' &&
+          !a.eventOwner && !b.eventOwner && !a.cityApproach && !b.cityApproach &&
+          !a.facilityType && !b.facilityType && edge.geometry && edge.geometry.type === 'quadratic';
+      }).map(edge => {
+        const a = state.worldMap.getLegacyIndex(edge.from), b = state.worldMap.getLegacyIndex(edge.to);
+        return Number.isInteger(a) && Number.isInteger(b) ? (a < b ? `${a}-${b}` : `${b}-${a}`) : null;
+      }).filter(Boolean);
+      const prototypeEdgeKeys = new Set(Array.from(new Set(eligiblePrototypeKeys)).sort().slice(0, 2));
       const seen = new Set();
       (state.worldMap.edges || []).forEach(edge => {
         const fromIndex = state.worldMap.getLegacyIndex(edge.from);
@@ -3989,6 +4021,14 @@ const WARLORDS_190_MAP = (() => {
         materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
         materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
         materialGroup.appendChild(materialPath);
+        if (prototypeEdgeKeys.has(key) && !isCastleApproach) {
+          const prototypePath = document.createElementNS(ns, 'path');
+          prototypePath.setAttribute('d', d);
+          prototypePath.setAttribute('data-edge-key', key);
+          prototypePath.setAttribute('data-road-prototype', 'v119-dirt');
+          prototypePath.setAttribute('class', 'road-dirt-prototype-texture');
+          prototypeGroup.appendChild(prototypePath);
+        }
       });
       grid.appendChild(svg);
     }
@@ -10784,7 +10824,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v118</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v119</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10849,7 +10889,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v118', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v119', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
