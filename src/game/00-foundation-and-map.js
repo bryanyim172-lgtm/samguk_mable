@@ -1633,6 +1633,16 @@
       if (artDataUri) {
         const mapArt = document.createElementNS(ns, 'image');
         mapArt.setAttribute('href', artDataUri);
+        mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
+        mapArt.setAttribute('data-worldmap-art-status', 'loading');
+        mapArt.addEventListener('load', () => {
+          mapArt.setAttribute('data-worldmap-art-status', 'loaded');
+          updateWorldMapRenderDiagnostic();
+        }, { once: true });
+        mapArt.addEventListener('error', () => {
+          mapArt.setAttribute('data-worldmap-art-status', 'error');
+          updateWorldMapRenderDiagnostic();
+        }, { once: true });
         mapArt.setAttribute('x', '0');
         mapArt.setAttribute('y', '0');
         mapArt.setAttribute('width', String(boardSize.width));
@@ -1741,10 +1751,12 @@
       const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v92 · 보드 ' + (grid ? '있음' : '없음') +
-        ' · 지형 ' + terrainCells.length + ' · SVG ' +
-        (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
-        ' · 산악 셀 ' + mountainCount + (state.worldMap && state.worldMap.artDataUri ? ' · 시안 지형 이미지' : '');
+      const mapArt = terrainSvg ? terrainSvg.querySelector('[data-worldmap-art="true"]') : null;
+      const artStatus = mapArt ? (mapArt.getAttribute('data-worldmap-art-status') || 'pending') : 'missing';
+      badge.textContent = 'MAP v93 · 보드 ' + (grid ? '있음' : '없음') +
+        ' · 지형 ' + terrainCells.length + ' · 이미지 ' + artStatus +
+        ' · SVG 타일 ' + (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
+        ' · 산악 셀 ' + mountainCount;
       badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
       document.body.appendChild(badge);
     }
