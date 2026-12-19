@@ -735,111 +735,47 @@
 }
 
 
-/* v110: 픽셀 성곽의 원화 질감을 살리고, 점령 정보는 얇고 정돈된 표식으로 표시한다. */
+/* v132: 성 타일을 하나의 연속된 성곽으로 보이게 정리하고, 실제 성 중앙에 세력 깃발을 세운다. */
 #board-grid .map-tile.worldmap-castle-cell {
-  position: relative !important;
-  isolation: isolate;
-  overflow: visible !important;
-  border: 1px solid rgba(100,78,49,.34) !important;
-  border-radius: 2px !important;
-  box-shadow: inset 0 0 0 1px rgba(255,249,226,.22) !important;
-  background-color: transparent !important;
+  position:relative !important; isolation:isolate; overflow:visible !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important;
 }
-#board-grid .map-tile.worldmap-castle-cell > svg {
-  z-index: 0 !important;
-}
+#board-grid .map-tile.worldmap-castle-cell > svg { z-index:0 !important; }
 #board-grid .map-tile.worldmap-castle-cell.worldmap-castle-core::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(145deg, rgba(255,250,231,.08), rgba(44,34,22,.06));
-  box-shadow: inset 0 0 0 1px rgba(255,250,231,.24);
+  content:''; position:absolute; inset:1px; z-index:1; pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,250,231,.08),rgba(44,34,22,.04));
+  box-shadow:inset 0 0 0 1px rgba(255,250,231,.18);
 }
 #board-grid .map-tile.worldmap-castle-owned.worldmap-castle-core::before {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--castle-owner-color) 13%, transparent), color-mix(in srgb, var(--castle-owner-color) 7%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--castle-owner-color) 28%, rgba(255,250,231,.24));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--castle-owner-color) 16%,transparent),color-mix(in srgb,var(--castle-owner-color) 8%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--castle-owner-color) 34%,rgba(255,250,231,.2));
 }
 #board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-core::before {
-  background: linear-gradient(145deg, rgba(246,238,216,.12), rgba(90,78,59,.05));
-}
-#board-grid .map-tile.worldmap-castle-owned.worldmap-castle-wall {
-  border-color: color-mix(in srgb, var(--castle-owner-color) 30%, rgba(100,78,49,.34)) !important;
-}
-#board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-wall {
-  border-color: rgba(100,88,69,.3) !important;
+  background:linear-gradient(145deg,rgba(246,238,216,.12),rgba(90,78,59,.05));
 }
 #board-grid .map-tile.worldmap-castle-cell > .lod-core-name,
-#board-grid .map-tile.worldmap-castle-cell > .lod-detail {
-  z-index: 5 !important;
-}
+#board-grid .map-tile.worldmap-castle-cell > .lod-detail { z-index:5 !important; }
 #board-grid .map-tile.worldmap-castle-cell > .castle-owner-label,
 #board-grid .map-tile.worldmap-castle-cell > .castle-neutral-label {
-  position: absolute !important;
-  top: -9px;
-  right: -7px;
-  z-index: 40 !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 15px;
-  max-width: 62px;
-  padding: 2px 4px 2px 3px;
-  overflow: visible;
-  white-space: nowrap;
-  border: 1px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 52%, #e9d8b5);
-  border-radius: 4px;
-  background: rgba(250,245,230,.96);
-  color: #493722;
-  font-size: 7px;
-  font-weight: 900;
-  line-height: 1;
-  box-shadow: 0 1px 2px rgba(38,27,15,.22);
+  position:absolute !important; top:-6px; right:-2px; z-index:40 !important;
+  display:inline-flex; align-items:center; min-height:15px; max-width:62px;
+  padding:2px 4px; overflow:visible; white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--castle-owner-color,#8b806f) 48%,#e9d8b5);
+  border-radius:4px; background:rgba(250,245,230,.96); color:#493722;
+  font-size:7px; font-weight:900; line-height:1; box-shadow:0 1px 2px rgba(38,27,15,.22);
 }
 #board-grid .map-tile.worldmap-castle-neutral > .castle-neutral-label {
-  color: #716653;
-  border-color: rgba(126,112,89,.45);
+  color:#716653; border-color:rgba(126,112,89,.45);
 }
-.castle-owner-flag {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 11px;
-  width: 11px;
-  height: 13px;
-  margin-right: 1px;
-  overflow: visible;
-  transform: translateZ(0);
+.castle-atlas-flag { pointer-events:none; }
+.castle-atlas-flag-cloth {
+  transform-box:fill-box; transform-origin:0% 50%;
+  animation:castleAtlasFlagWave 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 1px 1px rgba(36,24,12,.32));
 }
-.castle-owner-flag::before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 0;
-  width: 1.5px;
-  height: 13px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, #6c5537, #d6bd83);
-  box-shadow: 0 0 1px rgba(35,25,14,.4);
-}
-.castle-owner-flag::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 1px;
-  width: 8px;
-  height: 6px;
-  background: var(--flag-color, #9b3028);
-  border: 1px solid rgba(66,39,23,.38);
-  border-left: 0;
-  clip-path: polygon(0 0, 100% 8%, 78% 54%, 100% 100%, 0 88%);
-  transform-origin: left center;
-  animation: castleFlagWave 1.9s ease-in-out infinite;
-  filter: drop-shadow(0 1px 1px rgba(36,24,12,.2));
-}
-@keyframes castleFlagWave {
-  0%, 100% { transform: skewY(0deg) scaleX(1); }
-  50% { transform: skewY(-8deg) scaleX(.88); }
+@keyframes castleAtlasFlagWave {
+  0%,100% { transform:skewY(0deg) scaleX(1); }
+  50% { transform:skewY(-9deg) scaleX(.9); }
 }
 /* v115: 성 이벤트 접근 가도는 타일 배경을 덧씌우지 않고 지도/가도 에셋을 그대로 노출한다. */
 @media (prefers-reduced-motion: reduce) {
@@ -961,3 +897,6 @@
 
 
 /* v120: 이슈 #7 원본 1x2 흙길 타일의 노면 질감을 전체 일반 가도에 적용. */
+
+/* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
+@media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }

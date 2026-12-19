@@ -448,9 +448,9 @@
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
                 const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성"><span class="castle-owner-flag" style="--flag-color:${flagColor}" aria-hidden="true"></span><span>${m.short} · ★${city.level}</span></span>`;
+                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성">${m.short} · ★${city.level}</span>`;
               } else {
-                topLabel = `<span class="castle-neutral-label">중립★${city.level}</span>`;
+                topLabel = `<span class="castle-neutral-label">중립 · ★${city.level}</span>`;
               }
               midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
               botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;

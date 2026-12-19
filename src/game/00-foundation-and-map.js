@@ -159,7 +159,22 @@
           const [sx, sy, sw, sh] = rect;
           const sliceW = sw / width, sliceH = sh / height;
           const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
-          return `<svg viewBox="${vx} ${vy} ${sliceW} ${sliceH}" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+          const centerX = minX + (width - 1) / 2;
+          const centerY = minY + (height - 1) / 2;
+          const flagNode = parts.reduce((best, candidate) => {
+            const distance = Math.abs(candidate.x - centerX) + Math.abs(candidate.y - centerY);
+            const bestDistance = Math.abs(best.x - centerX) + Math.abs(best.y - centerY);
+            return distance < bestDistance ? candidate : best;
+          }, parts[0]);
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const flagMarkup = node.id === flagNode.id ? `
+            <g class="castle-atlas-flag" aria-hidden="true">
+              <path d="M24 3v15" stroke="#4a3827" stroke-width="1.8" stroke-linecap="square"/>
+              <path d="M24 3.5h11.5l-2.2 4 2.2 4H24z" fill="${flagColor}" stroke="#493724" stroke-width=".8" class="castle-atlas-flag-cloth"/>
+              <path d="M27 5.1l2.1 1.8L27 8.7z" fill="#fff2cf" opacity=".94" class="castle-atlas-flag-mark"/>
+              <circle cx="24" cy="2.4" r="1.35" fill="#d9bd7d" stroke="#493724" stroke-width=".55"/>
+            </g>` : '';
+          return `<svg viewBox="0 0 49 49" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><svg x="0" y="0" width="49" height="49" viewBox="${vx} ${vy} ${sliceW} ${sliceH}" preserveAspectRatio="none"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>${flagMarkup}</svg>`;
         }
       }
       const ownerKey = city.owner || 'NEU';

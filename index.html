@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v131 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v132 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -742,111 +742,47 @@
 }
 
 
-/* v110: 픽셀 성곽의 원화 질감을 살리고, 점령 정보는 얇고 정돈된 표식으로 표시한다. */
+/* v132: 성 타일을 하나의 연속된 성곽으로 보이게 정리하고, 실제 성 중앙에 세력 깃발을 세운다. */
 #board-grid .map-tile.worldmap-castle-cell {
-  position: relative !important;
-  isolation: isolate;
-  overflow: visible !important;
-  border: 1px solid rgba(100,78,49,.34) !important;
-  border-radius: 2px !important;
-  box-shadow: inset 0 0 0 1px rgba(255,249,226,.22) !important;
-  background-color: transparent !important;
+  position:relative !important; isolation:isolate; overflow:visible !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important;
 }
-#board-grid .map-tile.worldmap-castle-cell > svg {
-  z-index: 0 !important;
-}
+#board-grid .map-tile.worldmap-castle-cell > svg { z-index:0 !important; }
 #board-grid .map-tile.worldmap-castle-cell.worldmap-castle-core::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(145deg, rgba(255,250,231,.08), rgba(44,34,22,.06));
-  box-shadow: inset 0 0 0 1px rgba(255,250,231,.24);
+  content:''; position:absolute; inset:1px; z-index:1; pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,250,231,.08),rgba(44,34,22,.04));
+  box-shadow:inset 0 0 0 1px rgba(255,250,231,.18);
 }
 #board-grid .map-tile.worldmap-castle-owned.worldmap-castle-core::before {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--castle-owner-color) 13%, transparent), color-mix(in srgb, var(--castle-owner-color) 7%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--castle-owner-color) 28%, rgba(255,250,231,.24));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--castle-owner-color) 16%,transparent),color-mix(in srgb,var(--castle-owner-color) 8%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--castle-owner-color) 34%,rgba(255,250,231,.2));
 }
 #board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-core::before {
-  background: linear-gradient(145deg, rgba(246,238,216,.12), rgba(90,78,59,.05));
-}
-#board-grid .map-tile.worldmap-castle-owned.worldmap-castle-wall {
-  border-color: color-mix(in srgb, var(--castle-owner-color) 30%, rgba(100,78,49,.34)) !important;
-}
-#board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-wall {
-  border-color: rgba(100,88,69,.3) !important;
+  background:linear-gradient(145deg,rgba(246,238,216,.12),rgba(90,78,59,.05));
 }
 #board-grid .map-tile.worldmap-castle-cell > .lod-core-name,
-#board-grid .map-tile.worldmap-castle-cell > .lod-detail {
-  z-index: 5 !important;
-}
+#board-grid .map-tile.worldmap-castle-cell > .lod-detail { z-index:5 !important; }
 #board-grid .map-tile.worldmap-castle-cell > .castle-owner-label,
 #board-grid .map-tile.worldmap-castle-cell > .castle-neutral-label {
-  position: absolute !important;
-  top: -9px;
-  right: -7px;
-  z-index: 40 !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 15px;
-  max-width: 62px;
-  padding: 2px 4px 2px 3px;
-  overflow: visible;
-  white-space: nowrap;
-  border: 1px solid color-mix(in srgb, var(--castle-owner-color, #8b806f) 52%, #e9d8b5);
-  border-radius: 4px;
-  background: rgba(250,245,230,.96);
-  color: #493722;
-  font-size: 7px;
-  font-weight: 900;
-  line-height: 1;
-  box-shadow: 0 1px 2px rgba(38,27,15,.22);
+  position:absolute !important; top:-6px; right:-2px; z-index:40 !important;
+  display:inline-flex; align-items:center; min-height:15px; max-width:62px;
+  padding:2px 4px; overflow:visible; white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--castle-owner-color,#8b806f) 48%,#e9d8b5);
+  border-radius:4px; background:rgba(250,245,230,.96); color:#493722;
+  font-size:7px; font-weight:900; line-height:1; box-shadow:0 1px 2px rgba(38,27,15,.22);
 }
 #board-grid .map-tile.worldmap-castle-neutral > .castle-neutral-label {
-  color: #716653;
-  border-color: rgba(126,112,89,.45);
+  color:#716653; border-color:rgba(126,112,89,.45);
 }
-.castle-owner-flag {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 11px;
-  width: 11px;
-  height: 13px;
-  margin-right: 1px;
-  overflow: visible;
-  transform: translateZ(0);
+.castle-atlas-flag { pointer-events:none; }
+.castle-atlas-flag-cloth {
+  transform-box:fill-box; transform-origin:0% 50%;
+  animation:castleAtlasFlagWave 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 1px 1px rgba(36,24,12,.32));
 }
-.castle-owner-flag::before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 0;
-  width: 1.5px;
-  height: 13px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, #6c5537, #d6bd83);
-  box-shadow: 0 0 1px rgba(35,25,14,.4);
-}
-.castle-owner-flag::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 1px;
-  width: 8px;
-  height: 6px;
-  background: var(--flag-color, #9b3028);
-  border: 1px solid rgba(66,39,23,.38);
-  border-left: 0;
-  clip-path: polygon(0 0, 100% 8%, 78% 54%, 100% 100%, 0 88%);
-  transform-origin: left center;
-  animation: castleFlagWave 1.9s ease-in-out infinite;
-  filter: drop-shadow(0 1px 1px rgba(36,24,12,.2));
-}
-@keyframes castleFlagWave {
-  0%, 100% { transform: skewY(0deg) scaleX(1); }
-  50% { transform: skewY(-8deg) scaleX(.88); }
+@keyframes castleAtlasFlagWave {
+  0%,100% { transform:skewY(0deg) scaleX(1); }
+  50% { transform:skewY(-9deg) scaleX(.9); }
 }
 /* v115: 성 이벤트 접근 가도는 타일 배경을 덧씌우지 않고 지도/가도 에셋을 그대로 노출한다. */
 @media (prefers-reduced-motion: reduce) {
@@ -1269,7 +1205,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v131 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v132 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -2050,7 +1986,22 @@ const WARLORDS_190_MAP = (() => {
           const [sx, sy, sw, sh] = rect;
           const sliceW = sw / width, sliceH = sh / height;
           const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
-          return `<svg viewBox="${vx} ${vy} ${sliceW} ${sliceH}" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+          const centerX = minX + (width - 1) / 2;
+          const centerY = minY + (height - 1) / 2;
+          const flagNode = parts.reduce((best, candidate) => {
+            const distance = Math.abs(candidate.x - centerX) + Math.abs(candidate.y - centerY);
+            const bestDistance = Math.abs(best.x - centerX) + Math.abs(best.y - centerY);
+            return distance < bestDistance ? candidate : best;
+          }, parts[0]);
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const flagMarkup = node.id === flagNode.id ? `
+            <g class="castle-atlas-flag" aria-hidden="true">
+              <path d="M24 3v15" stroke="#4a3827" stroke-width="1.8" stroke-linecap="square"/>
+              <path d="M24 3.5h11.5l-2.2 4 2.2 4H24z" fill="${flagColor}" stroke="#493724" stroke-width=".8" class="castle-atlas-flag-cloth"/>
+              <path d="M27 5.1l2.1 1.8L27 8.7z" fill="#fff2cf" opacity=".94" class="castle-atlas-flag-mark"/>
+              <circle cx="24" cy="2.4" r="1.35" fill="#d9bd7d" stroke="#493724" stroke-width=".55"/>
+            </g>` : '';
+          return `<svg viewBox="0 0 49 49" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><svg x="0" y="0" width="49" height="49" viewBox="${vx} ${vy} ${sliceW} ${sliceH}" preserveAspectRatio="none"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>${flagMarkup}</svg>`;
         }
       }
       const ownerKey = city.owner || 'NEU';
@@ -4699,9 +4650,9 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
                 const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
-                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성"><span class="castle-owner-flag" style="--flag-color:${flagColor}" aria-hidden="true"></span><span>${m.short} · ★${city.level}</span></span>`;
+                topLabel = `<span class="castle-owner-label ${m.text}" title="${m.name} 점령 성">${m.short} · ★${city.level}</span>`;
               } else {
-                topLabel = `<span class="castle-neutral-label">중립★${city.level}</span>`;
+                topLabel = `<span class="castle-neutral-label">중립 · ★${city.level}</span>`;
               }
               midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
               botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;
@@ -10669,7 +10620,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v131</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v132</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10734,7 +10685,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v131', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v132', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
@@ -10776,3 +10727,5 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
 </body>
 </html>
+/* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
+@media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
