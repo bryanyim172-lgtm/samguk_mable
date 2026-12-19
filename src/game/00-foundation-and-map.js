@@ -1673,7 +1673,44 @@
         layer.appendChild(rect);
       });
       svg.appendChild(layer);
+      const addPixelPath = (parent, d, fill, stroke, strokeWidth = 1) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', fill);
+        if (stroke) { path.setAttribute('stroke', stroke); path.setAttribute('stroke-width', String(strokeWidth)); path.setAttribute('stroke-linejoin', 'miter'); }
+        path.setAttribute('shape-rendering', 'crispEdges');
+        parent.appendChild(path);
+      };
+      const appendPixelMountainRange = item => {
+        const group = document.createElementNS(ns, 'g');
+        group.setAttribute('class', 'pixel-mountain-range');
+        group.setAttribute('transform', 'translate(' + item.x + ' ' + item.y + ') rotate(' + (item.rotation || 0) + ') scale(' + (item.scale || 1) + ')');
+        group.setAttribute('shape-rendering', 'crispEdges');
+        addPixelPath(group, 'M 0 100 h 28 v -8 h 24 v -8 h 28 v 8 h 32 v -12 h 28 v -8 h 32 v 8 h 36 v -10 h 28 v 10 h 34 v -7 h 34 v 7 h 40 v 8 h 32 v 12 h 36 v 8 h 28 v 12 h 28 v 10 h 24 v 12 H 0 Z', '#777b69', '#4c554c', 3);
+        const peaks = [
+          {x:28,w:72,h:57,base:'#7c8578',light:'#b8c1aa',dark:'#566257'},
+          {x:88,w:88,h:83,base:'#737d72',light:'#c2c9b3',dark:'#4c5852'},
+          {x:158,w:78,h:68,base:'#838879',light:'#c7c9ad',dark:'#515b52'},
+          {x:220,w:100,h:98,base:'#6e796f',light:'#c6cbb8',dark:'#46534e'},
+          {x:300,w:78,h:73,base:'#7d8475',light:'#b7c0aa',dark:'#50594e'},
+          {x:350,w:64,h:52,base:'#858976',light:'#c9c8ac',dark:'#5a6252'}
+        ];
+        peaks.forEach((peak, index) => {
+          const left=peak.x, right=peak.x+peak.w, mid=left+Math.floor(peak.w*.52), top=100-peak.h;
+          const silhouette='M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+left+' Z';
+          addPixelPath(group,silhouette,peak.base,'#465047',2);
+          addPixelPath(group,'M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 V 100 H '+left+' Z',peak.light,null);
+          addPixelPath(group,'M '+mid+' '+(top+10)+' h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+right+' V 100 H '+mid+' Z',peak.dark,null);
+          addPixelPath(group,'M '+(mid-12)+' '+(top+10)+' h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h -8 v -4 h -8 v -4 h -8 v 4 h -8 v 4 h -8 Z',index%2?'#e3e5d4':'#d9dfd0','#899487',1);
+          addPixelPath(group,'M '+(left+12)+' 72 h 12 v 4 h 12 v 4 h 12 v 4 h -12 v -4 h -12 v -4 h -12 Z','#8e9380',null);
+          addPixelPath(group,'M '+(right-28)+' 78 h 12 v 4 h 8 v 4 h -8 v -4 h -12 Z','#394940',null);
+        });
+        addPixelPath(group,'M 0 100 h 42 v -8 h 22 v 4 h 34 v -8 h 28 v 8 h 34 v -6 h 24 v 10 h 38 v -8 h 30 v 8 h 36 v -5 h 28 v 9 h 38 v -7 h 28 v 7 h 40 v 10 H 0 Z','#626f5b','#465448',2);
+        [[42,88],[118,84],[205,90],[276,86],[334,91]].forEach((p,i)=>{const rock=document.createElementNS(ns,'rect');rock.setAttribute('x',p[0]);rock.setAttribute('y',p[1]);rock.setAttribute('width',i%2?'12':'16');rock.setAttribute('height','5');rock.setAttribute('fill',i%2?'#a2a28a':'#424f48');group.appendChild(rock);});
+        svg.appendChild(group);
+      };
       (state.worldMap.decor || []).forEach(item => {
+        if (item.kind === 'pixel-mountain-range') { appendPixelMountainRange(item); return; }
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
