@@ -780,6 +780,12 @@
       isolation: isolate;
       z-index: 5;
     }
+
+    /* 가도 셀에는 하천·연안 지형의 수평 물결 오버레이를 표시하지 않는다. */
+    #board-grid .worldmap-road-cell::after {
+      content: none !important;
+      display: none !important;
+    }
     #board-grid .worldmap-road-cell[data-road-sprite]::before {
       content: "";
       position: absolute;
