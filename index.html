@@ -921,6 +921,15 @@
   position: relative;
   z-index: 3;
 }
+/* SVG 성 그림은 색상 오버레이 아래, 이름/소유 표식은 위에 둔다. */
+#board-grid .map-tile.worldmap-castle-cell > svg {
+  z-index: 1 !important;
+}
+#board-grid .map-tile.worldmap-castle-cell .lod-core-name,
+#board-grid .map-tile.worldmap-castle-cell .castle-owner-label,
+#board-grid .map-tile.worldmap-castle-cell .castle-neutral-label {
+  z-index: 4 !important;
+}
 #board-grid .map-tile.worldmap-castle-cell .castle-owner-label,
 #board-grid .map-tile.worldmap-castle-cell .castle-neutral-label {
   min-height: 12px;
