@@ -211,7 +211,7 @@ const WARLORDS_190_MAP = (() => {
  connect('city-c_wancheng','r_huai_east','start-jiangdong','회수 북안 서쪽 진출로',1.3);
  connect('start-liubei','r_liubei_road','city-c_pingyuan','평원 야영로',1);
  const cityData=cities.map(([id,name,x,y,gold,troops])=>({id,name,centerIdx:nodeById['city-'+id].legacyIndex,span:1,isCapital:false,level:1,gold,troops,buyCost:Math.round(gold*1.15),lastTaxDay:-30}));
- const rivers={huanghe:[[1,8],[5,8],[9,9],[13,8],[17,9],[21,8],[24,9]],huai:[[7,19],[12,18],[17,18],[21,19],[24,18]]};
+ const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
  const inPolygon=(px,py,points)=>{
@@ -223,13 +223,14 @@ const WARLORDS_190_MAP = (() => {
   return inside;
  };
  const regions={
-  qinling:[[1,14],[2,12],[4,12],[6,13],[8,15],[8,18],[6,20],[2,19]],
-  taihang:[[11,2],[13,1],[14,3],[14,6],[13,9],[14,12],[12,14],[11,11],[11,7]],
-  yanshan:[[18,1],[20,1],[23,2],[24,4],[22,5],[19,4]],
-  loess:[[1,5],[4,4],[7,6],[8,9],[6,12],[3,12],[1,10]],
-  westForest:[[2,6],[4,5],[6,7],[6,10],[4,11],[2,9]],
-  eastForest:[[17,8],[20,7],[22,9],[22,12],[20,13],[18,11]],
-  southForest:[[7,17],[9,16],[11,18],[10,20],[7,20]],
+  qinling:[[1,13],[2,12],[4,13],[5,14],[7,15],[9,17],[8,19],[6,19],[4,17],[2,16],[1,15]],
+  taihang:[[10,2],[11,1],[13,1],[14,3],[14,6],[13,8],[14,10],[13,12],[12,14],[11,12],[11,9],[10,6]],
+  yanshan:[[17,1],[19,1],[22,2],[24,3],[24,5],[22,6],[20,5],[18,4]],
+  loess:[[1,3],[3,2],[6,3],[8,5],[9,8],[8,10],[6,12],[3,12],[1,10]],
+  westForest:[[2,6],[4,5],[6,6],[7,8],[6,10],[4,11],[2,10],[1,8]],
+  eastForest:[[17,8],[19,7],[21,8],[22,10],[21,12],[19,13],[17,11]],
+  southForest:[[8,17],[10,16],[12,17],[13,19],[11,20],[8,20],[7,18]],
+  sichuanBasin:[[1,16],[3,15],[6,15],[8,16],[9,18],[7,20],[3,20],[1,18]],
   centralFarm:[[8,10],[11,9],[14,10],[17,11],[17,14],[14,16],[11,15],[8,14]],
   xuzhouFarm:[[18,12],[21,11],[23,13],[23,16],[20,17],[18,15]],
   huaiWetland:[[14,16],[17,15],[21,16],[23,18],[21,20],[16,19]],
@@ -244,7 +245,7 @@ const WARLORDS_190_MAP = (() => {
   const noiseX=Math.sin(x*12.9898+y*78.233)*.22;
   const noiseY=Math.cos(x*39.3467+y*11.135)*.22;
   const px=x+noiseX,py=y+noiseY;
-  const riverDistance=Math.min(lineDist(x,y,rivers.huanghe),lineDist(x,y,rivers.huai));
+  const riverDistance=Math.min(...Object.values(rivers).map(route=>lineDist(x,y,route)));
   let region='central-plains',type='plains';
   if(y<=5&&x>=17)region='youzhou';
   else if(x>=15&&y<=10)region='jizhou';
@@ -252,7 +253,7 @@ const WARLORDS_190_MAP = (() => {
   else if(x>=18&&y>=11)region='xuzhou';
   else if(y>=15)region='yuzhou-huai';
   else if(x<=13&&y<=7)region='bingzhou';
-  if(riverDistance<.48){
+  if(riverDistance<.42){
    type='river';
   }else if(inPolygon(px,py,regions.qinling)||inPolygon(px,py,regions.taihang)||inPolygon(px,py,regions.yanshan)){
    type='mountain';
@@ -268,6 +269,8 @@ const WARLORDS_190_MAP = (() => {
    type='plateau';
   }else if(inPolygon(px,py,regions.westForest)||inPolygon(px,py,regions.eastForest)||inPolygon(px,py,regions.southForest)){
    type='forest';
+  }else if(inPolygon(px,py,regions.sichuanBasin)){
+   type='farmland';
   }else if(inPolygon(px,py,regions.centralFarm)||inPolygon(px,py,regions.xuzhouFarm)){
    type='farmland';
   }else if((riverDistance<1.05&&y<15)||inPolygon(px,py,regions.qinling.map(([a,b])=>[a+(a<4?-.8:.8),b+(b<16?-.5:.5)]))){
@@ -283,27 +286,32 @@ const WARLORDS_190_MAP = (() => {
  const center=(x,y)=>({x:12+(x-.5)*49,y:12+(y-.5)*49});
  const path=pts=>pts.map((p,i)=>{const q=center(p[0],p[1]);return(i?'L ':'M ')+q.x.toFixed(1)+' '+q.y.toFixed(1);}).join(' ');
  const decor=[
-  {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
-  {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
-  // 황하 수계의 주요 지류를 지형 좌표에 맞춰 추가해 강줄기가 지도 전체에서 자연스럽게 이어지도록 한다.
-  {id:'wei-river',kind:'river-secondary',label:'위수',labelX:300,labelY:650,d:path([[3,15],[4,14],[6,13],[7,12],[9,11],[10,10]])},
-  {id:'fen-river',kind:'river-secondary',label:'분수',labelX:490,labelY:280,d:path([[10,2],[10,4],[11,6],[12,7],[13,8]])},
+  // 4차 시안의 지형 배치를 24×20 논리 좌표에 맞춘 절제된 픽셀형 지형 덩어리.
+  {id:'qinling-mass',kind:'mountain-mass',d:path([[1,13],[2,12],[3,13],[4,13],[5,14],[6,15],[7,16],[9,17],[9,18],[8,19],[6,19],[5,18],[4,17],[3,16],[2,16],[1,15]])+' Z'},
+  {id:'taihang-mass',kind:'mountain-mass',d:path([[10,2],[11,1],[12,1],[13,2],[14,3],[14,5],[13,7],[14,9],[13,11],[12,13],[11,12],[11,10],[10,8],[11,6],[10,4]])+' Z'},
+  {id:'yanshan-mass',kind:'mountain-mass',d:path([[17,1],[19,1],[21,2],[23,2],[24,4],[23,5],[21,5],[19,4],[18,3]])+' Z'},
+  {id:'loess-cut-1',kind:'loess-gully',d:path([[2,4],[4,5],[5,7],[4,9],[6,10],[7,11]])},
+  {id:'loess-cut-2',kind:'loess-gully',d:path([[6,4],[7,6],[8,8],[7,10],[8,11]])},
+  {id:'loess-cut-3',kind:'loess-gully',d:path([[2,9],[4,10],[5,11],[6,12]])},
+  {id:'huanghe',kind:'river',label:'황하',labelX:650,labelY:390,d:'M 58 380 L 190 380 L 300 420 L 430 430 L 560 410 L 690 400 L 820 410 L 960 430 L 1080 435 L 1164 470'},
+  {id:'yangtze',kind:'river',label:'장강',labelX:690,labelY:845,d:path(rivers.yangtze)},
+  {id:'huai',kind:'river-secondary',label:'회수',labelX:900,labelY:930,d:path(rivers.huai)},
+  {id:'wei-river',kind:'river-secondary',label:'위수',labelX:280,labelY:650,d:path(rivers.wei)},
+  {id:'han-river',kind:'river-secondary',label:'한수',labelX:580,labelY:805,d:path(rivers.han)},
+  {id:'xiang-river',kind:'river-secondary',label:'상강',labelX:820,labelY:900,d:path(rivers.xiang)},
   {id:'ji-river',kind:'river-secondary',label:'제수',labelX:930,labelY:480,d:path([[22,5],[21,6],[20,7],[18,8],[17,9]])},
-  {id:'qinling-ridge-west',kind:'mountain-ridge',d:path([[1,14],[3,15],[5,16],[7,17],[8,18]])},
-  {id:'taihang-ridge-east',kind:'mountain-ridge',d:path([[12,2],[13,4],[13,6],[14,8],[13,10],[12,12]])},
-  // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
-  {id:'west-forest',kind:'forest-mass',d:'M 95 270 Q 175 230 250 285 Q 285 340 225 415 Q 145 445 82 385 Z'},
-  {id:'east-forest',kind:'forest-mass',d:'M 855 470 Q 940 430 1030 500 Q 1075 570 1000 640 Q 900 650 840 575 Z'},
-  {id:'south-forest',kind:'forest-mass',d:'M 385 800 Q 455 760 525 810 Q 560 860 505 900 L 405 890 Z'},
-  {id:'label-guanzhong',kind:'label',label:'關中',x:165,y:585},
-  {id:'label-jizhou',kind:'label',label:'冀州',x:850,y:310},
+  {id:'west-forest',kind:'forest-mass',d:path([[2,6],[3,5],[5,6],[6,7],[7,9],[6,10],[4,11],[2,10],[1,8]])+' Z'},
+  {id:'east-forest',kind:'forest-mass',d:path([[17,8],[19,7],[21,8],[22,10],[21,12],[19,13],[17,11]])+' Z'},
+  {id:'south-forest',kind:'forest-mass',d:path([[8,17],[10,16],[12,17],[13,19],[11,20],[8,20],[7,18]])+' Z'},
+  {id:'label-guanzhong',kind:'label',label:'關中',x:190,y:590},
+  {id:'label-jizhou',kind:'label',label:'冀州',x:850,y:330},
   {id:'label-yanzhou',kind:'label',label:'兗州',x:700,y:610},
   {id:'label-yuzhou',kind:'label',label:'豫州',x:610,y:755},
   {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735},
   {id:'label-bingzhou',kind:'label',label:'并州',x:510,y:180},
   {id:'label-youzhou',kind:'label',label:'幽州',x:1010,y:155},
   {id:'label-nanyang',kind:'label',label:'南陽',x:420,y:835}
- ];
+ ];;
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,
   starts:{SHU:liubei.legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:jiangdong.legacyIndex},
