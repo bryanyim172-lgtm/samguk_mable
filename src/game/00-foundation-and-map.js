@@ -722,7 +722,7 @@
       const style = getAILordStyle(factionKey);
       if (!f || !tile) return -100;
 
-      if (tile.type === 'city') {
+      if (tile.type === 'city' || tile.cityApproach) {
         const city = getCityByTile(tile);
         if (!city) return -10;
         if (!city.owner) {
@@ -864,7 +864,7 @@
         const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
         cities.forEach(recalcCityGrade);
         const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
-          id:index, type:node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road'), name:node.name,
+          id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
           cityId:node.cityId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), mapNodeId:node.id
         }));
         return { tiles, cities };
@@ -947,7 +947,7 @@
       const corridors = [];
       const visitedKeys = new Set();
       tiles.forEach((tile, startIdx) => {
-        if (tile.type !== 'city') return;
+        if (tile.type !== 'city' && !tile.cityApproach) return;
         const startCityId = tile.cityId;
         getAllNeighbors(startIdx).forEach(edge => {
           const firstIdx = edge.to;
@@ -967,7 +967,7 @@
               path.push(nxtIdx);
               prev = curr;
               curr = nxtIdx;
-            } else if (nxtTile.type === 'city') {
+            } else if (nxtTile.type === 'city' || nxtTile.cityApproach) {
               endCityId = nxtTile.cityId;
               break;
             } else {
@@ -1091,7 +1091,7 @@
 
     function tryApplyCityVisitHeal(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
-      if (!tile || tile.type !== 'city' || tile.zonePart !== 'core') return;
+      if (!tile || (tile.type !== 'city' && !tile.cityApproach) || (tile.zonePart !== 'core' && !tile.cityApproach)) return;
       const city = getCityByTile(tile);
       if (!city || city.owner !== factionKey || city.buildingId !== 'b_sanctuary') return;
 
@@ -1144,7 +1144,7 @@
     }
 
     function getCityByTile(tile) {
-      if (!tile || tile.type !== 'city') return null;
+      if (!tile || !tile.cityId) return null;
       return state.cities.find(c => c.id === tile.cityId) || null;
     }
 
@@ -1261,7 +1261,7 @@
         const x = pad + (coord.c - 1) * cellW;
         const y = pad + (coord.r - 1) * cellH;
 
-        if (tile.type === 'city') {
+        if (tile.type === 'city' || tile.cityApproach) {
           const city = getCityByTile(tile);
           if (city && city.owner === 'SHU') ctx.fillStyle = '#166534';
           else if (city && city.owner === 'WEI') ctx.fillStyle = '#1e40af';
