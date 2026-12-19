@@ -338,13 +338,13 @@ const WARLORDS_190_MAP = (() => {
  const shopFacilityPlans=[
   {site:'barracks-west',type:'barracks',name:'병영',count:2,anchor:'r_hangu'},
   {site:'barracks-north',type:'barracks',name:'병영',count:2,anchor:'r_north_plain'},
-  {site:'armory-east',type:'armory',name:'무기점',count:3,anchor:'r_pingyuan_road'},
-  {site:'armory-southeast',type:'armory',name:'무기점',count:3,anchor:'r_xuzhou_road'},
+  {site:'armory-east',type:'armory',name:'무기점',count:3,anchor:'r_pingyuan_road',layoutNodeIds:['road-segment-36-13','r_pingyuan_road','road-segment-37-13']},
+  {site:'armory-southeast',type:'armory',name:'무기점',count:3,anchor:'r_xuzhou_road',layoutNodeIds:['road-segment-40-21','r_xuzhou_road','road-segment-41-21']},
   {site:'strategy-south',type:'strategy',name:'지략실',count:2,anchor:'r_xuchang_road'},
   {site:'strategy-west',type:'strategy',name:'지략실',count:2,anchor:'r_wancheng_road'},
   {site:'tavern-central',type:'tavern',name:'객잔',count:2,anchor:'r_puyang_road'},
   {site:'tavern-east',type:'tavern',name:'객잔',count:2,anchor:'r_xiapi_road'},
-  {site:'blackmarket-south',type:'blackmarket',name:'암시장',count:3,anchor:'r_wancheng_south'},
+  {site:'blackmarket-south',type:'blackmarket',name:'암시장',count:3,anchor:'r_wancheng_south',layoutNodeIds:['road-segment-18-37','r_wancheng_south','road-segment-19-37']},
   {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang'}
  ];
  const facilityAdjacency=new Map();
@@ -356,12 +356,20 @@ const WARLORDS_190_MAP = (() => {
  shopFacilityPlans.forEach(plan=>{
   const anchor=nodeById[plan.anchor];
   if(!anchor||anchor.tileType!=='road'||anchor.eventOwner)throw new Error('Invalid shop facility anchor: '+plan.anchor);
-  const queue=[anchor.id],visited=new Set(queue),picked=[];
-  while(queue.length&&picked.length<plan.count){
-   const nodeId=queue.shift(),node=nodeById[nodeId];
-   if(!node||node.tileType!=='road'||node.eventOwner||reservedFacilityNodes.has(nodeId))continue;
-   picked.push(node);
-   (facilityAdjacency.get(nodeId)||[]).forEach(nextId=>{if(!visited.has(nextId)){visited.add(nextId);queue.push(nextId);}});
+  let picked=[];
+  if(Array.isArray(plan.layoutNodeIds)){
+   picked=plan.layoutNodeIds.map(nodeId=>nodeById[nodeId]);
+   if(picked.length!==plan.count||picked.some(node=>!node||node.tileType!=='road'||node.eventOwner||reservedFacilityNodes.has(node.id))){
+    throw new Error('Invalid explicit facility layout: '+plan.site);
+   }
+  }else{
+   const queue=[anchor.id],visited=new Set(queue);
+   while(queue.length&&picked.length<plan.count){
+    const nodeId=queue.shift(),node=nodeById[nodeId];
+    if(!node||node.tileType!=='road'||node.eventOwner||reservedFacilityNodes.has(nodeId))continue;
+    picked.push(node);
+    (facilityAdjacency.get(nodeId)||[]).forEach(nextId=>{if(!visited.has(nextId)){visited.add(nextId);queue.push(nextId);}});
+   }
   }
   if(picked.length!==plan.count)throw new Error('Unable to place '+plan.name+' facility area '+plan.site+' ('+picked.length+'/'+plan.count+').');
   picked.forEach((node,index)=>{
