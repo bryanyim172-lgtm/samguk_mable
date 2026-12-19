@@ -1024,8 +1024,10 @@
         : `<span class="px-2 py-0.5 rounded bg-[#786550] text-white font-bold text-[11px]">중립 (무주지)</span>`;
 
       const scaleLabel = city.span >= 9
-        ? `<span class="text-[#b8862d] font-black">대형 성 · 거대 도시 (${city.span}칸 성곽 구역 · 기본 성장률 4%)</span>`
-        : `<span class="text-[#3a2e23] font-bold">중형 성 · 일반 성지 (${city.span}칸 성곽 구역 · 기본 성장률 2%)</span>`;
+        ? `<span class="text-[#b8862d] font-black">대형 성 · 거대 도시 (${city.width || '3'}×${city.height || '3'} 성곽 · 기본 성장률 4%)</span>`
+        : city.span <= 2
+          ? `<span class="text-[#8b5e34] font-bold">소형 성 · 요충지 (${city.width || '1'}×${city.height || '2'} 성곽 · 기본 성장률 2%)</span>`
+          : `<span class="text-[#3a2e23] font-bold">중형 성 · 일반 성지 (${city.width || '2'}×${city.height || '2'} 성곽 · 기본 성장률 2%)</span>`;
 
       const nextUpgradeText = info.nextThreshold
         ? `${info.totalResources.toLocaleString()} / ${info.nextThreshold.toLocaleString()} (★${city.level + 1} 승급까지 ${(info.nextThreshold - info.totalResources).toLocaleString()} 남음)`
