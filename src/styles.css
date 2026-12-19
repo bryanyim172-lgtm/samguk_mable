@@ -767,7 +767,9 @@
       box-shadow: inset 0 0 0 2px rgba(235,220,174,.75), inset 0 0 34px rgba(50,66,39,.25), 0 10px 0 rgba(29,22,16,.5) !important;
       isolation: isolate;
     }
-    #board-grid > .map-tile { z-index: 2; }
+    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none; overflow:hidden; }
+    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:2; display:block; pointer-events:none; overflow:visible; }
+    #board-grid > .map-tile { z-index: 3; }
     #board-grid .worldmap-road-cell {
       background: transparent !important;
       background-color: transparent !important;
@@ -775,7 +777,7 @@
       border-color: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      z-index: 2;
+      z-index: 3;
     }
     #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
     #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
@@ -789,7 +791,7 @@
       box-shadow: inset 0 0 0 2px rgba(217,119,6,.82), 0 0 9px rgba(217,119,6,.32) !important;
       border-radius: 5px !important;
     }
-    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:hidden; }
+
     #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
     #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
     #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
@@ -797,7 +799,7 @@
     #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
     #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
     #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
-    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+
     #worldmap-road-network .road-shadow { fill:none; stroke:#463624; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; opacity:.72; }
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
