@@ -1887,7 +1887,7 @@
       if (priorBadge) priorBadge.remove();
     }
 
-    // v125: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
+    // v126: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
     // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
