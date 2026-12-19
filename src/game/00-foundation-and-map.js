@@ -1632,15 +1632,22 @@
       const artDataUri = state.worldMap.artDataUri || '';
       if (artDataUri) {
         const mapArt = document.createElementNS(ns, 'image');
-        mapArt.setAttribute('href', artDataUri);
-        mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
+        const artUrl = state.worldMap.artUrl || artDataUri;
+        mapArt.setAttribute('href', artUrl);
+        mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artUrl);
         mapArt.setAttribute('data-worldmap-art-status', 'loading');
         mapArt.addEventListener('load', () => {
           mapArt.setAttribute('data-worldmap-art-status', 'loaded');
           updateWorldMapRenderDiagnostic();
         }, { once: true });
         mapArt.addEventListener('error', () => {
-          mapArt.setAttribute('data-worldmap-art-status', 'error');
+          if (artUrl !== artDataUri) {
+            mapArt.setAttribute('href', artDataUri);
+            mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
+            mapArt.setAttribute('data-worldmap-art-status', 'fallback');
+          } else {
+            mapArt.setAttribute('data-worldmap-art-status', 'error');
+          }
           updateWorldMapRenderDiagnostic();
         }, { once: true });
         mapArt.setAttribute('x', '0');
