@@ -846,3 +846,34 @@
   stroke-width:3px;
   stroke-linejoin:round;
 }
+
+
+/* v91 · 4차 시안 지형 배치 반영: 회화풍 효과 대신 넓은 픽셀형 색면 */
+#board-grid[data-map-id="map-warlords-190-v1"] {
+  background: #c4c6a0 !important;
+}
+#worldmap-terrain-layer .map-river-main {
+  fill:none; stroke:#6b9ba7; stroke-width:17; stroke-linecap:square;
+  stroke-linejoin:miter; opacity:.92; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-river-secondary {
+  fill:none; stroke:#7ba7aa; stroke-width:8; stroke-linecap:square;
+  stroke-linejoin:miter; opacity:.88; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-mountain-mass {
+  fill:#656b61; stroke:#555d54; stroke-width:2; opacity:.24;
+  stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-forest-mass {
+  fill:#496d4c; stroke:#496d4c; stroke-width:2; opacity:.22;
+  stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-loess-gully {
+  fill:none; stroke:#987d59; stroke-width:5; opacity:.28;
+  stroke-linecap:square; stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-mountain-ridge {
+  fill:none; stroke:#656b61; stroke-width:10; opacity:.2;
+  stroke-dasharray:none; stroke-linecap:square; stroke-linejoin:miter;
+  shape-rendering:crispEdges;
+}
