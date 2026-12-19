@@ -239,6 +239,15 @@
       if (customUrl) {
         return `<img src="${customUrl}" alt="${subtype}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
       }
+      if (subtype === 'gate') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="3" y="4" width="18" height="11" fill="#9a7650"/><rect x="5" y="1" width="4" height="6" fill="#5b4325"/><rect x="15" y="1" width="4" height="6" fill="#5b4325"/><rect x="9" y="8" width="6" height="7" fill="#2c1e12"/><path d="M3 4h18" stroke="#ead7b5" stroke-width="2"/></svg>';
+      }
+      if (subtype === 'ferry') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><path d="M2 10h20l-4 5H6z" fill="#8b5a2b"/><rect x="10" y="3" width="4" height="7" fill="#e8d7b8"/><path d="M2 7h5M17 7h5M4 3h4M16 3h4" stroke="#2563eb" stroke-width="1.5"/></svg>';
+      }
+      if (subtype === 'fort') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="4" y="5" width="16" height="10" fill="#8b7355"/><path d="M3 5V2h4v3M10 5V1h4v4M17 5V2h4v3" fill="#6b4423" stroke="#4b3828"/><rect x="10" y="9" width="4" height="6" fill="#2c1e12"/></svg>';
+      }
       if (subtype === 'barracks') {
         return `
           <svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true">
