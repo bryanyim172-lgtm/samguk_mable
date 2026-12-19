@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v82 · 지역 지형 경계 개선</title>
+  <title>삼국지 천하쟁패 261219 v83 · 픽셀 산맥 배경 1차</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1120,7 +1120,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v82 · 지역 지형 경계 개선</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v83 · 픽셀 산맥 배경 1차</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1487,12 +1487,10 @@ const WARLORDS_190_MAP = (() => {
  const decor=[
   {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
   {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
-  {id:'qinling',kind:'ridge',label:'진령산맥',d:'M 24 790 Q 130 760 250 810 Q 320 835 390 790'},
-  {id:'taihang',kind:'ridge',label:'태항산맥',d:'M 600 90 Q 650 250 630 410 Q 620 530 680 650'},
-  {id:'yanshan',kind:'ridge',label:'연산산맥',d:'M 830 100 Q 950 55 1120 110'},
-  {id:'qinling-mass',kind:'mountain-mass',d:'M 18 670 Q 110 635 180 690 Q 260 660 350 720 L 390 835 Q 280 880 155 850 L 55 820 Z'},
-  {id:'taihang-mass',kind:'mountain-mass',d:'M 565 70 Q 625 105 620 230 L 660 365 Q 690 490 655 615 L 590 560 Q 560 430 575 310 Z'},
-  {id:'yanshan-mass',kind:'mountain-mass',d:'M 820 45 Q 960 18 1148 88 L 1115 215 Q 980 175 860 205 Z'},
+  // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
+  {id:'qinling-pixel-range',kind:'pixel-mountain-range',x:18,y:700,scale:1.02},
+  {id:'taihang-pixel-range',kind:'pixel-mountain-range',x:1000,y:105,rotation:90,scale:1.04},
+  {id:'yanshan-pixel-range',kind:'pixel-mountain-range',x:750,y:42,scale:.94},
   {id:'west-forest',kind:'forest-mass',d:'M 95 270 Q 175 230 250 285 Q 285 340 225 415 Q 145 445 82 385 Z'},
   {id:'east-forest',kind:'forest-mass',d:'M 855 470 Q 940 430 1030 500 Q 1075 570 1000 640 Q 900 650 840 575 Z'},
   {id:'south-forest',kind:'forest-mass',d:'M 385 800 Q 455 760 525 810 Q 560 860 505 900 L 405 890 Z'},
@@ -3182,7 +3180,44 @@ const WARLORDS_190_MAP = (() => {
         layer.appendChild(rect);
       });
       svg.appendChild(layer);
+      const addPixelPath = (parent, d, fill, stroke, strokeWidth = 1) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', fill);
+        if (stroke) { path.setAttribute('stroke', stroke); path.setAttribute('stroke-width', String(strokeWidth)); path.setAttribute('stroke-linejoin', 'miter'); }
+        path.setAttribute('shape-rendering', 'crispEdges');
+        parent.appendChild(path);
+      };
+      const appendPixelMountainRange = item => {
+        const group = document.createElementNS(ns, 'g');
+        group.setAttribute('class', 'pixel-mountain-range');
+        group.setAttribute('transform', 'translate(' + item.x + ' ' + item.y + ') rotate(' + (item.rotation || 0) + ') scale(' + (item.scale || 1) + ')');
+        group.setAttribute('shape-rendering', 'crispEdges');
+        addPixelPath(group, 'M 0 100 h 28 v -8 h 24 v -8 h 28 v 8 h 32 v -12 h 28 v -8 h 32 v 8 h 36 v -10 h 28 v 10 h 34 v -7 h 34 v 7 h 40 v 8 h 32 v 12 h 36 v 8 h 28 v 12 h 28 v 10 h 24 v 12 H 0 Z', '#777b69', '#4c554c', 3);
+        const peaks = [
+          {x:28,w:72,h:57,base:'#7c8578',light:'#b8c1aa',dark:'#566257'},
+          {x:88,w:88,h:83,base:'#737d72',light:'#c2c9b3',dark:'#4c5852'},
+          {x:158,w:78,h:68,base:'#838879',light:'#c7c9ad',dark:'#515b52'},
+          {x:220,w:100,h:98,base:'#6e796f',light:'#c6cbb8',dark:'#46534e'},
+          {x:300,w:78,h:73,base:'#7d8475',light:'#b7c0aa',dark:'#50594e'},
+          {x:350,w:64,h:52,base:'#858976',light:'#c9c8ac',dark:'#5a6252'}
+        ];
+        peaks.forEach((peak, index) => {
+          const left=peak.x, right=peak.x+peak.w, mid=left+Math.floor(peak.w*.52), top=100-peak.h;
+          const silhouette='M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+left+' Z';
+          addPixelPath(group,silhouette,peak.base,'#465047',2);
+          addPixelPath(group,'M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 V 100 H '+left+' Z',peak.light,null);
+          addPixelPath(group,'M '+mid+' '+(top+10)+' h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+right+' V 100 H '+mid+' Z',peak.dark,null);
+          addPixelPath(group,'M '+(mid-12)+' '+(top+10)+' h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h -8 v -4 h -8 v -4 h -8 v 4 h -8 v 4 h -8 Z',index%2?'#e3e5d4':'#d9dfd0','#899487',1);
+          addPixelPath(group,'M '+(left+12)+' 72 h 12 v 4 h 12 v 4 h 12 v 4 h -12 v -4 h -12 v -4 h -12 Z','#8e9380',null);
+          addPixelPath(group,'M '+(right-28)+' 78 h 12 v 4 h 8 v 4 h -8 v -4 h -12 Z','#394940',null);
+        });
+        addPixelPath(group,'M 0 100 h 42 v -8 h 22 v 4 h 34 v -8 h 28 v 8 h 34 v -6 h 24 v 10 h 38 v -8 h 30 v 8 h 36 v -5 h 28 v 9 h 38 v -7 h 28 v 7 h 40 v 10 H 0 Z','#626f5b','#465448',2);
+        [[42,88],[118,84],[205,90],[276,86],[334,91]].forEach((p,i)=>{const rock=document.createElementNS(ns,'rect');rock.setAttribute('x',p[0]);rock.setAttribute('y',p[1]);rock.setAttribute('width',i%2?'12':'16');rock.setAttribute('height','5');rock.setAttribute('fill',i%2?'#a2a28a':'#424f48');group.appendChild(rock);});
+        svg.appendChild(group);
+      };
       (state.worldMap.decor || []).forEach(item => {
+        if (item.kind === 'pixel-mountain-range') { appendPixelMountainRange(item); return; }
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
