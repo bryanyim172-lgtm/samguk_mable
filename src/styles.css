@@ -1058,3 +1058,22 @@
 @keyframes loadingSealPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 5px rgba(200,163,95,.1), 0 0 18px rgba(214,174,96,.12); } 50% { transform: scale(1.045); box-shadow: 0 0 0 8px rgba(200,163,95,.08), 0 0 28px rgba(214,174,96,.28); } }
 @keyframes loadingOrnament { 0%,100% { opacity:.48; transform: translateY(0); } 50% { opacity:1; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .world-loading-seal, .world-loading-ornament { animation: none !important; } }
+
+
+/* v111 · 이슈 #7 흙길 가도와 성 이벤트 대리석길 타일 텍스처 */
+#worldmap-road-network .road-material-textures { pointer-events:none; }
+#worldmap-road-network .road-dirt-texture,
+#worldmap-road-network .road-marble-texture {
+  fill:none; stroke-linecap:round; stroke-linejoin:round; shape-rendering:geometricPrecision;
+}
+#worldmap-road-network .road-dirt-texture {
+  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.98;
+}
+#worldmap-road-network .road-marble-texture {
+  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:1;
+}
+#worldmap-road-network image { image-rendering:pixelated; }
+@media (max-width:480px) {
+  #worldmap-road-network .road-dirt-texture { stroke-width:8.2; }
+  #worldmap-road-network .road-marble-texture { stroke-width:8.8; }
+}
