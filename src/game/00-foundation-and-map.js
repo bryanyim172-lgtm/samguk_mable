@@ -137,18 +137,57 @@
       return marks[owner] || marks.NEU;
     }
 
-    function getCastleTileArtworkHtml(city, zonePart) {
+    function getCastleTileArtworkHtml(city, tileOrZonePart, legacyWallPart) {
+      const tile = tileOrZonePart && typeof tileOrZonePart === 'object' ? tileOrZonePart : null;
+      const zonePart = tile ? tile.zonePart : tileOrZonePart;
+      const wallPart = tile ? tile.wallPart : legacyWallPart;
+      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+          city && Number(city.width) > 0 && Number(city.height) > 0) {
+        const mapNodes = state.worldMap.nodes || [];
+        const parts = mapNodes.filter(node => node.cityId === city.id &&
+          (node.zonePart === 'core' || node.zonePart === 'wall'));
+        const width = Number(city.width), height = Number(city.height);
+        const layoutRows = {'1x1':0,'2x1':1,'2x2':2,'3x2':3,'3x3':4};
+        const row = layoutRows[width + 'x' + height];
+        const levelColumn = Math.max(0, Math.min(4, (Number(city.level) || 1) - 1));
+        const rect = row === undefined ? null : WARLORDS_CASTLE_ATLAS_RECTS[row][levelColumn];
+        const node = mapNodes.find(item => item.id === tile.mapNodeId);
+        if (node && parts.length === width * height && rect) {
+          const minX = Math.min(...parts.map(item => item.x));
+          const minY = Math.min(...parts.map(item => item.y));
+          const col = node.x - minX, rowIndex = node.y - minY;
+          const [sx, sy, sw, sh] = rect;
+          const sliceW = sw / width, sliceH = sh / height;
+          const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
+          const centerX = minX + (width - 1) / 2;
+          const centerY = minY + (height - 1) / 2;
+          const flagNode = parts.reduce((best, candidate) => {
+            const distance = Math.abs(candidate.x - centerX) + Math.abs(candidate.y - centerY);
+            const bestDistance = Math.abs(best.x - centerX) + Math.abs(best.y - centerY);
+            return distance < bestDistance ? candidate : best;
+          }, parts[0]);
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const flagMarkup = node.id === flagNode.id ? `
+            <g class="castle-atlas-flag" aria-hidden="true">
+              <path d="M24 3v15" stroke="#4a3827" stroke-width="1.8" stroke-linecap="square"/>
+              <path d="M24 3.5h11.5l-2.2 4 2.2 4H24z" fill="${flagColor}" stroke="#493724" stroke-width=".8" class="castle-atlas-flag-cloth"/>
+              <path d="M27 5.1l2.1 1.8L27 8.7z" fill="#fff2cf" opacity=".94" class="castle-atlas-flag-mark"/>
+              <circle cx="24" cy="2.4" r="1.35" fill="#d9bd7d" stroke="#493724" stroke-width=".55"/>
+            </g>` : '';
+          return `<svg viewBox="0 0 49 49" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><svg x="0" y="0" width="49" height="49" viewBox="${vx} ${vy} ${sliceW} ${sliceH}" preserveAspectRatio="none"><image href="${WARLORDS_CASTLE_ATLAS_URL}" xlink:href="${WARLORDS_CASTLE_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>${flagMarkup}</svg>`;
+        }
+      }
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
-        ? (city.span === 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
+        ? (city.span >= 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
         : MAP_ASSET_URLS.castleWall;
 
       if (customUrl) {
         return `<img src="${customUrl}" alt="${city.name}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
       }
 
-      const large = city.span === 3;
+      const large = city.span >= 3;
       const level = Math.max(1, Math.min(5, Number(city.level) || 1));
       if (zonePart === 'core') {
         const flagMark = getFactionFlagMarkHtml(ownerKey);
@@ -210,6 +249,37 @@
           </svg>`;
       }
 
+      if (zonePart === 'wall' && wallPart) {
+        const corner = wallPart.length > 5;
+        const vertical = wallPart === 'west' || wallPart === 'east';
+        const gate = wallPart === 'south';
+        if (corner) {
+          const left = wallPart.endsWith('west');
+          const right = wallPart.endsWith('east');
+          const x = left ? 3 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x-1}" y="4" width="11" height="13" fill="#38291d"/><rect x="${x}" y="5" width="9" height="10" fill="#c5b18f"/>
+            <rect x="${x}" y="3" width="9" height="3" fill="${hex.main}"/><rect x="${x+1}" y="1" width="2" height="3" fill="#38291d"/><rect x="${x+6}" y="1" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="2" width="2" height="2" fill="${hex.roof}"/><rect x="${x+7}" y="2" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${left?x+3:x+2}" y="9" width="3" height="6" fill="#38291d"/><rect x="2" y="16" width="28" height="1" fill="#38291d" opacity=".45"/>
+          </svg>`;
+        }
+        if (vertical) {
+          const x = wallPart === 'west' ? 5 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x}" y="1" width="8" height="16" fill="#38291d"/><rect x="${x+1}" y="3" width="6" height="13" fill="#c5b18f"/>
+            <rect x="${x}" y="2" width="8" height="3" fill="${hex.main}"/><rect x="${x+1}" y="0" width="2" height="3" fill="#38291d"/><rect x="${x+5}" y="0" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="1" width="1" height="2" fill="${hex.roof}"/><rect x="${x+6}" y="1" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${x+3}" y="8" width="2" height="4" fill="#8e795e"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+          <rect x="1" y="7" width="30" height="10" fill="#38291d"/><rect x="2" y="9" width="28" height="7" fill="#c5b18f"/>
+          <rect x="1" y="5" width="30" height="4" fill="${hex.main}"/>
+          <path d="M2 5V2h4v3M10 5V1h4v4M18 5V1h4v4M26 5V2h4v3" fill="${hex.roof}" stroke="#38291d" stroke-width="1"/>
+          ${gate?'<rect x="13" y="9" width="6" height="8" fill="#2c1e12"/><rect x="14" y="10" width="4" height="7" fill="#8b5a2b"/>':'<rect x="14" y="10" width="4" height="3" fill="#8e795e"/>'}
+        </svg>`;
+      }
       if (large) {
         return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[34px] h-[18px] mx-auto pointer-events-none" aria-hidden="true">
           <rect x="1" y="15" width="30" height="2" fill="#38291d"/>
@@ -222,6 +292,7 @@
           <rect x="8" y="11" width="2" height="2" fill="#8e795e"/><rect x="22" y="11" width="2" height="2" fill="#8e795e"/>
         </svg>`;
       }
+
       return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
         <rect x="2" y="15" width="28" height="2" fill="#38291d"/>
         <rect x="3" y="8" width="26" height="7" fill="#c5b18f"/>
@@ -234,7 +305,36 @@
       </svg>`;
     }
 
-    function getFacilityArtworkHtml(subtype) {
+    function getFacilityArtworkHtml(tileOrSubtype) {
+      const tile = tileOrSubtype && typeof tileOrSubtype === 'object' ? tileOrSubtype : null;
+      const subtype = tile ? tile.subtype : tileOrSubtype;
+      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+          subtype !== 'fortune' && tile.eventId && tile.facilityPart) {
+        const mapNodes = state.worldMap.nodes || [];
+        const members = state.tiles.filter(item => item.type === 'facility' && item.eventId === tile.eventId);
+        const memberNodes = members.map(item => mapNodes.find(node => node.id === item.mapNodeId)).filter(Boolean);
+        if (memberNodes.length === members.length && memberNodes.length) {
+          const minX = Math.min(...memberNodes.map(node => node.x));
+          const maxX = Math.max(...memberNodes.map(node => node.x));
+          const minY = Math.min(...memberNodes.map(node => node.y));
+          const maxY = Math.max(...memberNodes.map(node => node.y));
+          const width = maxX - minX + 1, height = maxY - minY + 1;
+          const isFullRectangle = memberNodes.length === width * height;
+          const layoutRows = {'1x1':0,'2x1':1,'1x2':2,'3x1':3,'1x3':4};
+          const atlasRow = layoutRows[width + 'x' + height];
+          const columns = {armory:0,barracks:1,blackmarket:2,strategy:3,tavern:4};
+          const column = columns[subtype];
+          const node = mapNodes.find(item => item.id === tile.mapNodeId);
+          const rect = atlasRow === undefined || column === undefined ? null : WARLORDS_FACILITY_ATLAS_RECTS[atlasRow][column];
+          if (isFullRectangle && node && rect) {
+            const [sx, sy, sw, sh] = rect;
+            const col = node.x - minX, rowIndex = node.y - minY;
+            const sliceW = sw / width, sliceH = sh / height;
+            const vx = sx + col * sliceW, vy = sy + rowIndex * sliceH;
+            return `<svg viewBox="${vx} ${vy} ${sliceW} ${sliceH}" class="absolute pointer-events-none" style="left:0;top:0;width:49px;height:49px;z-index:0" preserveAspectRatio="none" aria-hidden="true"><image href="${WARLORDS_FACILITY_ATLAS_URL}" xlink:href="${WARLORDS_FACILITY_ATLAS_URL}" x="0" y="0" width="${WARLORDS_ATLAS_SOURCE_SIZE.width}" height="${WARLORDS_ATLAS_SOURCE_SIZE.height}" preserveAspectRatio="none"/></svg>`;
+          }
+        }
+      }
       const customUrl = MAP_ASSET_URLS[subtype];
       if (customUrl) {
         return `<img src="${customUrl}" alt="${subtype}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
@@ -305,26 +405,39 @@
     }
 
     // 지형 타일 분류: 기존 159칸 이동 경로와 게임 규칙은 건드리지 않는 순수 시각 레이어.
+    function getActiveTrackCoords() {
+      if (state.worldMap && Array.isArray(state.worldMap.nodes)) return state.worldMap.nodes.map(node => ({ r:node.y, c:node.x }));
+      return TRACK_COORDS;
+    }
+    function getActiveMapSize() {
+      return state.worldMap && state.worldMap.size ? state.worldMap.size : { columns:GRID_COLS, rows:GRID_ROWS };
+    }
+    function getActiveBoardPixelSize() {
+      const size=getActiveMapSize();
+      return { width:24+size.columns*49-3, height:24+size.rows*49-3 };
+    }
     function getTerrainTileInfo(idx) {
-      const coord = TRACK_COORDS[idx];
+      const coord = getActiveTrackCoords()[idx];
       if (!coord) return { key: 'plains', icon: '🌾', label: '평야' };
-      const { r, c } = coord;
-      // 강 도하 지점은 기존 중앙 가도에 배치해 이동 경로를 그대로 유지한다.
-      if ((r === 12 && c >= 8 && c <= 10) || (c === 12 && (r === 8 || r === 17)))
-        return { key: 'river', icon: '🌊', label: '나루·도하' };
-      if ((c >= 21 && r >= 15) || (r >= 23 && c >= 15) || (c === 23 && r >= 8 && r <= 11))
-        return { key: 'coast', icon: '🏖️', label: '연안' };
-      if ((c <= 7 && r >= 2 && r <= 9) || (c >= 17 && r >= 2 && r <= 6) || (c <= 4 && r >= 19))
-        return { key: 'mountain', icon: '⛰️', label: '산악' };
-      if ((c >= 16 && r >= 14 && r <= 22) || (c <= 5 && r >= 14 && r <= 18) || (c >= 18 && r >= 7 && r <= 10))
-        return { key: 'forest', icon: '🌲', label: '삼림' };
-      return { key: 'plains', icon: '🌾', label: '평야' };
+      const cells = state.worldMap && state.worldMap.terrain ? state.worldMap.terrain.cells : null;
+      const cell = Array.isArray(cells) ? cells.find(item => item.x === coord.c && item.y === coord.r) : WARLORDS_MAP_DATA.terrainByCoord[coord.r + ':' + coord.c];
+      const type = cell ? cell.type : 'plains';
+      const visual = {
+        river: { key: 'river', icon: '🌊', label: '나루·도하' },
+        coast: { key: 'coast', icon: '🏖️', label: '연안' },
+        mountain: { key: 'mountain', icon: '⛰️', label: '산악' },
+        forest: { key: 'forest', icon: '🌲', label: '삼림' },
+        plains: { key: 'plains', icon: '🌾', label: '평야' }
+      };
+      return visual[type] || visual.plains;
     }
 
     // v33: TRACK_COORDS의 실제 상하좌우 인접 관계로 도로 연결 모양을 자동 판별한다.
     // 이동 그래프/갈림길 규칙은 변경하지 않고 지도 타일의 시각 표현에만 적용한다.
     function getRoadConnectivityArtworkHtml(idx) {
-      const here = TRACK_COORDS[idx];
+      const coords = getActiveTrackCoords();
+      if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') return '';
+      const here = coords[idx];
       if (!here) return '';
       const dirs = [
         { dr: -1, dc: 0, x: 16, y: 1 },
@@ -332,7 +445,7 @@
         { dr: 1, dc: 0, x: 16, y: 17 },
         { dr: 0, dc: -1, x: 1, y: 9 }
       ];
-      const connected = dirs.map(d => TRACK_COORDS.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
+      const connected = dirs.map(d => coords.some((p, j) => j !== idx && p.r === here.r + d.dr && p.c === here.c + d.dc));
       const paths = connected.map((yes, i) => yes ? `<path d="M16 9 L${dirs[i].x} ${dirs[i].y}"/>` : '').join('');
       const count = connected.filter(Boolean).length;
       // 끝점·직선·코너·T자·십자 모두 같은 연결 규칙으로 자동 렌더링.
@@ -392,15 +505,19 @@
       DONGZHUO: { id:'DONGZHUO', name:'동탁군', short:'동', lord:'동탁', text:'text-[#7c2d12]', bg:'bg-[#ffedd5]', subBg:'bg-[#fff7ed]', border:'border-[#9a3412]', badge:'bg-[#9a3412]' },
       YUANSHAO: { id:'YUANSHAO', name:'원소군', short:'원', lord:'원소', text:'text-[#6b21a8]', bg:'bg-[#f3e8ff]', subBg:'bg-[#faf5ff]', border:'border-[#7e22ce]', badge:'bg-[#7e22ce]' },
       YUANSHU: { id:'YUANSHU', name:'원술군', short:'술', lord:'원술', text:'text-[#854d0e]', bg:'bg-[#fef9c3]', subBg:'bg-[#fefce8]', border:'border-[#a16207]', badge:'bg-[#a16207]' },
-      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' }
+      GONGSUN: { id:'GONGSUN', name:'공손찬군', short:'공', lord:'공손찬', text:'text-[#0f766e]', bg:'bg-[#ccfbf1]', subBg:'bg-[#f0fdfa]', border:'border-[#0f766e]', badge:'bg-[#0f766e]' },
+      TAOQIAN: { id:'TAOQIAN', name:'도겸군', short:'도', lord:'도겸', text:'text-[#9f1239]', bg:'bg-[#ffe4e6]', subBg:'bg-[#fff1f2]', border:'border-[#be123c]', badge:'bg-[#be123c]' },
+      ZHANGYANG: { id:'ZHANGYANG', name:'장양군', short:'장', lord:'장양', text:'text-[#334155]', bg:'bg-[#e2e8f0]', subBg:'bg-[#f8fafc]', border:'border-[#475569]', badge:'bg-[#475569]' },
+      LIUDAI: { id:'LIUDAI', name:'유대군', short:'유', lord:'유대', text:'text-[#1d4ed8]', bg:'bg-[#dbeafe]', subBg:'bg-[#eff6ff]', border:'border-[#2563eb]', badge:'bg-[#2563eb]' }
     };
     Object.assign(FACTIONS_META, NEUTRAL_FACTION_META);
 
     const SCENARIO_META = {
       warlords: {
-        name:'군웅할거', period:'서기 190년 전후', desc:'동탁·원소·원술·공손찬이 각자의 성을 지키는 군웅할거. 중립 군주는 이동하거나 확장하지 않고 수비와 일기토만 수행합니다.',
-        owners:{ c_xuchang:'WEI', c_chengdu:'SHU', c_jianye:'WU', c_luoyang:'DONGZHUO', c_changan:'DONGZHUO', c_ye:'YUANSHAO', c_beiping:'GONGSUN', c_shouchun:'YUANSHU' },
-        neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN'], capitals:['c_xuchang','c_chengdu','c_jianye','c_luoyang','c_ye','c_shouchun','c_beiping'], starts:{ SHU:60, WEI:0, WU:30 }
+        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 각각 평원·진류·하비를 본진으로 확보하며, 그 밖의 군주는 중립 수비 세력입니다.',
+        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'WU', c_puyang:'LIUDAI', c_chenliu:'WEI', c_pingyuan:'SHU' },
+        neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN','TAOQIAN','ZHANGYANG','LIUDAI'],
+        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
         name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
@@ -591,7 +708,16 @@
         { id: 'g_jiling',     name: '기령',   faction: null, isLord: false, str: 88, int: 58 },
         { id: 'g_yanxiang',   name: '염상',   faction: null, isLord: false, str: 36, int: 88 },
         { id: 'g_gongsunzan', name: '공손찬', faction: null, isLord: true,  str: 84, int: 76 },
-        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 }
+        { id: 'g_gongsunyue', name: '공손월', faction: null, isLord: false, str: 78, int: 62 },
+        { id: 'g_taoqian', name: '도겸', faction: null, isLord: true, str: 42, int: 78 },
+        { id: 'g_mizhu', name: '미축', faction: null, isLord: false, str: 28, int: 84 },
+        { id: 'g_caobao', name: '조표', faction: null, isLord: false, str: 72, int: 48 },
+        { id: 'g_zhangyang', name: '장양', faction: null, isLord: true, str: 66, int: 60 },
+        { id: 'g_yangchou', name: '양추', faction: null, isLord: false, str: 70, int: 55 },
+        { id: 'g_xuehong', name: '설홍', faction: null, isLord: false, str: 58, int: 72 },
+        { id: 'g_liudai', name: '유대', faction: null, isLord: true, str: 61, int: 68 },
+        { id: 'g_qiaomao', name: '교모', faction: null, isLord: false, str: 44, int: 80 },
+        { id: 'g_wanggong', name: '왕굉', faction: null, isLord: false, str: 64, int: 58 }
       ];
 
       return baseList.map(g => ({
@@ -612,101 +738,57 @@
     /* ============================================================================
        3. 160칸 복합 갈림길 트랙 좌표(인덱스 0~159) & 5대 내륙 연속 가도 + 22개 성지 + 10개 특수 시설
        ============================================================================ */
-    const GRID_ROWS = 24;
-    const GRID_COLS = 23;
-
-    const TRACK_COORDS = (() => {
-      const coords = [];
-      for (let c = 1; c <= GRID_COLS; c++) coords.push({ r: 1, c });
-      for (let r = 2; r <= GRID_ROWS; r++) coords.push({ r, c: GRID_COLS });
-      for (let c = GRID_COLS - 1; c >= 1; c--) coords.push({ r: GRID_ROWS, c });
-      for (let r = GRID_ROWS - 1; r >= 2; r--) coords.push({ r, c: 1 });
-
-      for (let c = 2; c <= 22; c++) {
-        coords.push({ r: 12, c });
-      }
-
-      for (let r = 2; r <= 23; r++) {
-        if (r === 12) continue;
-        coords.push({ r, c: 12 });
-      }
-
-      for (let r = 2; r <= 6; r++) coords.push({ r, c: 6 });
-      for (let c = 5; c >= 2; c--) coords.push({ r: 6, c });
-
-      for (let r = 2; r <= 6; r++) coords.push({ r, c: 18 });
-      for (let c = 19; c <= 22; c++) coords.push({ r: 6, c });
-
-      for (let c = 2; c <= 6; c++) coords.push({ r: 18, c });
-      for (let r = 19; r <= 23; r++) coords.push({ r, c: 6 });
-
-      return coords;
-    })();
-
-    const GRAPH_ADJ = (() => {
-      const adj = {};
-      const addBiEdge = (u, v, labelUV, labelVU) => {
-        if (!adj[u]) adj[u] = [];
-        if (!adj[v]) adj[v] = [];
-        if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, label: labelUV });
-        if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, label: labelVU });
-      };
-
-      for (let i = 0; i < 90; i++) {
-        const next = (i + 1) % 90;
-        addBiEdge(i, next, '외곽 본도로 정방향', '외곽 본도로 역방향');
-      }
-
-      addBiEdge(79, 90, '동서 횡단로 진입 (형주 방면)', '서부 외곽 본도로 합류 (양양 방면)');
-      for (let idx = 90; idx < 110; idx++) {
-        addBiEdge(idx, idx + 1, '동서 횡단 가도 동진', '동서 횡단 가도 서진');
-      }
-      addBiEdge(110, 33, '동부 외곽 본도로 합류 (건업·무기점 방면)', '동서 횡단로 진입 (완성 방면)');
-
-      addBiEdge(11, 111, '남북 종단로 남하 (호로관 방면)', '북부 외곽 본도로 합류 (장안 방면)');
-      for (let idx = 111; idx < 120; idx++) {
-        addBiEdge(idx, idx + 1, '남북 종단 가도 남하', '남북 종단 가도 북상');
-      }
-      addBiEdge(120, 100, '중앙 교차로(암시장) 진입', '남북 종단로 북상 (호로관 방면)');
-
-      addBiEdge(100, 121, '남북 종단로 남하 (한수 방면)', '중앙 교차로(암시장) 진입');
-      for (let idx = 121; idx < 131; idx++) {
-        addBiEdge(idx, idx + 1, '남북 종단 가도 남하', '남북 종단 가도 북상');
-      }
-      addBiEdge(131, 56, '하단 외곽 본도로 합류 (지략실·강릉 방면)', '남북 종단로 북상 (한수 방면)');
-
-      addBiEdge(5, 132, '서북 우회로 진입 (점술소 방면)', '북부 외곽 본도로 합류 (낙양 방면)');
-      for (let idx = 132; idx < 140; idx++) {
-        addBiEdge(idx, idx + 1, '서북 우회 가도 남서진', '서북 우회 가도 북동진');
-      }
-      addBiEdge(140, 85, '서부 외곽 본도로 합류 (허창·객잔 방면)', '서북 우회로 진입 (점술소 방면)');
-
-      addBiEdge(17, 141, '강동 직통로 남하 (합비 방면)', '북부 외곽 본도로 합류 (업·장안 방면)');
-      for (let idx = 141; idx < 149; idx++) {
-        addBiEdge(idx, idx + 1, '강동 직통 가도 남동진', '강동 직통 가도 북서진');
-      }
-      addBiEdge(149, 27, '동부 외곽 본도로 합류 (서주·건업 방면)', '강동 직통로 진입 (합비 방면)');
-
-      addBiEdge(73, 150, '남중 첩경 진입 (검각 방면)', '서부 외곽 본도로 합류 (영안·양양 방면)');
-      for (let idx = 150; idx < 159; idx++) {
-        addBiEdge(idx, idx + 1, '남중 첩경 가도 남동진', '남중 첩경 가도 북서진');
-      }
-      addBiEdge(159, 62, '하단 외곽 본도로 합류 (성도·한중 방면)', '남중 첩경 진입 (검각 방면)');
-
-      return adj;
-    })();
+    // v73: 군웅할거 맵 원본은 scenarios/warlords-map.js에서 제공.
 
     function getAllNeighbors(tileIdx) {
+      const worldMap = state.worldMap;
+      if (worldMap && typeof worldMap.getNodeId === 'function' && typeof worldMap.getEdgesFrom === 'function') {
+        const nodeId = worldMap.getNodeId(tileIdx);
+        if (nodeId) {
+          const idEdges = worldMap.getEdgesFrom(nodeId);
+          if (idEdges.length) {
+            return idEdges.map(edge => ({
+              to: worldMap.getLegacyIndex(edge.to),
+              label: edge.label || ''
+            })).filter(edge => Number.isInteger(edge.to));
+          }
+        }
+      }
+      // 월드맵 모델이 아직 준비되지 않은 초기화 구간의 안전한 레거시 폴백.
       return GRAPH_ADJ[tileIdx] || [{ to: (tileIdx + 1) % 90, label: '전진' }];
     }
 
+    function getWorldMapNodeId(tileIdx) {
+      return state.worldMap && state.worldMap.getNodeId
+        ? state.worldMap.getNodeId(tileIdx)
+        : null;
+    }
+
+    function getWorldMapForwardEdges(tileIdx, previousTileIdx = null) {
+      const worldMap = state.worldMap;
+      if (!worldMap || !worldMap.getForwardEdges) return [];
+      const nodeId = getWorldMapNodeId(tileIdx);
+      const previousNodeId = previousTileIdx === null || previousTileIdx === undefined
+        ? null
+        : getWorldMapNodeId(previousTileIdx);
+      if (!nodeId) return [];
+      return worldMap.getForwardEdges(nodeId, previousNodeId);
+    }
+
     function getForwardEdges(tileIdx, prevIdx = null) {
-      const all = getAllNeighbors(tileIdx);
-      if (prevIdx === null || prevIdx === undefined || all.length <= 1) {
-        return all;
-      }
-      const filtered = all.filter(e => e.to !== prevIdx);
-      return filtered.length > 0 ? filtered : all;
+      // ID 그래프에서 후보를 가져오되, 마지막 역주행 방지는 숫자 인덱스
+      // 어댑터에서도 한 번 더 적용해 모든 호출 경로에 동일한 규칙을 보장한다.
+      const idEdges = getWorldMapForwardEdges(tileIdx, prevIdx);
+      const all = idEdges.length
+        ? idEdges.map(edge => ({
+            to: state.worldMap.getLegacyIndex(edge.to),
+            label: edge.label || ''
+          })).filter(edge => Number.isInteger(edge.to))
+        : getAllNeighbors(tileIdx);
+      if (prevIdx === null || prevIdx === undefined || all.length <= 1) return all;
+      const forward = all.filter(edge => edge.to !== prevIdx);
+      // 막다른 길처럼 전진 후보가 전혀 없을 때만 되돌아가기를 허용한다.
+      return forward.length ? forward : all;
     }
 
     function isForkTile(tileIdx) {
@@ -731,7 +813,7 @@
       const style = getAILordStyle(factionKey);
       if (!f || !tile) return -100;
 
-      if (tile.type === 'city') {
+      if (tile.type === 'city' || tile.cityApproach) {
         const city = getCityByTile(tile);
         if (!city) return -10;
         if (!city.owner) {
@@ -834,7 +916,7 @@
 
     function getCityGrowthInfo(city) {
       recalcCityGrade(city);
-      const isMajor = (city.span === 3);
+      const isMajor = (city.span >= 3);
       const baseRate = isMajor ? 4 : 2;
       const tierInfo = GRADE_THRESHOLDS.find(g => g.grade === city.level) || GRADE_THRESHOLDS[0];
       const nextTier = GRADE_THRESHOLDS.find(g => g.grade === city.level + 1) || null;
@@ -868,7 +950,16 @@
       return { cityShare, totalGain };
     }
 
-    function createInitialWorld() {
+    function createInitialWorld(scenarioId = 'three') {
+      if (scenarioId === 'warlords') {
+        const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
+        cities.forEach(recalcCityGrade);
+        const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
+          id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+        }));
+        return { tiles, cities };
+      }
       const tiles = [];
       for (let i = 0; i < TRACK_COORDS.length; i++) {
         tiles.push({
@@ -917,7 +1008,7 @@
           const nextIdx = city.centerIdx < 90 ? (city.centerIdx + 1) % 90 : city.centerIdx + 1;
           tiles[nextIdx] = { id: nextIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'next' };
         }
-        if (city.span === 3) {
+        if (city.span >= 3) {
           const prevIdx = (city.centerIdx + 89) % 90;
           tiles[prevIdx] = { id: prevIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'prev' };
         }
@@ -939,6 +1030,46 @@
         tiles[fac.idx] = { id: fac.idx, ...fac };
       });
 
+      // v100: 상점형 특수 시설은 하나의 이벤트 구역을 2~3개 연속 타일로 확장한다.
+      // 각 타일은 개별 노드 소유권을 가지되 동일 eventId를 공유해 같은 상점 이벤트를 연다.
+      const shopFootprints = { armory:3, blackmarket:3, strategy:2, tavern:2, fortune:2 };
+      facilities.filter(fac => shopFootprints[fac.subtype]).forEach(fac => {
+        const eventId = 'facility-event:' + fac.subtype + ':' + fac.idx;
+        const assignEventTile = (idx, isExtension) => {
+          const tile = tiles[idx];
+          tile.eventOwner = { type:'facility', id:'facility-' + fac.subtype + '-' + idx };
+          tile.eventId = eventId;
+          tile.facilityEventId = eventId;
+          tile.facilityPart = isExtension ? 'extension' : 'core';
+          if (isExtension) {
+            tile.type = 'facility';
+            tile.subtype = fac.subtype;
+            tile.name = fac.name;
+          }
+        };
+        assignEventTile(fac.idx, false);
+        const targetCount = shopFootprints[fac.subtype];
+        const queue = [fac.idx], visited = new Set(queue);
+        let assigned = 1;
+        while (queue.length && assigned < targetCount) {
+          const current = queue.shift();
+          for (const edge of (GRAPH_ADJ[current] || [])) {
+            if (assigned >= targetCount) break;
+            const next = edge.to;
+            if (visited.has(next)) continue;
+            visited.add(next);
+            const candidate = tiles[next];
+            if (!candidate || candidate.type !== 'road') continue;
+            assignEventTile(next, true);
+            assigned++;
+            queue.push(next);
+          }
+        }
+        if (assigned !== targetCount) {
+          throw new Error('Unable to expand ' + fac.name + ' event area to ' + targetCount + ' tiles.');
+        }
+      });
+
       return { tiles, cities };
     }
 
@@ -947,7 +1078,7 @@
       const corridors = [];
       const visitedKeys = new Set();
       tiles.forEach((tile, startIdx) => {
-        if (tile.type !== 'city') return;
+        if (tile.type !== 'city' && !tile.cityApproach) return;
         const startCityId = tile.cityId;
         getAllNeighbors(startIdx).forEach(edge => {
           const firstIdx = edge.to;
@@ -967,7 +1098,7 @@
               path.push(nxtIdx);
               prev = curr;
               curr = nxtIdx;
-            } else if (nxtTile.type === 'city') {
+            } else if (nxtTile.type === 'city' || nxtTile.cityApproach) {
               endCityId = nxtTile.cityId;
               break;
             } else {
@@ -1091,7 +1222,7 @@
 
     function tryApplyCityVisitHeal(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
-      if (!tile || tile.type !== 'city' || tile.zonePart !== 'core') return;
+      if (!tile || (tile.type !== 'city' && !tile.cityApproach) || (tile.zonePart !== 'core' && !tile.cityApproach)) return;
       const city = getCityByTile(tile);
       if (!city || city.owner !== factionKey || city.buildingId !== 'b_sanctuary') return;
 
@@ -1144,7 +1275,7 @@
     }
 
     function getCityByTile(tile) {
-      if (!tile || tile.type !== 'city') return null;
+      if (!tile || !tile.cityId) return null;
       return state.cities.find(c => c.id === tile.cityId) || null;
     }
 
@@ -1250,16 +1381,18 @@
       ctx.clearRect(0, 0, W, H);
 
       const pad = 4;
-      const cellW = (W - pad * 2) / GRID_COLS;
-      const cellH = (H - pad * 2) / GRID_ROWS;
+      const mapSize = getActiveMapSize();
+      const coords = getActiveTrackCoords();
+      const cellW = (W - pad * 2) / mapSize.columns;
+      const cellH = (H - pad * 2) / mapSize.rows;
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = coords[idx];
         if (!coord) return;
         const x = pad + (coord.c - 1) * cellW;
         const y = pad + (coord.r - 1) * cellH;
 
-        if (tile.type === 'city') {
+        if (tile.type === 'city' || tile.cityApproach) {
           const city = getCityByTile(tile);
           if (city && city.owner === 'SHU') ctx.fillStyle = '#166534';
           else if (city && city.owner === 'WEI') ctx.fillStyle = '#1e40af';
@@ -1279,7 +1412,7 @@
       ['SHU', 'WEI', 'WU'].forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
-        const coord = TRACK_COORDS[f.pos];
+        const coord = coords[f.pos];
         if (!coord) return;
         const cx = pad + (coord.c - 0.5) * cellW;
         const cy = pad + (coord.r - 0.5) * cellH;
@@ -1296,8 +1429,7 @@
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
         const viewX = Math.max(0, (-cam.x / cam.scale) / boardW * (W - pad * 2));
         const viewY = Math.max(0, (-cam.y / cam.scale) / boardH * (H - pad * 2));
         const viewW = Math.min(W - pad * 2, (rect.width / cam.scale) / boardW * (W - pad * 2));
@@ -1323,8 +1455,7 @@
         const vp = document.getElementById('map-viewport');
         if (!vp) return;
         const vpRect = vp.getBoundingClientRect();
-        const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-        const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+        const { width:boardW, height:boardH } = getActiveBoardPixelSize();
 
         cam.x = vpRect.width / 2 - (relX * boardW) * cam.scale;
         cam.y = vpRect.height / 2 - (relY * boardH) * cam.scale;
@@ -1354,7 +1485,7 @@
       }
 
       const getSvgXY = (idx) => {
-        const c = TRACK_COORDS[idx] || { r: 12, c: 12 };
+        const c = getActiveTrackCoords()[idx] || { r: 12, c: 12 };
         return {
           x: 12 + (c.c - 0.5) * 49,
           y: 12 + (c.r - 0.5) * 49
@@ -1453,6 +1584,7 @@
 
       const grid = document.getElementById('board-grid');
       if (grid) {
+        grid.style.setProperty('--map-inverse-scale', String(1 / Math.max(0.01, cam.scale)));
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
       }
@@ -1481,8 +1613,7 @@
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const boardW = 12 * 2 + 23 * 46 + 22 * 3;
-      const boardH = 12 * 2 + 24 * 46 + 23 * 3;
+      const { width:boardW, height:boardH } = getActiveBoardPixelSize();
       const fitScale = Math.max(cam.minScale, Math.min(rect.width / boardW, rect.height / boardH) * 0.94);
 
       cam.scale = fitScale;
@@ -1495,7 +1626,7 @@
       const vp = document.getElementById('map-viewport');
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const coord = TRACK_COORDS[tileIdx] || { r: 12, c: 12 };
+      const coord = getActiveTrackCoords()[tileIdx] || { r: 12, c: 12 };
       const tileCenterX = 12 + (coord.c - 0.5) * 49;
       const tileCenterY = 12 + (coord.r - 0.5) * 49;
 
@@ -1615,70 +1746,289 @@
       });
     }
 
-    // v55: 행군 애니메이션은 실제 타일 DOM 좌표를 직접 사용한다.
-    // 두 칸 번호를 정규화해 호출 방향과 무관하게 같은 베지어 곡선을 반환한다.
-    function getWorldRoadCurveGeometry(indexA, indexB) {
-      const low = Math.min(indexA, indexB), high = Math.max(indexA, indexB);
-      const a = TRACK_COORDS[low], b = TRACK_COORDS[high];
-      if (!a || !b) return null;
-      const x1 = 12 + (a.c - 1) * 49 + 23;
-      const y1 = 12 + (a.r - 1) * 49 + 29;
-      const x2 = 12 + (b.c - 1) * 49 + 23;
-      const y2 = 12 + (b.r - 1) * 49 + 29;
-      const dx = x2 - x1, dy = y2 - y1;
-      const len = Math.max(1, Math.hypot(dx, dy));
-      // 시각용 가도는 가로·세로 구간도 완만하게 휘어지도록 한다.
-      // 실제 행군 애니메이션은 별도 좌표 보간을 사용하므로 이동 동작에는 영향이 없다.
-      const bendSeed = ((low * 17 + high * 11) % 9) - 4;
-      const bend = (bendSeed === 0 ? 3 : bendSeed) * 2.2;
-      const cx = (x1 + x2) / 2 - (dy / len) * bend;
-      const cy = (y1 + y2) / 2 + (dx / len) * bend;
-      return { low, high, x1, y1, cx, cy, x2, y2 };
-    }
-
-    /* v45: 기존 GRAPH_ADJ와 TRACK_COORDS를 읽어 시각 전용의 곡선형 도로망을 만든다.
-       이동 규칙과 간선 데이터는 수정하지 않고, 각 전략 구역의 중심을 부드러운 곡선으로 연결한다. */
-    function buildWorldMapRoadNetwork() {
+    // v75: 도로는 WorldMap 간선에 저장된 명시적 기하 데이터를 그대로 렌더링한다.
+    // 이동 그래프의 from/to 및 movementCost와 화면 경로는 독립적으로 유지된다.
+    // v78: 배경 지형은 전략 거점/가도와 독립된 SVG 레이어로 렌더링한다.
+    // 지형 데이터의 셀 경계를 부드럽게 혼합해 반복 타일 느낌을 줄인다.
+    function buildWorldMapTerrainLayer() {
       const grid = document.getElementById('board-grid');
-      if (!grid) return;
-      const prior = document.getElementById('worldmap-road-network');
+      if (!grid || !state.worldMap) return;
+      const prior = document.getElementById('worldmap-terrain-layer');
       if (prior) prior.remove();
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
-      svg.id = 'worldmap-road-network';
-      svg.setAttribute('viewBox', '0 0 1150 1200');
+      svg.id = 'worldmap-terrain-layer';
+      const boardSize = getActiveBoardPixelSize();
+      svg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-terrain-svg');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;overflow:hidden;';
       svg.setAttribute('aria-hidden', 'true');
-      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
-        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
+      const defs = document.createElementNS(ns, 'defs');
+      svg.appendChild(defs);
+      const layer = document.createElementNS(ns, 'g');
+      const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
+      const artDataUri = state.worldMap.artDataUri || '';
+      if (artDataUri) {
+        const mapArt = document.createElementNS(ns, 'image');
+        const artUrl = state.worldMap.artUrl || artDataUri;
+        mapArt.setAttribute('href', artUrl);
+        mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artUrl);
+        mapArt.setAttribute('data-worldmap-art-status', 'loading');
+        mapArt.addEventListener('load', () => {
+          mapArt.setAttribute('data-worldmap-art-status', 'loaded');
+          updateWorldMapRenderDiagnostic();
+        }, { once: true });
+        mapArt.addEventListener('error', () => {
+          if (artUrl !== artDataUri) {
+            mapArt.setAttribute('href', artDataUri);
+            mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
+            mapArt.setAttribute('data-worldmap-art-status', 'fallback');
+          } else {
+            mapArt.setAttribute('data-worldmap-art-status', 'error');
+          }
+          updateWorldMapRenderDiagnostic();
+        }, { once: true });
+        mapArt.setAttribute('x', '0');
+        mapArt.setAttribute('y', '0');
+        mapArt.setAttribute('width', String(boardSize.width));
+        mapArt.setAttribute('height', String(boardSize.height));
+        mapArt.setAttribute('preserveAspectRatio', 'none');
+        mapArt.setAttribute('image-rendering', 'auto');
+        mapArt.setAttribute('data-worldmap-art', 'true');
+        layer.appendChild(mapArt);
+      }
+      // v90: 타일별 장식과 아틀라스 무늬를 제거하고, 지형 종류별 차분한 색면만 사용한다.
+      // 같은 지형이 이어지는 곳은 동일한 색으로 맞닿아 하나의 넓은 지역처럼 보이게 한다.
+      const terrainColors = {
+        plains: '#c2bd8d',
+        forest: '#74845f',
+        mountain: '#77796b',
+        hills: '#9b9876',
+        river: '#6f9aa4',
+        coast: '#b6b18c',
+        wetland: '#879981',
+        farmland: '#b9aa7c',
+        plateau: '#b8a477',
+        'dry-plateau': '#c0a06e',
+        rocky: '#8f826b'
+      };
+      const hash = (x, y, salt = 0) => {
+        const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
+        return value - Math.floor(value);
+      };
+      const gridPoint = (gx, gy) => ({
+        x: 12 + gx * 49 + (gx > 0 && gx < (state.worldMap.terrain.columns || 24) ? (hash(gx, gy, 1) - .5) * 7 : 0),
+        y: 12 + gy * 49 + (gy > 0 && gy < (state.worldMap.terrain.rows || 20) ? (hash(gx, gy, 2) - .5) * 7 : 0)
       });
-      const seen = new Set();
-      Object.keys(GRAPH_ADJ).map(Number).sort((a,b)=>a-b).forEach(from => {
-        (GRAPH_ADJ[from] || []).forEach(edge => {
-          const to = edge.to;
-          const key = from < to ? `${from}-${to}` : `${to}-${from}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          const curve = getWorldRoadCurveGeometry(from, to);
-          if (!curve) return;
-          const { x1, y1, cx, cy, x2, y2 } = curve;
-          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-          groups.forEach(g => { const p=document.createElementNS(ns,'path'); p.setAttribute('d',d); p.setAttribute('data-edge-key', key); g.appendChild(p); });
+      const edgeMid = (gx, gy, side) => {
+        const a = gridPoint(gx, gy);
+        const b = side === 'h' ? gridPoint(gx + 1, gy) : gridPoint(gx, gy + 1);
+        const amount = (hash(gx, gy, side === 'h' ? 3 : 4) - .5) * 6;
+        return side === 'h'
+          ? { x:(a.x+b.x)/2, y:(a.y+b.y)/2+amount }
+          : { x:(a.x+b.x)/2+amount, y:(a.y+b.y)/2 };
+      };
+      const polygonForCell = cell => {
+        const x=cell.x-1,y=cell.y-1;
+        const tl=gridPoint(x,y),tr=gridPoint(x+1,y),br=gridPoint(x+1,y+1),bl=gridPoint(x,y+1);
+        const points=[tl,edgeMid(x,y,'h'),tr,edgeMid(x+1,y,'v'),br,edgeMid(x,y+1,'h'),bl,edgeMid(x,y,'v')];
+        return points.map((p,i)=>(i?'L ':'M ')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+' Z';
+      };
+      if (!artDataUri) {
+        terrainCells.forEach(cell => {
+          const shape = document.createElementNS(ns, 'path');
+          shape.setAttribute('d', polygonForCell(cell));
+          shape.setAttribute('fill', terrainColors[cell.type] || terrainColors.plains);
+          shape.setAttribute('data-terrain-base', cell.type || 'plains');
+          shape.setAttribute('shape-rendering', 'crispEdges');
+          layer.appendChild(shape);
         });
+      }
+      svg.appendChild(layer);
+      const addPixelPath = (parent, d, fill, stroke, strokeWidth = 1) => {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', fill);
+        if (stroke) { path.setAttribute('stroke', stroke); path.setAttribute('stroke-width', String(strokeWidth)); path.setAttribute('stroke-linejoin', 'miter'); }
+        path.setAttribute('shape-rendering', 'crispEdges');
+        parent.appendChild(path);
+      };
+      (artDataUri ? [] : (state.worldMap.decor || [])).forEach(item => {
+        if (item.kind === 'label') {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.x);
+          label.setAttribute('y',item.y);
+          label.setAttribute('class','map-region-label');
+          label.textContent=item.label || '';
+          svg.appendChild(label);
+          return;
+        }
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d',item.d);
+        const className = item.kind==='river' ? 'map-river-main'
+          : (item.kind==='river-secondary'||item.kind==='river-tributary') ? 'map-river-secondary'
+          : item.kind==='mountain-mass' ? 'map-mountain-mass'
+          : item.kind==='forest-mass' ? 'map-forest-mass'
+          : item.kind==='loess-gully' ? 'map-loess-gully'
+          : 'map-mountain-ridge';
+        path.setAttribute('class',className);
+        svg.appendChild(path);
+        if (item.label && Number.isFinite(item.labelX) && Number.isFinite(item.labelY)) {
+          const label=document.createElementNS(ns,'text');
+          label.setAttribute('x',item.labelX);
+          label.setAttribute('y',item.labelY);
+          label.setAttribute('class','map-river-label');
+          label.textContent=item.label;
+          svg.appendChild(label);
+        }
       });
-      grid.appendChild(svg);
+      grid.insertBefore(svg, grid.firstChild);
     }
 
+    // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
+    function updateWorldMapRenderDiagnostic() {
+      const grid = document.getElementById('board-grid');
+      const prior = document.getElementById('worldmap-render-diagnostic');
+      if (prior) prior.remove();
+      const terrainCells = state.worldMap && state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells)
+        ? state.worldMap.terrain.cells : [];
+      const terrainSvg = document.getElementById('worldmap-terrain-layer');
+      const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
+      // v100: 이미지 로딩 상태는 내부 진단에만 사용하고 화면 배지는 표시하지 않는다.
+      // 이전 버전에서 남아 있을 수 있는 배지만 정리한다.
+      const priorBadge = document.getElementById('worldmap-render-diagnostic');
+      if (priorBadge) priorBadge.remove();
+    }
+
+    // v131: 구형 지형 타일 UI는 제거하고, 지형 데이터와 1×1 가도 아틀라스 렌더링은 유지한다.
+    // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
+    function buildWorldMapRoadNetwork() {
+      const grid = document.getElementById('board-grid');
+      const map = state.worldMap;
+      if (!grid || !map) return;
+      const previous = document.getElementById('worldmap-road-network');
+      if (previous) previous.remove();
+
+      const nodes = map.nodes || [];
+      const nodeById = new Map(nodes.map(node => [node.id, node]));
+      const neighbors = new Map(nodes.map(node => [node.id, []]));
+      (map.edges || []).forEach(edge => {
+        const from = nodeById.get(edge.from);
+        const to = nodeById.get(edge.to);
+        if (from && to) neighbors.get(from.id).push(to);
+      });
+
+      const directionBetween = (from, to) => {
+        const dx = Number(to.x) - Number(from.x);
+        const dy = Number(to.y) - Number(from.y);
+        if (dx === 0 && dy < 0) return 'N';
+        if (dx > 0 && dy === 0) return 'E';
+        if (dx === 0 && dy > 0) return 'S';
+        if (dx < 0 && dy === 0) return 'W';
+        return null;
+      };
+      const directionOrder = ['N','E','S','W'];
+      const spriteFor = (connections, node, material, cityDirection) => {
+        const dirs = directionOrder.filter(dir => connections.has(dir));
+        const count = dirs.length;
+        const variant = Math.abs((Number(node.x) || 0) * 31 + (Number(node.y) || 0) * 17) % 3;
+        if (material === 'marble' && cityDirection && count === 2 &&
+            ((connections.has('E') && connections.has('W')) || (connections.has('N') && connections.has('S')))) {
+          const rotation = ({E:0,S:90,W:180,N:270})[cityDirection];
+          return {row:1,col:1,rotation};
+        }
+        if (count === 0) return {row:0,col:3,rotation:0};
+        if (count === 1) {
+          const rotation = ({N:0,E:90,S:180,W:270})[dirs[0]];
+          return {row:2,col:3,rotation};
+        }
+        if (count === 2) {
+          if (connections.has('E') && connections.has('W')) {
+            return {row:0,col:variant,rotation:0};
+          }
+          if (connections.has('N') && connections.has('S')) {
+            // 세로 직선은 상하가 모두 열린 전용 타일 3종만 순환한다.
+            const verticalVariants = [{row:1,col:2},{row:1,col:3},{row:2,col:0}];
+            return {...verticalVariants[variant],rotation:0};
+          }
+          // 원본 코너 타일의 기본 연결은 동쪽+남쪽(ES).
+          // ES=0°, SW=90°, NW=180°, NE=270°.
+          const rotation = connections.has('E') && connections.has('S') ? 0
+            : connections.has('S') && connections.has('W') ? 90
+            : connections.has('N') && connections.has('W') ? 180 : 270;
+          return {row:1,col:0,rotation};
+        }
+        if (count === 3) {
+          // 원본 T 타일은 북쪽이 막히고 동/서/남이 연결된다.
+          const missing = directionOrder.find(dir => !connections.has(dir));
+          const rotation = ({N:0,E:90,S:180,W:270})[missing];
+          return {row:2,col:1,rotation};
+        }
+        return {row:2,col:2,rotation:0};
+      };
+
+      nodes.forEach(node => {
+        if (!node || node.tileType !== 'road' || node.facilityType ||
+            node.zonePart === 'core' || node.zonePart === 'wall') return;
+        const tileIndex = Number.isInteger(node.legacyIndex)
+          ? node.legacyIndex
+          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
+        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
+        const tileEl = document.getElementById('tile-el-' + tileIndex);
+        if (!tileEl) return;
+
+        const connections = new Set();
+        let cityDirection = null;
+        (neighbors.get(node.id) || []).forEach(other => {
+          const direction = directionBetween(node, other);
+          if (!direction) return;
+          connections.add(direction);
+          if (other.tileType === 'city' && other.cityId) cityDirection = direction;
+        });
+
+        const material = node.cityApproach ? 'marble' : 'dirt';
+        const sprite = spriteFor(connections, node, material, cityDirection);
+        const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const y = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.row * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
+        const atlasUrl = material === 'marble' ? WORLD_ROAD_MARBLE_ATLAS_URL : WORLD_ROAD_DIRT_ATLAS_URL;
+
+        tileEl.dataset.roadSprite = material + '-' + sprite.row + '-' + sprite.col;
+        tileEl.style.setProperty('--road-atlas-url', 'url("' + atlasUrl + '")');
+        tileEl.style.setProperty('--road-sprite-x', (-x) + 'px');
+        tileEl.style.setProperty('--road-sprite-y', (-y) + 'px');
+        tileEl.style.setProperty('--road-sprite-rotation', sprite.rotation + 'deg');
+        tileEl.style.zIndex = '5';
+      });
+    }
     /* ============================================================================
        6. 게임 초기화 및 UI 렌더링
        ============================================================================ */
     function buildBoardDOM() {
       const grid = document.getElementById('board-grid');
       if (!grid) return;
+      // 시나리오 맵의 독립 데이터 모델을 구성한다. 기존 숫자 인덱스 기반 런타임은 어댑터로 호환한다.
+      state.worldMap = loadWorldMapScenario(state.scenarioId || 'warlords', state.tiles, state.cities);
+      const mapSize = getActiveMapSize();
+      grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
+      grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
+      grid.dataset.mapId = state.worldMap.id;
+      const isWarlords190 = state.worldMap.id === 'map-warlords-190-v1';
+      const legacyDecor = document.getElementById('terrain-decor-svg');
+      const centerPlaque = document.getElementById('board-center-plaque');
+      const routeGuide = document.getElementById('route-guide-svg');
+      if (legacyDecor) legacyDecor.style.display = isWarlords190 ? 'none' : '';
+      if (centerPlaque) centerPlaque.style.display = isWarlords190 ? 'none' : '';
+      if (routeGuide) {
+        const boardSize = getActiveBoardPixelSize();
+        routeGuide.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+      }
       grid.querySelectorAll('.map-tile').forEach(el => el.remove());
 
       state.tiles.forEach((tile, idx) => {
-        const coord = TRACK_COORDS[idx];
+        const coord = getActiveTrackCoords()[idx];
         if (!coord) return;
         const cell = document.createElement('div');
         cell.id = `tile-el-${idx}`;
@@ -1693,6 +2043,8 @@
         };
         grid.appendChild(cell);
       });
+      buildWorldMapTerrainLayer();
       buildWorldMapRoadNetwork();
+      updateWorldMapRenderDiagnostic();
     }
 

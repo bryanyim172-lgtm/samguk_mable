@@ -216,6 +216,13 @@
           `,
           [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
         );
+      } else {
+        openModal(
+          '일반 가도',
+          '현재 사용할 수 없는 특수 시설 기록입니다. 행군을 계속합니다.',
+          '<div class="p-3 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-sm text-[#5c4d3c]">이 장소에는 현재 별도 이벤트가 없습니다.</div>',
+          [{ label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }]
+        );
       }
     }
 
@@ -936,6 +943,7 @@
     function isValidSavePayload(saved) {
       if (!saved || typeof saved !== 'object') return false;
       const validFactions = ['SHU', 'WEI', 'WU'];
+      const expectedTileCount = saved.scenarioId === 'warlords' ? WARLORDS_190_MAP.nodes.length : TRACK_COORDS.length;
       const playerKey = String(saved.playerFaction || '').toUpperCase();
       if (!validFactions.includes(playerKey)) return false;
       if (!saved.factions || typeof saved.factions !== 'object') return false;
@@ -947,7 +955,7 @@
       for (const key of validFactions) {
         const faction = saved.factions[key];
         if (!faction || typeof faction !== 'object') return false;
-        if (faction.pos !== undefined && (!Number.isFinite(Number(faction.pos)) || Number(faction.pos) < 0 || Number(faction.pos) >= TRACK_COORDS.length)) return false;
+        if (faction.pos !== undefined && (!Number.isFinite(Number(faction.pos)) || Number(faction.pos) < 0 || Number(faction.pos) >= expectedTileCount)) return false;
         for (const field of ['gold', 'troops']) {
           if (faction[field] !== undefined && (!Number.isFinite(Number(faction[field])) || Number(faction[field]) < 0)) return false;
         }
@@ -1019,20 +1027,24 @@
       });
       NEUTRAL_FACTION_KEYS.forEach(k => {
         if (!rawFactions[k]) return;
-        state.factions[k] = { ...createNeutralFactionState(k, null), ...rawFactions[k], id:k, isNeutralLord:true };
+        state.factions[k] = { ...createNeutralFactionState(k, null), ...rawFactions[k], id:k, isNeutralLord:true, canTakeTurn:false, canMove:false };
       });
 
-      const baseWorld = createInitialWorld();
-      if (saved.tiles.length < TRACK_COORDS.length) {
+      const baseWorld = createInitialWorld(state.scenarioId);
+      const expectedTileCount = baseWorld.tiles.length;
+      const mapShapeChanged = saved.tiles.length !== expectedTileCount;
+      if (mapShapeChanged) {
         state.tiles = baseWorld.tiles;
-        const savedCityMap = new Map(saved.cities.map(c => [c.id, c]));
-        state.cities = baseWorld.cities.map(bc => {
-          const sc = savedCityMap.get(bc.id);
-          return sc ? { ...bc, ...sc, owner: sc.owner ? String(sc.owner).toUpperCase() : null } : bc;
-        });
+        const scenarioDefinition = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+        state.cities = baseWorld.cities.map(bc => ({
+          ...bc,
+          owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
+          isCapital:Array.isArray(scenarioDefinition.capitals) && scenarioDefinition.capitals.includes(bc.id)
+        }));
         ['SHU', 'WEI', 'WU'].forEach(k => {
-          if (state.factions[k].pos >= TRACK_COORDS.length) {
-            state.factions[k].pos = k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30;
+          if (state.factions[k].pos >= expectedTileCount) {
+            const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
+            state.factions[k].pos = scenarioStarts[k] !== undefined ? scenarioStarts[k] : (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30);
             state.factions[k].prevPos = null;
           }
         });
@@ -1053,9 +1065,34 @@
         loyalty: Math.max(0, Math.min(100, Number(g.loyalty ?? 80))),
         relationships: g.relationships && typeof g.relationships === 'object' ? g.relationships : {}
       }));
+      if (mapShapeChanged && state.scenarioId === 'warlords') {
+        const knownGeneralIds = new Set(state.generals.map(g => g.id));
+        createInitialGenerals().forEach(g => { if (!knownGeneralIds.has(g.id)) state.generals.push(g); });
+        const scenarioNeutralRoster = {
+          DONGZHUO:['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
+          YUANSHAO:['g_yuanshao','g_yanliang','g_wenchou'],
+          YUANSHU:['g_yuanshu','g_jiling','g_yanxiang'],
+          GONGSUN:['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+          TAOQIAN:['g_taoqian','g_mizhu','g_caobao'],
+          ZHANGYANG:['g_zhangyang','g_yangchou','g_xuehong'],
+          LIUDAI:['g_liudai','g_qiaomao','g_wanggong']
+        };
+        (SCENARIO_META.warlords.neutrals || []).forEach(key => {
+          const city=state.cities.find(item=>item.owner===key);
+          if (!state.factions[key]) state.factions[key]=createNeutralFactionState(key,city);
+          scenarioNeutralRoster[key].forEach(id=>{
+            const general=state.generals.find(item=>item.id===id);
+            if(general){general.faction=key;general.loyalty=Math.max(88,Number(general.loyalty)||0);}
+          });
+        });
+      }
       state.logHistory = Array.isArray(saved.logHistory) ? JSON.parse(JSON.stringify(saved.logHistory)) : [];
 
       state.cities.forEach(c => recalcCityGrade(c));
+      state.worldMap = loadWorldMapScenario(state.scenarioId, state.tiles, state.cities);
+      state.roadCorridors = buildRoadCorridors(state.tiles);
+      recalculateRoadCorridors(true);
+      state.neutralFactionKeys = NEUTRAL_FACTION_KEYS.filter(key => state.factions[key] && state.factions[key].isNeutralLord);
       const loadedScenario = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${loadedScenario.name} · ${loadedScenario.period}`;
@@ -1275,6 +1312,17 @@
       }
       const desc = document.getElementById('scenario-description');
       if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+      // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
+      const baseLabels = {
+        warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
+        guandu:{SHU:'영안',WEI:'허창',WU:'건업'},
+        redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
+        three:{SHU:'성도',WEI:'허창',WU:'건업'}
+      };
+      ['SHU','WEI','WU'].forEach(key => {
+        const label = document.getElementById('start-base-' + key);
+        if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
+      });
     }
     window.selectStartScenario = selectStartScenario;
 

@@ -280,9 +280,10 @@
     @keyframes dashMarch {
       to { stroke-dashoffset: -24; }
     }
+    /* v130: 강·연안 타일의 물결 애니메이션을 제거하고 정적인 지형으로 표시한다. */
     .route-guide-line {
-      stroke-dasharray: 6 6;
-      animation: dashMarch 0.8s linear infinite;
+      stroke-dasharray: none !important;
+      animation: none !important;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -484,186 +485,7 @@
     }
 
   
-    /* v31: 평야·산악·삼림·하천·연안 픽셀 지형. 타일의 중앙 통행로는 계속 읽히도록 유지. */
-    .map-tile.terrain-plains {
-      background-color: #d9d39b !important;
-      background-image:
-        radial-gradient(#9c985d 1px, transparent 1.2px),
-        linear-gradient(90deg, transparent 40%, rgba(183, 143, 83, .82) 40%, rgba(213, 180, 125, .9) 48%, rgba(183, 143, 83, .82) 60%, transparent 60%),
-        linear-gradient(180deg, #e7e0ad, #c9c184) !important;
-      background-size: 7px 7px, 100% 100%, 100% 100% !important;
-      border-color: #9a8952 !important;
-    }
-    .map-tile.terrain-mountain {
-      background-color: #a99b83 !important;
-      background-image:
-        linear-gradient(135deg, transparent 42%, rgba(92, 79, 62, .62) 43%, rgba(92, 79, 62, .62) 48%, transparent 49%),
-        linear-gradient(45deg, transparent 42%, rgba(226, 215, 190, .82) 43%, rgba(226, 215, 190, .82) 48%, transparent 49%),
-        linear-gradient(90deg, transparent 40%, rgba(171, 132, 86, .86) 40%, rgba(215, 180, 126, .92) 50%, rgba(171, 132, 86, .86) 60%, transparent 60%),
-        linear-gradient(180deg, #c9bda7, #93836b) !important;
-      background-size: 13px 13px, 13px 13px, 100% 100%, 100% 100% !important;
-      border-color: #75634b !important;
-    }
-    .map-tile.terrain-forest {
-      background-color: #91a77b !important;
-      background-image:
-        radial-gradient(ellipse at 25% 25%, #426b43 0 2px, transparent 2.5px),
-        radial-gradient(ellipse at 72% 70%, #557d4d 0 2px, transparent 2.5px),
-        linear-gradient(90deg, transparent 40%, rgba(178, 139, 87, .88) 40%, rgba(218, 183, 130, .94) 50%, rgba(178, 139, 87, .88) 60%, transparent 60%),
-        linear-gradient(180deg, #b4c397, #78936d) !important;
-      background-size: 13px 13px, 15px 15px, 100% 100%, 100% 100% !important;
-      border-color: #55734c !important;
-    }
-    .map-tile.terrain-river {
-      background-color: #76b5c7 !important;
-      background-image:
-        repeating-linear-gradient(0deg, rgba(235, 249, 250, .55) 0 2px, transparent 2px 7px),
-        linear-gradient(90deg, transparent 27%, #8a6138 27%, #d8b77e 43%, #d8b77e 57%, #8a6138 73%, transparent 73%),
-        linear-gradient(180deg, #9bd0d8, #4f9fb8) !important;
-      background-size: 100% 9px, 100% 100%, 100% 100% !important;
-      border-color: #397d94 !important;
-      box-shadow: inset 0 0 0 1px rgba(232, 249, 250, .65), inset 0 -3px 0 rgba(35, 104, 129, .22) !important;
-    }
-    .map-tile.terrain-coast {
-      background-color: #d7c58f !important;
-      background-image:
-        linear-gradient(135deg, transparent 0 42%, rgba(89, 165, 181, .8) 43% 53%, transparent 54%),
-        radial-gradient(#b6a06c 1px, transparent 1.4px),
-        linear-gradient(180deg, #e9d9a7, #c7b77e) !important;
-      background-size: 100% 100%, 8px 8px, 100% 100% !important;
-      border-color: #a18c5d !important;
-    }
-    .map-tile.terrain-plains > span,
-    .map-tile.terrain-mountain > span,
-    .map-tile.terrain-forest > span,
-    .map-tile.terrain-river > span,
-    .map-tile.terrain-coast > span {
-      text-shadow: 0 1px 0 rgba(255, 250, 230, .9);
-    }
-
-    /* v36: 지형 타일 자체에 미세한 픽셀 풍경을 통합. 중앙 통행로는 유지한다. */
-    .map-tile.terrain-plains {
-      background-image:
-        radial-gradient(ellipse at 13% 18%, rgba(75, 112, 53, .58) 0 1.5px, transparent 2px),
-        radial-gradient(ellipse at 84% 78%, rgba(75, 112, 53, .5) 0 1.5px, transparent 2px),
-        repeating-linear-gradient(155deg, transparent 0 8px, rgba(151, 125, 65, .22) 8px 9px, transparent 9px 13px),
-        radial-gradient(#9c985d 1px, transparent 1.2px),
-        linear-gradient(90deg, transparent 40%, rgba(183, 143, 83, .82) 40%, rgba(213, 180, 125, .9) 48%, rgba(183, 143, 83, .82) 60%, transparent 60%),
-        linear-gradient(180deg, #e7e0ad, #c9c184) !important;
-      background-size: 17px 17px, 19px 19px, 100% 100%, 7px 7px, 100% 100%, 100% 100% !important;
-    }
-    .map-tile.terrain-mountain {
-      background-image:
-        linear-gradient(135deg, transparent 0 34%, rgba(75, 65, 51, .48) 35% 39%, transparent 40%),
-        linear-gradient(45deg, transparent 0 35%, rgba(244, 235, 211, .68) 36% 40%, transparent 41%),
-        radial-gradient(circle at 16% 76%, rgba(74, 65, 53, .58) 0 2px, transparent 2.5px),
-        radial-gradient(circle at 86% 20%, rgba(74, 65, 53, .48) 0 1.5px, transparent 2px),
-        linear-gradient(90deg, transparent 40%, rgba(171, 132, 86, .86) 40%, rgba(215, 180, 126, .92) 50%, rgba(171, 132, 86, .86) 60%, transparent 60%),
-        linear-gradient(180deg, #c9bda7, #93836b) !important;
-      background-size: 17px 17px, 17px 17px, 19px 19px, 21px 21px, 100% 100%, 100% 100% !important;
-    }
-    .map-tile.terrain-forest {
-      background-image:
-        radial-gradient(ellipse at 16% 18%, #315b37 0 2px, #6f965e 2.2px 3px, transparent 3.4px),
-        radial-gradient(ellipse at 84% 80%, #315b37 0 2px, #6f965e 2.2px 3px, transparent 3.4px),
-        radial-gradient(ellipse at 18% 82%, rgba(38, 83, 48, .78) 0 1.5px, transparent 2px),
-        radial-gradient(ellipse at 82% 18%, rgba(38, 83, 48, .72) 0 1.5px, transparent 2px),
-        linear-gradient(90deg, transparent 40%, rgba(178, 139, 87, .88) 40%, rgba(218, 183, 130, .94) 50%, rgba(178, 139, 87, .88) 60%, transparent 60%),
-        linear-gradient(180deg, #b4c397, #78936d) !important;
-      background-size: 19px 19px, 21px 21px, 13px 13px, 15px 15px, 100% 100%, 100% 100% !important;
-    }
-    .map-tile.terrain-river {
-      background-image:
-        repeating-linear-gradient(0deg, transparent 0 4px, rgba(235, 249, 250, .48) 4px 5px, transparent 5px 9px),
-        radial-gradient(ellipse at 15% 22%, rgba(255,255,255,.75) 0 2px, transparent 2.5px),
-        radial-gradient(ellipse at 84% 78%, rgba(255,255,255,.58) 0 2px, transparent 2.5px),
-        linear-gradient(90deg, transparent 27%, #8a6138 27%, #d8b77e 43%, #d8b77e 57%, #8a6138 73%, transparent 73%),
-        linear-gradient(180deg, #9bd0d8, #4f9fb8) !important;
-      background-size: 100% 11px, 23px 17px, 19px 15px, 100% 100%, 100% 100% !important;
-    }
-    .map-tile.terrain-coast {
-      background-image:
-        repeating-linear-gradient(0deg, transparent 0 7px, rgba(255,255,255,.36) 7px 8px, transparent 8px 12px),
-        radial-gradient(#b6a06c 1px, transparent 1.4px),
-        linear-gradient(135deg, transparent 0 36%, rgba(89, 165, 181, .8) 37% 49%, transparent 50%),
-        radial-gradient(ellipse at 15% 80%, rgba(99, 132, 76, .55) 0 2px, transparent 2.5px),
-        linear-gradient(180deg, #e9d9a7, #c7b77e) !important;
-      background-size: 100% 12px, 8px 8px, 100% 100%, 19px 17px, 100% 100% !important;
-    }
-
-  
-
-    /* v39: 지형별 미세 환경 애니메이션. 타일의 텍스트·말·도로 상호작용은 그대로 둔다. */
-    .map-tile.terrain-river,
-    .map-tile.terrain-coast,
-    .map-tile.terrain-forest,
-    .map-tile.terrain-plains { isolation: isolate; }
-    .map-tile.terrain-river::after,
-    .map-tile.terrain-coast::after,
-    .map-tile.terrain-forest::after,
-    .map-tile.terrain-plains::after {
-      content: "";
-      position: absolute;
-      inset: 1px;
-      z-index: 0;
-      pointer-events: none;
-      border-radius: 1px;
-      opacity: .22;
-    }
-    .map-tile.terrain-river::after {
-      background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(244,255,255,.8) 5px 6px, transparent 6px 11px);
-      background-size: 100% 22px;
-      animation: riverGlint 4.8s linear infinite;
-      opacity: .34;
-    }
-    .map-tile.terrain-coast::after {
-      background: repeating-linear-gradient(0deg, transparent 0 7px, rgba(255,255,255,.58) 7px 8px, transparent 8px 14px);
-      background-size: 100% 28px;
-      /* 수평 물결선은 고정하고 밝기만 미세하게 변화시켜 상하 이동을 방지 */
-      animation: coastShimmer 6.5s ease-in-out infinite alternate;
-      opacity: .24;
-    }
-    .map-tile.terrain-forest::after {
-      background: radial-gradient(ellipse at 22% 25%, rgba(222,245,171,.48) 0 12%, transparent 38%),
-                  radial-gradient(ellipse at 78% 72%, rgba(222,245,171,.35) 0 10%, transparent 34%);
-      transform-origin: center;
-      animation: forestBreeze 5.6s ease-in-out infinite alternate;
-      opacity: .38;
-    }
-    .map-tile.terrain-plains::after {
-      /* 타일 경계를 가로지르는 이동형 그라데이션 대신 약한 고정 풀빛 결 */
-      background: radial-gradient(ellipse at 24% 34%, rgba(255,255,220,.10) 0 12%, transparent 42%),
-                  radial-gradient(ellipse at 76% 68%, rgba(238,245,190,.08) 0 10%, transparent 38%);
-      background-size: 100% 100%;
-      animation: plainsBreeze 8s ease-in-out infinite alternate;
-      opacity: .14;
-    }
-    .map-tile.terrain-river > *,
-    .map-tile.terrain-coast > *,
-    .map-tile.terrain-forest > *,
-    .map-tile.terrain-plains > * { position: relative; z-index: 1; }
-    @keyframes riverGlint {
-      from { background-position: 0 0; }
-      to { background-position: 0 22px; }
-    }
-    @keyframes coastShimmer {
-      from { opacity: .20; }
-      to { opacity: .27; }
-    }
-    @keyframes forestBreeze {
-      from { transform: skewX(-1.2deg) scale(1); }
-      to { transform: skewX(1.2deg) scale(1.025); }
-    }
-    @keyframes plainsBreeze {
-      from { opacity: .11; }
-      to { opacity: .16; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .map-tile.terrain-river::after,
-      .map-tile.terrain-coast::after,
-      .map-tile.terrain-forest::after,
-      .map-tile.terrain-plains::after { animation: none !important; }
-    }
+    /* v131: 구형 지형 타일의 시각 효과와 장식 UI를 제거. 지형 데이터는 유지한다. */
 
   
     /* v41: 범용 모달·관리 패널·정보 카드의 공통 시각 언어 정리. 게임 동작에는 영향 없음. */
@@ -767,33 +589,78 @@
       box-shadow: inset 0 0 0 2px rgba(235,220,174,.75), inset 0 0 34px rgba(50,66,39,.25), 0 10px 0 rgba(29,22,16,.5) !important;
       isolation: isolate;
     }
-    #board-grid > .map-tile { z-index: 2; }
+    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none; overflow:hidden; }
+    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:4; display:block; pointer-events:none; overflow:visible; }
+    #board-grid > .map-tile { z-index: 3; }
     #board-grid .worldmap-road-cell {
       background: transparent !important;
       background-color: transparent !important;
-      background-image: none !important;
       border-color: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      z-index: 2;
+      padding: 0 !important;
+      isolation: isolate;
+      z-index: 5;
     }
-    #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
-    #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
+
+    #board-grid .worldmap-road-cell[data-road-sprite]::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
+      z-index: 0;
+      pointer-events: none;
+      background-image: var(--road-atlas-url);
+      background-repeat: no-repeat;
+      background-size: 276px 208px;
+      background-position: var(--road-sprite-x) var(--road-sprite-y);
+      image-rendering: pixelated;
+      transform: rotate(var(--road-sprite-rotation, 0deg)) scale(.765625);
+      transform-origin: center;
+    }
+    #board-grid .worldmap-road-cell > span {
+      position: relative;
+      z-index: 2;
+      text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85);
+    }
+    #board-grid .worldmap-road-cell .road-connectivity-art { display: none; }
+    /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
+   개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
     #board-grid .worldmap-road-cell.tile-reach-glow,
     #board-grid .worldmap-road-cell.tile-reach-far,
     #board-grid .worldmap-road-cell.tile-reach-extra,
     #board-grid .worldmap-road-cell.tile-fork-border,
     #board-grid .worldmap-road-cell.tile-redhare-curr,
     #board-grid .worldmap-road-cell.tile-redhare-next {
-      background: rgba(255,247,220,.12) !important;
-      box-shadow: inset 0 0 0 2px rgba(217,119,6,.82), 0 0 9px rgba(217,119,6,.32) !important;
-      border-radius: 5px !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      border-color: transparent !important;
+      border-radius: 0 !important;
     }
-    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+    #board-grid .worldmap-road-cell.tile-reach-glow > span,
+    #board-grid .worldmap-road-cell.tile-reach-far > span,
+    #board-grid .worldmap-road-cell.tile-reach-extra > span {
+      filter: drop-shadow(0 1px 2px rgba(45,34,24,.75));
+    }
+
+    #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
+    #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
+    #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
+    #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; overflow:hidden; }
+    #worldmap-terrain-layer [data-terrain-type="river"] { opacity:.62; }
+    #worldmap-terrain-layer [data-terrain-type="mountain"] { opacity:.58; }
+    #worldmap-terrain-layer [data-terrain-type="forest"] { opacity:.56; }
+
     #worldmap-road-network .road-shadow { fill:none; stroke:#463624; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; opacity:.72; }
     #worldmap-road-network .road-earth { fill:none; stroke:#a87943; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-center { fill:none; stroke:#e2c58f; stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
     #worldmap-road-network .road-wear { fill:none; stroke:#f2dfb7; stroke-width:1.2; stroke-dasharray:3 9; stroke-linecap:round; opacity:.75; }
+
     @media (max-width: 480px) {
       #worldmap-road-network .road-shadow { stroke-width:12; }
       #worldmap-road-network .road-earth { stroke-width:8; }
@@ -801,3 +668,278 @@
     }
 
   
+/* v80: scenario-specific geography layers */
+#worldmap-terrain-layer .map-river-main { fill:none; stroke:#4d91a7; stroke-width:27; stroke-linecap:round; stroke-linejoin:round; opacity:.78; }
+#worldmap-terrain-layer .map-river-secondary { fill:none; stroke:#6ba5b2; stroke-width:17; stroke-linecap:round; stroke-linejoin:round; opacity:.68; }
+#worldmap-terrain-layer .map-mountain-ridge { fill:none; stroke:#716d60; stroke-width:25; stroke-linecap:round; stroke-linejoin:round; opacity:.38; stroke-dasharray:2 8; }
+#board-grid[data-map-id="map-warlords-190-v1"] { background:radial-gradient(ellipse at 48% 48%,#e5dfb9 0%,#d4d0a5 50%,#c6c49a 100%) !important; }
+
+#worldmap-terrain-layer .map-mountain-mass { fill:#777968; stroke:#5d5a4e; stroke-width:3; opacity:.23; }
+#worldmap-terrain-layer .map-forest-mass { fill:#557451; stroke:#3f6544; stroke-width:2; opacity:.22; }
+#worldmap-terrain-layer .map-region-label { fill:#6f624a; font-family:'Noto Serif KR',serif; font-size:18px; font-weight:900; letter-spacing:7px; opacity:.54; text-anchor:middle; }
+#worldmap-terrain-layer .map-river-label { fill:#245d78; font-family:'Noto Serif KR',serif; font-size:15px; font-weight:900; letter-spacing:5px; opacity:.72; text-anchor:middle; }
+
+/* v81: crisp pixel-art terrain atlas */
+#worldmap-terrain-layer image { image-rendering: pixelated; }
+#worldmap-terrain-layer [data-terrain-type] { opacity: .96; }
+/* v88: 산기슭·지류·지역명이 서로 묻히지 않도록 지형 레이어의 위계를 정리한다. */
+#worldmap-terrain-layer .map-river-secondary {
+  stroke:#72aabd;
+  stroke-width:13;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.76;
+}
+#worldmap-terrain-layer .map-river-label {
+  paint-order:stroke;
+  stroke:rgba(226,235,211,.88);
+  stroke-width:4px;
+  stroke-linejoin:round;
+}
+#worldmap-terrain-layer .map-region-label {
+  paint-order:stroke;
+  stroke:rgba(231,222,185,.58);
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
+
+
+/* v91 · 4차 시안 지형 배치 반영: 회화풍 효과 대신 넓은 픽셀형 색면 */
+#board-grid[data-map-id="map-warlords-190-v1"] {
+  background: #c4c6a0 !important;
+}
+#worldmap-terrain-layer .map-river-main {
+  fill:none; stroke:#6b9ba7; stroke-width:17; stroke-linecap:square;
+  stroke-linejoin:miter; opacity:.92; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-river-secondary {
+  fill:none; stroke:#7ba7aa; stroke-width:8; stroke-linecap:square;
+  stroke-linejoin:miter; opacity:.88; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-mountain-mass {
+  fill:#656b61; stroke:#555d54; stroke-width:2; opacity:.24;
+  stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-forest-mass {
+  fill:#496d4c; stroke:#496d4c; stroke-width:2; opacity:.22;
+  stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-loess-gully {
+  fill:none; stroke:#987d59; stroke-width:5; opacity:.28;
+  stroke-linecap:square; stroke-linejoin:miter; shape-rendering:crispEdges;
+}
+#worldmap-terrain-layer .map-mountain-ridge {
+  fill:none; stroke:#656b61; stroke-width:10; opacity:.2;
+  stroke-dasharray:none; stroke-linecap:square; stroke-linejoin:miter;
+  shape-rendering:crispEdges;
+}
+
+
+/* v132: 성 타일을 하나의 연속된 성곽으로 보이게 정리하고, 실제 성 중앙에 세력 깃발을 세운다. */
+#board-grid .map-tile.worldmap-castle-cell {
+  position:relative !important; isolation:isolate; overflow:visible !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important;
+}
+#board-grid .map-tile.worldmap-castle-cell > svg { z-index:0 !important; }
+#board-grid .map-tile.worldmap-castle-cell.worldmap-castle-core::before {
+  content:''; position:absolute; inset:1px; z-index:1; pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,250,231,.08),rgba(44,34,22,.04));
+  box-shadow:inset 0 0 0 1px rgba(255,250,231,.18);
+}
+#board-grid .map-tile.worldmap-castle-owned.worldmap-castle-core::before {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--castle-owner-color) 16%,transparent),color-mix(in srgb,var(--castle-owner-color) 8%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--castle-owner-color) 34%,rgba(255,250,231,.2));
+}
+#board-grid .map-tile.worldmap-castle-neutral.worldmap-castle-core::before {
+  background:linear-gradient(145deg,rgba(246,238,216,.12),rgba(90,78,59,.05));
+}
+#board-grid .map-tile.worldmap-castle-cell > .lod-core-name,
+#board-grid .map-tile.worldmap-castle-cell > .lod-detail { z-index:5 !important; }
+#board-grid .map-tile.worldmap-castle-cell > .castle-owner-label,
+#board-grid .map-tile.worldmap-castle-cell > .castle-neutral-label {
+  position:absolute !important; top:-6px; right:-2px; z-index:40 !important;
+  display:inline-flex; align-items:center; min-height:15px; max-width:62px;
+  padding:2px 4px; overflow:visible; white-space:nowrap;
+  border:1px solid color-mix(in srgb,var(--castle-owner-color,#8b806f) 48%,#e9d8b5);
+  border-radius:4px; background:rgba(250,245,230,.96); color:#493722;
+  font-size:7px; font-weight:900; line-height:1; box-shadow:0 1px 2px rgba(38,27,15,.22);
+}
+#board-grid .map-tile.worldmap-castle-neutral > .castle-neutral-label {
+  color:#716653; border-color:rgba(126,112,89,.45);
+}
+.castle-atlas-flag { pointer-events:none; }
+.castle-atlas-flag-cloth {
+  transform-box:fill-box; transform-origin:0% 50%;
+  animation:castleAtlasFlagWave 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 1px 1px rgba(36,24,12,.32));
+}
+@keyframes castleAtlasFlagWave {
+  0%,100% { transform:skewY(0deg) scaleX(1); }
+  50% { transform:skewY(-9deg) scaleX(.9); }
+}
+/* v115: 성 이벤트 접근 가도는 타일 배경을 덧씌우지 않고 지도/가도 에셋을 그대로 노출한다. */
+@media (prefers-reduced-motion: reduce) {
+  .castle-owner-flag::after { animation: none !important; }
+}
+
+/* 지도 생성 대기: 전장 위에 얇은 한지 커튼이 내려오고, 인장이 숨 쉬듯 빛난다. */
+.world-loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(246,238,214,.97), rgba(44,34,24,.94));
+  opacity: 1;
+  transition: opacity .42s ease, visibility .42s ease;
+}
+.world-loading-screen.hidden { display: none !important; }
+.world-loading-screen.is-leaving { opacity: 0; pointer-events: none; }
+.world-loading-card {
+  width: min(100%, 340px);
+  padding: 30px 24px 24px;
+  text-align: center;
+  color: #f7e8c4;
+  border: 1px solid rgba(207,171,104,.62);
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(65,48,31,.94), rgba(35,29,23,.97));
+  box-shadow: 0 18px 48px rgba(0,0,0,.34), inset 0 0 0 4px rgba(221,190,132,.07);
+}
+.world-loading-seal {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 15px;
+  border: 2px solid #c8a35f;
+  border-radius: 50%;
+  color: #f2d18c;
+  box-shadow: 0 0 0 5px rgba(200,163,95,.1), 0 0 24px rgba(214,174,96,.18);
+  animation: loadingSealPulse 2.4s ease-in-out infinite;
+}
+.world-loading-seal span { font-family: 'Noto Serif KR',serif; font-size: 25px; font-weight: 900; }
+.world-loading-kicker { color: #c7a96e; font-size: 9px; letter-spacing: .24em; font-weight: 900; }
+.world-loading-title { margin-top: 8px; color: #fff3d7; font-family: 'Noto Serif KR',serif; font-size: 19px; font-weight: 900; letter-spacing: .04em; }
+.world-loading-subtitle { margin-top: 7px; color: #c8b797; font-size: 10px; letter-spacing: .04em; }
+.world-loading-progress-track { height: 5px; margin-top: 25px; overflow: hidden; border-radius: 9px; background: rgba(255,244,215,.14); }
+.world-loading-progress-track span { display: block; width: 12%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#9a7138,#f0d18c,#b78c4e); box-shadow: 0 0 12px rgba(240,209,140,.35); transition: width .42s ease; }
+.world-loading-status { margin-top: 10px; min-height: 14px; color: #e7d4ae; font-size: 10px; }
+.world-loading-ornament { margin-top: 18px; color: #b48b4d; font-size: 11px; letter-spacing: .28em; animation: loadingOrnament 2.8s ease-in-out infinite; }
+@keyframes loadingSealPulse { 0%,100% { transform: scale(1); box-shadow: 0 0 0 5px rgba(200,163,95,.1), 0 0 18px rgba(214,174,96,.12); } 50% { transform: scale(1.045); box-shadow: 0 0 0 8px rgba(200,163,95,.08), 0 0 28px rgba(214,174,96,.28); } }
+@keyframes loadingOrnament { 0%,100% { opacity:.48; transform: translateY(0); } 50% { opacity:1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .world-loading-seal, .world-loading-ornament { animation: none !important; } }
+
+
+/* v113 · 이동 가능 사각 테두리를 제거해 연속형 가도 노출 */
+/* v112 · 기존 SVG 가도 디테일을 살리는 반투명 타일 텍스처 */
+#worldmap-road-network .road-material-textures { pointer-events:none; }
+#worldmap-road-network .road-dirt-texture,
+#worldmap-road-network .road-marble-texture {
+  fill:none; stroke-linecap:round; stroke-linejoin:round; shape-rendering:geometricPrecision;
+}
+#worldmap-road-network .road-dirt-texture {
+  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.38;
+}
+#worldmap-road-network .road-marble-texture {
+  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:.46;
+}
+#worldmap-road-network image { image-rendering:pixelated; }
+@media (max-width:480px) {
+  #worldmap-road-network .road-dirt-texture { stroke-width:8.2; }
+  #worldmap-road-network .road-marble-texture { stroke-width:8.8; }
+}
+
+
+/* v114: 제공된 흙길 타일의 핵심 비율에 맞춰 가도 본체를 타일 폭으로 확장.
+   주황색 이동 가능 셀 오버레이는 별도 계층이므로 이 규칙에서 변경하지 않는다. */
+#worldmap-road-network .road-shadow {
+  stroke:#514735;
+  stroke-width:40;
+  opacity:.48;
+}
+#worldmap-road-network .road-earth {
+  stroke:#a87943;
+  stroke-width:34;
+}
+#worldmap-road-network .road-center {
+  stroke:#d5b77f;
+  stroke-width:27;
+}
+#worldmap-road-network .road-wear {
+  stroke:#f2dfb7;
+  stroke-width:1.5;
+  stroke-dasharray:2.5 8;
+  opacity:.82;
+}
+#worldmap-road-network .road-dirt-texture {
+  stroke-width:26;
+  opacity:.88;
+}
+#worldmap-road-network .road-marble-texture {
+  stroke-width:29;
+  opacity:.94;
+}
+@media (max-width:480px) {
+  #worldmap-road-network .road-shadow { stroke-width:38; }
+  #worldmap-road-network .road-earth { stroke-width:32; }
+  #worldmap-road-network .road-center { stroke-width:25; }
+  #worldmap-road-network .road-dirt-texture { stroke-width:24; }
+  #worldmap-road-network .road-marble-texture { stroke-width:27; }
+}
+
+/* Keep material strokes in the same map coordinate scale as the road body. */
+#worldmap-road-network .road-material-textures path { vector-effect:none; }
+
+
+/* v118: 검증된 v116 SVG 도로 렌더링 복구. 외부 이미지 로딩에 의존하지 않는다. */
+
+
+/* v120: 이슈 #7 원본 1x2 흙길 타일의 노면 질감을 전체 일반 가도에 적용. */
+
+/* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
+@media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
+
+/* v133: 성 정보는 본영 중앙의 단일 화면고정 크기 라벨로 통합한다. */
+#board-grid .map-tile .castle-info-label {
+  position:absolute; left:50%; top:50%; z-index:70;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  width:max-content; max-width:180px; padding:4px 7px 5px;
+  border:1px solid rgba(83,58,31,.82); border-radius:6px;
+  background:rgba(31,27,22,.9); color:#fff4d6;
+  box-shadow:0 2px 7px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+  pointer-events:none; white-space:nowrap;
+  transform:translate(-50%,-50%) scale(var(--map-inverse-scale,1));
+  transform-origin:center center;
+}
+#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
+#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
+#board-grid .castle-info-flag::before {
+  content:''; position:absolute; left:2px; top:0; width:2px; height:18px;
+  background:#e8d7ad; box-shadow:1px 0 1px rgba(0,0,0,.45);
+}
+#board-grid .castle-info-flag i {
+  position:absolute; left:4px; top:1px; width:12px; height:9px;
+  background:var(--castle-flag-color,#a8967c);
+  clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);
+  border:1px solid rgba(255,255,255,.5);
+  transform-origin:left center; animation:castleAtlasFlagWave 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));
+}
+#board-grid .castle-info-city {
+  max-width:145px; overflow:hidden; text-overflow:ellipsis;
+  color:#fff1c7; font-family:serif; font-size:14px; font-weight:950; line-height:1.15;
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+#board-grid .castle-info-detail { display:block; font-weight:850; line-height:1.1; text-shadow:0 1px 2px #000; }
+#board-grid .castle-info-lord { color:#e8d6ae; font-size:11px; }
+#board-grid .castle-info-troops {
+  margin-top:1px; padding:2px 6px; border-radius:4px;
+  background:rgba(10,10,10,.78); color:#ffe08a; font-size:12px;
+  border:1px solid rgba(255,224,138,.45);
+}
+#board-grid.zoom-far .castle-info-label { padding:3px 6px; }
+#board-grid.zoom-far .castle-info-detail { display:none !important; }
+#board-grid.zoom-far .castle-info-city { font-size:14px !important; }
+@media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }

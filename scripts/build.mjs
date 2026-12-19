@@ -1,9 +1,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
+const version = JSON.parse(await readFile(new URL('../src/version.json', import.meta.url), 'utf8'));
+if (!Number.isInteger(version.version) || version.version < 1 || typeof version.label !== 'string' || !version.label.trim()) throw new Error('Invalid src/version.json');
 const template = await readFile(new URL('../index.template.html', import.meta.url), 'utf8');
 const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
 const gameParts = await Promise.all([
+  '../assets/building-atlases.js',
+  '../assets/road-tile-atlas.js',
+  'scenarios/warlords-map.js',
   '00-foundation-and-map.js',
+  '05-world-map-model.js',
   '10-board-ui-and-turns.js',
   '20-movement-and-events.js',
   '30-city-diplomacy-and-battle.js',
@@ -12,7 +18,8 @@ const gameParts = await Promise.all([
   '60-character-tools.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const game = gameParts.join('');
-const diagnostics = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
+const diagnosticsSource = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
+const diagnostics = diagnosticsSource.replaceAll('__APP_VERSION__', String(version.version));
 const lordSprites = await readFile(new URL('../src/assets/lord-walk-sprites.js', import.meta.url), 'utf8');
 
 const expandedGame = game.replace('    /* BUILD:EMBEDDED_LORD_SPRITES */\n', lordSprites);
@@ -22,10 +29,16 @@ const replacements = [
   ['<!-- BUILD:GAME_SCRIPT -->', '<script>' + expandedGame + '</script>'],
   ['<!-- BUILD:DIAGNOSTICS_SCRIPT -->', '<script>' + diagnostics + '</script>'],
 ];
-let html = template;
+let html = template.replaceAll('__APP_VERSION__', String(version.version)).replaceAll('__APP_VERSION_LABEL__', version.label);
 for (const [marker, replacement] of replacements) {
   if (html.split(marker).length !== 2) throw new Error('Expected exactly one build marker: ' + marker);
   html = html.replace(marker, replacement);
+}
+const staleVisibleMarkers = ['BUILD</span><span>v109', '모바일 실행 진단 · v113', '진단 보고서 v115'];
+const staleFound = staleVisibleMarkers.filter((marker) => html.includes(marker));
+if (staleFound.length) throw new Error('Stale visible version marker found: ' + staleFound.join(' | '));
+for (const required of [`BUILD</span><span>v${version.version}`, `모바일 실행 진단 · v${version.version}`, `진단 보고서 v${version.version}`]) {
+  if (!html.includes(required)) throw new Error('Missing synchronized version label: ' + required);
 }
 await mkdir(new URL('../.build/', import.meta.url), { recursive: true });
 await writeFile(new URL('../.build/game.js', import.meta.url), expandedGame, 'utf8');

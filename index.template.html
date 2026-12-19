@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261218 v68 · 출발 위치 잔상 수정</title>
+  <title>삼국지 천하쟁패 261219 v__APP_VERSION__ · __APP_VERSION_LABEL__</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- BUILD:STYLES -->
 
@@ -12,6 +12,17 @@
 
   <!-- 모바일 세로 고정형 컨테이너 (최대 너비 480px, 100dvh) -->
   <div id="app-shell" class="w-full max-w-[480px] h-[100dvh] hanji-paper border-x-2 border-[#cbb99b] flex flex-col overflow-hidden relative shadow-2xl">
+    <div id="world-loading-screen" class="world-loading-screen hidden" role="status" aria-live="polite" aria-hidden="true">
+      <div class="world-loading-card">
+        <div class="world-loading-seal"><span>漢</span></div>
+        <div class="world-loading-kicker">三國志 · 天下爭覇</div>
+        <div class="world-loading-title">천하의 지도를 펼칩니다</div>
+        <div class="world-loading-subtitle">산하와 성곽, 천하의 길을 잇는 중</div>
+        <div class="world-loading-progress-track"><span id="world-loading-progress"></span></div>
+        <div id="world-loading-status" class="world-loading-status">천하의 지형을 펼치는 중</div>
+        <div class="world-loading-ornament">✦　✧　✦</div>
+      </div>
+    </div>
 
     <!-- 1. 상단 슬림 헤더 (42px 고정) -->
     <header class="h-[42px] bg-[#2d2218] border-b-2 border-[#c5a059] px-2.5 flex items-center justify-between shrink-0 z-30 shadow-sm gap-1">
@@ -39,7 +50,7 @@
       </div>
     </header>
 
-    <!-- 2. 상단 2/3 영역: 3국 요약 바(금화+병사 표시) + 영토 점유율 게이지 + 159칸 복합 갈림길 맵 -->
+    <!-- 시나리오별 월드맵: 도시/전략 거점/도로망의 독립 지도 데이터 -->
     <section class="flex-[2] flex flex-col min-h-0 relative hanji-scroll">
       <!-- 위·촉·오 3국 요약 바 -->
       <div id="faction-summary-bar" class="grid grid-cols-3 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
@@ -96,7 +107,7 @@
         <span id="dom-label-summary" class="text-[9px] font-bold text-[#4a3f35] whitespace-nowrap">촉1 · 위1 · 오1 · 중립19</span>
       </div>
 
-      <!-- 24x23 복합 갈림길 보드 뷰포트 (159칸 연속 가도 네트워크) -->
+      <!-- 시나리오 데이터에 따라 크기와 거점 수가 달라지는 월드맵 뷰포트 -->
       <div id="map-viewport" class="flex-1 w-full h-full hanji-scroll cursor-grab active:cursor-grabbing">
         <div id="scenario-map-label" class="absolute top-2 left-2 z-40 px-2 py-1 rounded-md bg-[#fff7ed]/95 border border-[#c5a059] text-[10px] font-black text-[#78350f] pointer-events-none shadow-sm">군웅할거 · 서기 190년 전후</div>
         <div id="board-transform-layer">
@@ -197,12 +208,12 @@
 
             <!-- 이동 경로 점선 가이드 & 갈림길 화살표 오버레이 SVG -->
             <svg id="route-guide-svg" viewBox="0 0 1150 1200" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none select-none z-15" aria-hidden="true"></svg>
-            <!-- 159개 타일 JS 동적 생성 -->
+            <!-- 시나리오 월드맵 노드 JS 동적 생성 -->
 
             <!-- 보드 중앙 영역: 한지 현판 안내 (우측 하단 안쪽 마당 배치로 내륙 길과 겹침 없음) -->
-            <div style="grid-column: 14 / 22; grid-row: 14 / 23;" class="flex flex-col items-center justify-center text-center pointer-events-none select-none p-2 z-10">
+            <div id="board-center-plaque" style="grid-column: 14 / 22; grid-row: 14 / 23;" class="flex flex-col items-center justify-center text-center pointer-events-none select-none p-2 z-10">
               <div class="px-4 py-3 rounded-2xl bg-[#fffdf8]/95 border-2 border-[#c5a059] shadow-lg flex flex-col items-center w-full max-w-[330px]">
-                <div class="font-royal text-[10px] tracking-[0.2em] text-[#c5a059] font-bold mb-0.5">三國志 天下爭覇 · 159칸</div>
+                <div class="font-royal text-[10px] tracking-[0.2em] text-[#c5a059] font-bold mb-0.5">三國志 天下爭覇 · 中原地圖</div>
                 <div class="font-royal text-base font-black text-[#2d2218] tracking-tight mb-1.5">삼국지 천하쟁패</div>
                 <div id="center-turn-badge" class="px-3 py-0.5 rounded-full bg-[#f6efe2] border border-[#c5a059] text-[#166534] text-[11px] font-black tracking-wide mb-1.5">
                   촉나라 (유비) 차례
@@ -292,10 +303,10 @@
     <div id="start-modal" class="fixed inset-0 bg-[#2d2218]/75 z-50 flex items-center justify-center p-4">
       <div class="w-full max-w-[420px] max-h-[92vh] overflow-y-auto hanji-paper imperial-border rounded-2xl p-5 space-y-4">
         <div class="text-center space-y-1.5 border-b border-[#cbb99b] pb-3">
-          <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 159칸 복합 갈림길 맵</div>
+          <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v68</span><span>·</span><span>출발 위치 잔상 수정</span>
+            <span>BUILD</span><span>v__APP_VERSION__ · __APP_VERSION_LABEL__</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -313,7 +324,7 @@
           <button type="button" id="btn-pick-SHU" data-faction="SHU" onclick="selectStartFaction('SHU')" class="faction-select-btn w-full p-3 rounded-xl bg-[#f0fdf4] hover:bg-[#dcfce7] border-2 border-[#166534] ring-2 ring-[#166534]/35 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#166534]">촉나라 · 유비</span>
-              <span class="text-[11px] bg-[#166534] text-white px-2 py-0.5 rounded font-bold">본진: 성도 (3칸 · ★2)</span>
+              <span id="start-base-SHU" class="text-[11px] bg-[#166534] text-white px-2 py-0.5 rounded font-bold">본진: 평원</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 관우, 장비, 조운, 마초, 황충 (최상급 무력 돌파)</p>
           </button>
@@ -321,7 +332,7 @@
           <button type="button" id="btn-pick-WEI" data-faction="WEI" onclick="selectStartFaction('WEI')" class="faction-select-btn w-full p-3 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] border-2 border-[#1e40af]/45 opacity-80 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#1e40af]">위나라 · 조조</span>
-              <span class="text-[11px] bg-[#1e40af] text-white px-2 py-0.5 rounded font-bold">본진: 허창 (3칸 · ★2)</span>
+              <span id="start-base-WEI" class="text-[11px] bg-[#1e40af] text-white px-2 py-0.5 rounded font-bold">본진: 진류</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 하후돈, 장료, 허저, 서황, 곽가 (균형 잡힌 지략·무력)</p>
           </button>
@@ -329,7 +340,7 @@
           <button type="button" id="btn-pick-WU" data-faction="WU" onclick="selectStartFaction('WU')" class="faction-select-btn w-full p-3 rounded-xl bg-[#fef2f2] hover:bg-[#fee2e2] border-2 border-[#991b1b]/45 opacity-80 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#991b1b]">오나라 · 손권</span>
-              <span class="text-[11px] bg-[#991b1b] text-white px-2 py-0.5 rounded font-bold">본진: 건업 (3칸 · ★2)</span>
+              <span id="start-base-WU" class="text-[11px] bg-[#991b1b] text-white px-2 py-0.5 rounded font-bold">본진: 하비</span>
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 주유, 감녕, 여몽, 황개, 정보 (최상급 책략가 보유)</p>
           </button>
@@ -392,7 +403,7 @@
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v38</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v__APP_VERSION__</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>

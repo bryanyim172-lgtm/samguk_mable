@@ -183,6 +183,13 @@
     }
 
     function moveTokenStepByStep(factionKey, steps, offerRedHareBonus = false) {
+      const movingFaction = state.factions[factionKey];
+      if (!movingFaction || movingFaction.isNeutralLord || movingFaction.canMove === false) {
+        if (movingFaction && movingFaction.isNeutralLord) {
+          addLog(`🛡️ [중립 군주 수비] ${FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
+        }
+        return;
+      }
       state.phase = 'MOVING';
       const f = state.factions[factionKey];
       const meta = FACTIONS_META[factionKey];
@@ -191,8 +198,17 @@
       renderAll();
 
       function advanceOneStep(chosenEdge = null) {
-        const edges = getForwardEdges(f.pos, f.prevPos);
-        let picked = chosenEdge;
+        // 갈림길에서는 직전 거점으로 돌아가는 간선을 이동 후보에서 확실히 제외한다.
+        // ID 그래프/호환 어댑터의 반환 상태와 관계없이 실제 이탈 후보를 한 번 더 검증한다.
+        const adjacentEdges = getAllNeighbors(f.pos);
+        const hasForwardAlternative = f.prevPos !== null && f.prevPos !== undefined
+          && adjacentEdges.some(edge => edge.to !== f.prevPos);
+        const edges = hasForwardAlternative
+          ? adjacentEdges.filter(edge => edge.to !== f.prevPos)
+          : getForwardEdges(f.pos, f.prevPos);
+        let picked = chosenEdge && hasForwardAlternative && chosenEdge.to === f.prevPos
+          ? null
+          : chosenEdge;
 
         if (!picked) {
           if (edges.length > 1) {
@@ -255,8 +271,8 @@
           }
         }
 
-        const fromCoord = TRACK_COORDS[f.pos];
-        const toCoord = TRACK_COORDS[picked.to];
+        const fromCoord = getActiveTrackCoords()[f.pos];
+        const toCoord = getActiveTrackCoords()[picked.to];
         if (fromCoord && toCoord) {
           if (toCoord.c < fromCoord.c) f.facing = 'left';
           else if (toCoord.c > fromCoord.c) f.facing = 'right';
@@ -313,7 +329,7 @@
 
       const describeTileBrief = (t) => {
         if (!t) return '';
-        if (t.type === 'city') {
+        if (t.type === 'city' || t.cityApproach) {
           const c = getCityByTile(t);
           const ownerTag = c.owner ? `${FACTIONS_META[c.owner].short}나라` : '중립';
           return `${t.name} ★${c.level} (${ownerTag} · ${getZonePartLabel(t)})`;
@@ -331,8 +347,8 @@
       const vp = document.getElementById('map-viewport');
       if (vp) {
         const rect = vp.getBoundingClientRect();
-        const c1 = TRACK_COORDS[currIdx] || { r: 12, c: 12 };
-        const c2 = TRACK_COORDS[nextEdges[0].to] || { r: 12, c: 12 };
+        const c1 = getActiveTrackCoords()[currIdx] || { r: 12, c: 12 };
+        const c2 = getActiveTrackCoords()[nextEdges[0].to] || { r: 12, c: 12 };
         const midX = 12 + ((c1.c + c2.c) / 2 - 0.5) * 49;
         const midY = 12 + ((c1.r + c2.r) / 2 - 0.5) * 49;
 
@@ -382,6 +398,11 @@
     }
 
     function endTurn() {
+      // 저장 데이터/이전 버전 상태가 섞여도 중립 군주에게 턴이 넘어가지 않도록 방어한다.
+      if (Array.isArray(state.turnOrder)) {
+        state.turnOrder = state.turnOrder.filter(key => !isNeutralLordFaction(key));
+        if (state.turnIndex >= state.turnOrder.length) state.turnIndex = 0;
+      }
       cleanupActiveMiniGame();
       closeModal();
       state.phase = 'TURN_ENDING';
@@ -583,6 +604,23 @@
     /* ============================================================================
        9. 타일 도착 이벤트 분기 (가도 14%/24% 돌발 이벤트 + 5종 미니게임 / 성지 / 특수시설)
        ============================================================================ */
+    function handleCityApproachArrival(factionKey, city, tileIdx) {
+      if (!city) return;
+      const tile = state.tiles[tileIdx];
+      const isPlayer = factionKey === state.playerFaction;
+      if (city.owner === factionKey) tryApplyCityVisitHeal(factionKey, tileIdx);
+      if (!city.owner) {
+        if (isPlayer) openNeutralCityModal(city, tile);
+        else handleAINeutralCity(factionKey, city);
+      } else if (city.owner === factionKey) {
+        if (isPlayer) openFriendlyCityModal(city, tile);
+        else handleAIFriendlyCity(factionKey, city);
+      } else {
+        if (isPlayer) openEnemyCityModal(city, tile);
+        else handleAIEnemyCity(factionKey, city);
+      }
+    }
+
     function handleTileArrival(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
       const f = state.factions[factionKey];
@@ -590,6 +628,10 @@
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
+        if (tile.eventOwner && tile.eventOwner.type === 'city' && tile.cityId) {
+          handleCityApproachArrival(factionKey, getCityByTile(tile), tileIdx);
+          return;
+        }
         if (tile.roadOwner === factionKey) {
           const supplyGold = Math.max(150, Math.round(220 * getWorldEconomyMetrics().growthScale));
           f.gold += supplyGold;
@@ -648,29 +690,7 @@
       }
 
       if (tile.type === 'city') {
-        const city = getCityByTile(tile);
-        if (city && city.owner === factionKey) {
-          tryApplyCityVisitHeal(factionKey, tileIdx);
-        }
-        if (!city.owner) {
-          if (isPlayer) {
-            openNeutralCityModal(city, tile);
-          } else {
-            handleAINeutralCity(factionKey, city);
-          }
-        } else if (city.owner === factionKey) {
-          if (isPlayer) {
-            openFriendlyCityModal(city, tile);
-          } else {
-            handleAIFriendlyCity(factionKey, city);
-          }
-        } else {
-          if (isPlayer) {
-            openEnemyCityModal(city, tile);
-          } else {
-            handleAIEnemyCity(factionKey, city);
-          }
-        }
+        handleCityApproachArrival(factionKey, getCityByTile(tile), tileIdx);
       }
     }
 

@@ -15,7 +15,7 @@
       SoundFX.click();
       openModal(
         '📜 삼국지 천하쟁패 병법서 (규칙)',
-        '역사 시나리오 4종 · 159칸 복합 갈림길 맵 · 5종 돌발 미니게임',
+        '역사 시나리오 4종 · 시나리오별 독립 지리 지도 · 5종 돌발 미니게임',
         `
           <div class="space-y-2.5 text-[11px] leading-relaxed text-[#3a2e23]">
             <div class="p-2.5 rounded-xl bg-[#fef3c7]/80 border border-[#c5a059]">
@@ -27,10 +27,10 @@
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/50">
-              <div class="font-royal font-black text-[#6b21a8] mb-1">🔀 159칸 복합 갈림길 맵 & 지리도</div>
+              <div class="font-royal font-black text-[#6b21a8] mb-1">🗺️ 시나리오별 지리 지도 & 전략 이동망</div>
               <ul class="list-disc pl-4 space-y-0.5">
-                <li><b>5대 내륙 연속 가도</b>: 외곽 90칸 순환로와 5개 내륙 지름길 가도가 빈틈없이 연결됩니다.</li>
-                <li><b>6곳의 랜덤 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
+                <li><b>시나리오별 도로망</b>: 도시·관문·나루·산길을 연결하는 전략 이동망을 사용합니다.</li>
+                <li><b>다양한 전략 분기점(🔀)</b>: 무작위(50:50)로 진로가 결정되며, <b>지리도</b> 보유 시 직접 선택 가능합니다.</li>
               </ul>
             </div>
             <div class="p-2.5 rounded-xl bg-[#f6efe2] border border-[#cbb99b]">
@@ -54,10 +54,20 @@
       );
     }
 
+    // 중립 군주는 독립 턴/행군을 수행하지 않는다. 전투가 발생하면 기존 수성 로직만 사용한다.
+    function isNeutralLordFaction(factionKey) {
+      const faction = state.factions && state.factions[factionKey];
+      return Boolean(faction && faction.isNeutralLord);
+    }
+
     function createNeutralFactionState(key, city) {
-      return { id:key, gold:5200, troops:7600, pos:city ? city.centerIdx : 0, prevPos:null, facing:'right', walkFrame:0, isWalking:false,
+      const approachIndex = city && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function'
+        ? state.worldMap.getLegacyIndex('city-' + city.id) : null;
+      const startIndex = Number.isInteger(approachIndex) ? approachIndex : (city ? city.centerIdx : 0);
+      return { id:key, gold:5200, troops:15000, pos:startIndex, prevPos:null, facing:'right', walkFrame:0, isWalking:false,
         lossStreak:0, illDays:0, moraleBuff:false, lordAbilityUsedDay:-999, lordAttackBuff:0, lordDefenseBuff:0,
-        eliminated:false, stratagems:[], weapons:[], treasures:[], replicas:[], isNeutralLord:true };
+        eliminated:false, stratagems:[], weapons:[], treasures:[], replicas:[],
+        isNeutralLord:true, canTakeTurn:false, canMove:false };
     }
 
     function applyScenarioSetup(scenarioId) {
@@ -72,10 +82,14 @@
         city.lastTaxDay = -30;
         if (city.owner && NEUTRAL_FACTION_META[city.owner]) {
           city.gold = Math.max(city.gold, 2600);
-          city.troops = Math.max(city.troops, 6200);
+          city.troops = Math.max(city.troops, 15000);
         } else if (city.owner) {
           city.gold = Math.max(city.gold, 2300);
           city.troops = Math.max(city.troops, 6800);
+          if (['SHU','WEI','WU'].includes(city.owner) && city.isCapital) {
+            city.gold = Math.max(city.gold, 3000);
+            city.troops = Math.max(city.troops, 10000);
+          }
         } else {
           city.gold = Math.max(1200, Math.round(city.gold * 0.8));
           city.troops = Math.max(1400, Math.round(city.troops * 0.8));
@@ -84,16 +98,27 @@
       });
 
       // 시나리오에 등장하는 중립 군주만 생성하며, 턴 순서에는 넣지 않아 독자 행동을 하지 않습니다.
+      // 이전 시나리오의 중립 세력 상태가 남지 않도록 현재 시나리오에 선언된 세력만 재생성한다.
+      Object.keys(state.factions).forEach(key => {
+        if (NEUTRAL_FACTION_META[key]) delete state.factions[key];
+      });
       scenario.neutrals.forEach(key => {
         const city = state.cities.find(c => c.owner === key);
         state.factions[key] = createNeutralFactionState(key, city);
       });
+      // 중립 군주는 플레이어/AI 턴 순서에 절대 포함하지 않는다.
+      const neutralKeys = new Set(scenario.neutrals);
+      state.turnOrder = state.turnOrder.filter(key => !neutralKeys.has(key) && !isNeutralLordFaction(key));
+      state.neutralFactionKeys = scenario.neutrals.slice();
 
       const neutralRoster = {
         DONGZHUO: ['g_dongzhuo','g_lvbu','g_liru','g_huaxiong'],
         YUANSHAO: ['g_yuanshao','g_yanliang','g_wenchou'],
         YUANSHU: ['g_yuanshu','g_jiling','g_yanxiang'],
-        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun']
+        GONGSUN: ['g_gongsunzan','g_gongsunyue','g_zhaoyun'],
+        TAOQIAN: ['g_taoqian','g_mizhu','g_caobao'],
+        ZHANGYANG: ['g_zhangyang','g_yangchou','g_xuehong'],
+        LIUDAI: ['g_liudai','g_qiaomao','g_wanggong']
       };
       state.generals.forEach(g => {
         if (Object.values(neutralRoster).some(ids => ids.includes(g.id))) g.faction = null;
@@ -104,16 +129,89 @@
           if (gen) { gen.faction = key; gen.loyalty = 88; }
         });
       });
+      if (state.turnOrder.some(key => isNeutralLordFaction(key))) {
+        throw new Error('Neutral lords must never be included in the active turn order.');
+      }
 
+      // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
+      // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
       ['SHU','WEI','WU'].forEach(key => {
         const f = state.factions[key];
-        if (f && scenario.starts[key] !== undefined) f.pos = scenario.starts[key];
+        if (!f) return;
+        const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
+          || state.cities.find(city => city.owner === key);
+        let startIndex = null;
+        if (scenarioId === 'warlords' && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+          const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
+          const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
+          if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
+            startIndex = approachIndex;
+          }
+        }
+        if (!Number.isInteger(startIndex) && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
+        if (!Number.isInteger(startIndex) && baseCity && Number.isInteger(baseCity.centerIdx)) startIndex = baseCity.centerIdx;
+        if (Number.isInteger(startIndex)) {
+          f.pos = startIndex;
+          f.prevPos = null;
+          f.isWalking = false;
+          f.walkFrame = 0;
+        }
       });
       recalculateRoadCorridors(true);
     }
 
-    function startGame(chosenFaction) {
+    function showWorldLoading(message = '천하의 지형을 펼치는 중') {
+      const screen = document.getElementById('world-loading-screen');
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = '12%';
+      screen.classList.remove('hidden', 'is-leaving');
+      screen.setAttribute('aria-hidden', 'false');
+    }
+
+    function updateWorldLoading(message, percent) {
+      const label = document.getElementById('world-loading-status');
+      const progress = document.getElementById('world-loading-progress');
+      if (label) label.textContent = message;
+      if (progress) progress.style.width = Math.max(8, Math.min(96, percent)) + '%';
+    }
+
+    function hideWorldLoading() {
+      const screen = document.getElementById('world-loading-screen');
+      const progress = document.getElementById('world-loading-progress');
+      if (!screen) return;
+      if (progress) progress.style.width = '100%';
+      screen.classList.add('is-leaving');
+      screen.setAttribute('aria-hidden', 'true');
+      setTimeout(() => screen.classList.add('hidden'), 460);
+    }
+
+    function waitForWorldMapArtwork(timeoutMs = 9000) {
+      const image = document.querySelector('#worldmap-terrain-layer image[data-worldmap-art]');
+      if (!image || ['loaded', 'fallback', 'error'].includes(image.getAttribute('data-worldmap-art-status'))) return Promise.resolve();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          image.removeEventListener('load', finish);
+          image.removeEventListener('error', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        image.addEventListener('load', finish, { once: true });
+        image.addEventListener('error', finish, { once: true });
+      });
+    }
+
+    async function startGame(chosenFaction) {
       if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+
+      showWorldLoading('천하의 지형을 펼치는 중');
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
       // v42: close any shared popup before entering the playable board.
       closeModal();
@@ -148,9 +246,11 @@
       state.activeToggles = createDefaultActiveToggles();
       state.logHistory = [];
 
-      const world = createInitialWorld();
+      const selectedScenario = window.selectedScenarioId || 'warlords';
+      const world = createInitialWorld(selectedScenario);
       state.tiles = world.tiles;
       state.cities = world.cities;
+      state.worldMap = loadWorldMapScenario(selectedScenario, state.tiles, state.cities);
       state.roadCorridors = buildRoadCorridors(state.tiles);
       recalculateRoadCorridors(true);
       state.generals = createInitialGenerals();
@@ -160,17 +260,25 @@
         WEI: { id: 'WEI', gold: 10000, troops: 10000, pos: 0, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
         WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] }
       };
-      applyScenarioSetup(window.selectedScenarioId || 'warlords');
+      applyScenarioSetup(selectedScenario);
 
       const logBox = document.getElementById('battle-log-box');
       if (logBox) logBox.innerHTML = '';
 
+      updateWorldLoading('성곽과 가도, 지형 타일을 배치하는 중', 38);
       buildBoardDOM();
+      updateWorldLoading('군주와 영토 정보를 그리는 중', 68);
       renderAll();
+      updateWorldMapRenderDiagnostic();
 
       setTimeout(() => {
         centerCameraOnTile(state.factions[chosenFaction].pos, false);
       }, 50);
+
+      updateWorldLoading('지형 이미지와 화면 배치를 마무리하는 중', 86);
+      await waitForWorldMapArtwork();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      hideWorldLoading();
 
       const meta = FACTIONS_META[chosenFaction];
       const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
@@ -311,67 +419,86 @@
         const el = document.getElementById(`tile-el-${idx}`);
         if (!el) return;
 
-        const forkFlag = isForkTile(idx);
-        const forkTagHtml = forkFlag ? `<span class="text-[7px] font-black text-[#7e22ce] leading-none">🔀</span>` : '';
 
         const rOwner = (tile.type === 'road' && tile.roadOwner) ? tile.roadOwner : null;
         let borderCls = rOwner ? `tile-corridor-${rOwner}` : (idx >= 90 ? 'border tile-road-inner' : 'border tile-road-outer');
         const terrainInfo = tile.type === 'road' ? getTerrainTileInfo(idx) : null;
-        let topLabel = `<span class="lod-detail text-[7px] text-[#8c7353] font-bold leading-none">${idx + 1}${forkFlag ? '🔀' : ''}</span>`;
-        let midLabel = forkFlag
-          ? `${getRoadArtworkHtml(idx, true)}<span class="font-royal text-[7px] font-black text-[#6b21a8] leading-none">갈림길</span>`
-          : `${getRoadConnectivityArtworkHtml(idx)}<span class="lod-detail text-[8px] text-[#9e835c] leading-none">${terrainInfo ? `${terrainInfo.icon} ${terrainInfo.label}` : (idx >= 90 ? '산길' : '가도')}</span>`;
+        // 가도는 배경 지형과 도로 선형만으로 표현한다. 번호·지형명·지형 아이콘은 표시하지 않는다.
+        let topLabel = '';
+        let midLabel = getRoadConnectivityArtworkHtml(idx);
         let botLabel = '';
 
-        if (tile.type === 'city') {
+        if (tile.cityApproach) {
+          // 성 주변 접근 가도에는 도시명을 중복 표기하지 않는다.
+          borderCls = 'worldmap-castle-road';
+          topLabel = '';
+          midLabel = getRoadConnectivityArtworkHtml(idx);
+          botLabel = '';
+        } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
-          const isCore = (tile.zonePart === 'core');
-          const subTag = tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영');
-          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart);
-
-          if (city.owner) {
+          const isCore = tile.zonePart === 'core';
+          const castleSvg = getCastleTileArtworkHtml(city, tile);
+          const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+            Number(city.width) > 0 && Number(city.height) > 0;
+          const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+          const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
+          const lordName = ownerMeta ? ownerMeta.lord : '중립';
+          const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
+          const castleInfo = isCore ? `
+            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, 병력 ${troopCount}">
+              <div class="castle-info-name-row">
+                <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
+                <span class="castle-info-city">${city.name}</span>
+              </div>
+              <div class="castle-info-detail castle-info-lord">${lordName}</div>
+              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
+            </div>` : '';
+          if (useAtlasCastle) {
+            borderCls = 'worldmap-castle-cell';
+          } else if (city.owner) {
             const m = FACTIONS_META[city.owner];
             borderCls = isCore
               ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
               : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
-            topLabel = isCore
-              ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}${forkTagHtml}</span>`
-              : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}${forkTagHtml}</span>`;
           } else {
             borderCls = isCore
               ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
               : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
-            topLabel = isCore
-              ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}${forkTagHtml}</span>`
-              : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}${forkTagHtml}</span>`;
           }
-
-          midLabel = isCore
-            ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
-            : `${castleSvg}<span class="lod-sub-name text-[7.5px] font-bold text-[#3a2e23] leading-none truncate w-full">${city.name}</span>`;
-
-          botLabel = isCore
-            ? `<span class="lod-detail text-[7px] font-extrabold text-[#b8862d] leading-none">${Math.round(city.troops / 100) / 10}k</span>`
-            : '';
+          // 성 이름·군주·병력은 중앙 본영의 단일 고정 크기 오버레이에서만 표시한다.
+          topLabel = '';
+          midLabel = `${castleSvg}${castleInfo}`;
+          botLabel = '';
         } else if (tile.type === 'facility') {
-          const facSvg = getFacilityArtworkHtml(tile.subtype);
-          if (tile.subtype === 'blackmarket') {
+          const facSvg = getFacilityArtworkHtml(tile);
+          const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+            tile.subtype !== 'fortune' && Boolean(tile.facilityPart);
+          if (useAtlasFacility) {
+            borderCls = 'border-0 bg-transparent';
+            if (tile.facilityPart === 'core') {
+              topLabel = '';
+              const nameColor = tile.subtype === 'blackmarket' ? 'text-[#581c87]' : 'text-[#78350f]';
+              midLabel = `${facSvg}<span class="lod-fac-name relative z-10 font-royal text-[8.5px] font-black ${nameColor} leading-none px-0.5 rounded-sm bg-[#fff7e6]/80">${tile.name}</span>`;
+            } else {
+              topLabel = '';
+              midLabel = facSvg;
+              botLabel = '';
+            }
+          } else if (tile.subtype === 'blackmarket') {
             borderCls = 'border-2 border-[#581c87] bg-[#f3e8ff] castle-tile-3d';
-            topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#581c87] leading-none">${tile.name}</span>`;
           } else if (tile.subtype === 'fortune') {
             borderCls = 'border-2 border-[#0f766e] bg-[#ccfbf1] castle-tile-3d';
-            topLabel = `<span class="lod-detail text-[7px] font-black text-[#0f766e] leading-none">점괘${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-black text-[#0f766e] leading-none">점괘</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#115e59] leading-none">${tile.name}</span>`;
           } else {
             borderCls = 'border-2 border-[#c5a059] bg-[#fef3c7] castle-tile-3d';
             const tagTxt = tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
-            topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#78350f] leading-none">${tile.name}</span>`;
           }
-        } else if (forkFlag) {
-          borderCls = 'tile-fork-border shadow-xs';
         }
 
         const reachStep = reachMap.get(idx);
@@ -399,11 +526,30 @@
         // v57: 캐릭터는 HTML 타일 내부에 생성하지 않고 전용 Canvas에서만 렌더링한다.
 
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
-        if (terrainInfo && !forkFlag) {
-          topLabel = `<span class="text-[7px] text-[#5c4d3c] font-black leading-none">${idx + 1} ${terrainInfo.icon}</span>`;
-        }
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
+        if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') {
+          if (tile.type === 'road' && tile.cityApproach) {
+            const approachCity = getCityByTile(tile);
+            const roadColor = approachCity && approachCity.owner
+              ? (FACTION_HEX[approachCity.owner] || FACTION_HEX.NEU).main : '#a67c46';
+            el.style.setProperty('--castle-road-owner', roadColor);
+            el.dataset.castleApproach = 'true';
+          }
+          if (tile.type === 'city') {
+            const castleCity = getCityByTile(tile);
+            const castleColor = castleCity && castleCity.owner
+              ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
+            el.style.setProperty('--castle-owner-color', castleColor);
+            el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
+            el.classList.add('worldmap-castle-cell', tile.zonePart === 'core' ? 'worldmap-castle-core' : 'worldmap-castle-wall', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
+            el.style.overflow = 'visible';
+            el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
+          } else if (tile.type === 'facility' && tile.facilityPart) {
+            el.style.overflow = 'visible';
+            el.style.zIndex = tile.facilityPart === 'core' ? '25' : '5';
+          }
+        }
         // v36: 도시 외곽 장식은 별도 오버레이로 그리지 않는다.
         // 지형의 질감은 terrain-* 배경 타일에 통합해 도로 위 장식 겹침을 방지한다.
         el.innerHTML = `
@@ -826,6 +972,7 @@
 
     function getZonePartLabel(tile) {
       if (!tile || !tile.zonePart) return '본영';
+      if (tile.zonePart === 'approach') return '성 소속 접근 가도';
       if (tile.zonePart === 'prev') return '성문 앞';
       if (tile.zonePart === 'next') return '성문 뒤';
       return '본영';
@@ -938,7 +1085,7 @@
 
     function tryCollectPassByTax(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
-      if (!tile || tile.type !== 'city' || tile.zonePart !== 'core') return;
+      if (!tile || (tile.type !== 'city' && !tile.cityApproach) || (tile.zonePart !== 'core' && !tile.cityApproach)) return;
 
       const city = getCityByTile(tile);
       if (!city || city.owner !== factionKey) return;
@@ -966,6 +1113,12 @@
         : '';
 
       if (tile.type === 'road') {
+        if (tile.cityApproach) {
+          const city = getCityByTile(tile);
+          const owner = city && city.owner ? FACTIONS_META[city.owner].name : '중립';
+          addLog('📍 [' + (city ? city.name : tile.name) + ' 성 소속 가도] ' + owner + '의 성에 연결된 점령 판정 지점입니다. 도착 시 성 이벤트가 발생합니다.', 'text-[#8b5e34] font-bold');
+          return;
+        }
         addLog(`📍 [${idx + 1}번 ${tile.name}] ${forkDesc || '중원을 잇는 행군로입니다. 도착 시 돌발 이벤트 및 미니게임이 발생할 수 있습니다.'}`, 'text-[#6b5b4b]');
         return;
       }
@@ -985,9 +1138,11 @@
         ? `<span class="px-2 py-0.5 rounded ${ownerMeta.badge} text-white font-black text-[11px]">${ownerMeta.name} (${ownerMeta.lord})</span>`
         : `<span class="px-2 py-0.5 rounded bg-[#786550] text-white font-bold text-[11px]">중립 (무주지)</span>`;
 
-      const scaleLabel = city.span === 3
-        ? `<span class="text-[#b8862d] font-black">큰 성 · 거대 도시 (3칸 구역 · 기본 성장률 4%)</span>`
-        : `<span class="text-[#3a2e23] font-bold">작은 성 · 일반 성지 (2칸 구역 · 기본 성장률 2%)</span>`;
+      const scaleLabel = city.span >= 9
+        ? `<span class="text-[#b8862d] font-black">대형 성 · 거대 도시 (${city.width || '3'}×${city.height || '3'} 성곽 · 기본 성장률 4%)</span>`
+        : city.span <= 2
+          ? `<span class="text-[#8b5e34] font-bold">소형 성 · 요충지 (${city.width || '1'}×${city.height || '2'} 성곽 · 기본 성장률 2%)</span>`
+          : `<span class="text-[#3a2e23] font-bold">중형 성 · 일반 성지 (${city.width || '2'}×${city.height || '2'} 성곽 · 기본 성장률 2%)</span>`;
 
       const nextUpgradeText = info.nextThreshold
         ? `${info.totalResources.toLocaleString()} / ${info.nextThreshold.toLocaleString()} (★${city.level + 1} 승급까지 ${(info.nextThreshold - info.totalResources).toLocaleString()} 남음)`
@@ -1177,6 +1332,14 @@
     }
 
     function executeRollAndMove(factionKey) {
+      const actingFaction = state.factions[factionKey];
+      if (!actingFaction || actingFaction.isNeutralLord || actingFaction.canTakeTurn === false || !state.turnOrder.includes(factionKey)) {
+        if (actingFaction && actingFaction.isNeutralLord) {
+          addLog(`🛡️ [중립 군주 규칙] ${FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
+        }
+        state.phase = 'IDLE';
+        return;
+      }
       state.phase = 'ROLLING';
       renderAll();
 
