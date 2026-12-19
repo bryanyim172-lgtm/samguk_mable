@@ -280,7 +280,7 @@
     @keyframes dashMarch {
       to { stroke-dashoffset: -24; }
     }
-    /* v129: 가도 위를 따라 흐르는 점선 애니메이션을 제거하고 정적인 경로 안내만 유지한다. */
+    /* v130: 강·연안 타일의 물결 애니메이션을 제거하고 정적인 지형으로 표시한다. */
     .route-guide-line {
       stroke-dasharray: none !important;
       animation: none !important;
