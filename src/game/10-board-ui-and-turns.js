@@ -61,7 +61,10 @@
     }
 
     function createNeutralFactionState(key, city) {
-      return { id:key, gold:5200, troops:7600, pos:city ? city.centerIdx : 0, prevPos:null, facing:'right', walkFrame:0, isWalking:false,
+      const approachIndex = city && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function'
+        ? state.worldMap.getLegacyIndex('city-' + city.id) : null;
+      const startIndex = Number.isInteger(approachIndex) ? approachIndex : (city ? city.centerIdx : 0);
+      return { id:key, gold:5200, troops:15000, pos:startIndex, prevPos:null, facing:'right', walkFrame:0, isWalking:false,
         lossStreak:0, illDays:0, moraleBuff:false, lordAbilityUsedDay:-999, lordAttackBuff:0, lordDefenseBuff:0,
         eliminated:false, stratagems:[], weapons:[], treasures:[], replicas:[],
         isNeutralLord:true, canTakeTurn:false, canMove:false };
@@ -79,7 +82,7 @@
         city.lastTaxDay = -30;
         if (city.owner && NEUTRAL_FACTION_META[city.owner]) {
           city.gold = Math.max(city.gold, 2600);
-          city.troops = Math.max(city.troops, 6200);
+          city.troops = Math.max(city.troops, 15000);
         } else if (city.owner) {
           city.gold = Math.max(city.gold, 2300);
           city.troops = Math.max(city.troops, 6800);
@@ -130,19 +133,28 @@
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
-      // 각 플레이 세력은 시나리오에 지정된 본진 성에서 출발한다.
-      // 본진이 없는 구형 시나리오 데이터에 한해 기존 시작 인덱스를 폴백으로 사용한다.
+      // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
+      // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
       ['SHU','WEI','WU'].forEach(key => {
         const f = state.factions[key];
         if (!f) return;
         const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
           || state.cities.find(city => city.owner === key);
-        if (baseCity && Number.isInteger(baseCity.centerIdx)) {
-          f.pos = baseCity.centerIdx;
+        let startIndex = null;
+        if (scenarioId === 'warlords' && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+          const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
+          const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
+          if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
+            startIndex = approachIndex;
+          }
+        }
+        if (!Number.isInteger(startIndex) && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
+        if (!Number.isInteger(startIndex) && baseCity && Number.isInteger(baseCity.centerIdx)) startIndex = baseCity.centerIdx;
+        if (Number.isInteger(startIndex)) {
+          f.pos = startIndex;
           f.prevPos = null;
-        } else if (scenario.starts[key] !== undefined) {
-          f.pos = scenario.starts[key];
-          f.prevPos = null;
+          f.isWalking = false;
+          f.walkFrame = 0;
         }
       });
       recalculateRoadCorridors(true);
