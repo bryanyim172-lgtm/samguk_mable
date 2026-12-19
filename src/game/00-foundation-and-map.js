@@ -455,10 +455,10 @@
 
     const SCENARIO_META = {
       warlords: {
-        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 플레이 세력이며 그 밖의 군주는 중립 수비 세력입니다.',
-        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'TAOQIAN', c_puyang:'LIUDAI', c_chenliu:'WEI' },
+        name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 각각 평원·진류·하비를 본진으로 확보하며, 그 밖의 군주는 중립 수비 세력입니다.',
+        owners:{ c_changan:'DONGZHUO', c_hongnong:'DONGZHUO', c_luoyang:'DONGZHUO', c_henei:'ZHANGYANG', c_shangdang:'ZHANGYANG', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'GONGSUN', c_wancheng:'YUANSHU', c_xuzhou:'TAOQIAN', c_xiapi:'WU', c_puyang:'LIUDAI', c_chenliu:'WEI', c_pingyuan:'SHU' },
         neutrals:['DONGZHUO','YUANSHAO','YUANSHU','GONGSUN','TAOQIAN','ZHANGYANG','LIUDAI'],
-        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu'], starts:WARLORDS_190_MAP.starts
+        capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
         name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
@@ -969,6 +969,45 @@
       ];
       facilities.forEach(fac => {
         tiles[fac.idx] = { id: fac.idx, ...fac };
+      });
+
+      // v100: 상점형 특수 시설은 하나의 이벤트 구역을 2~3개 연속 타일로 확장한다.
+      // 각 타일은 개별 노드 소유권을 가지되 동일 eventId를 공유해 같은 상점 이벤트를 연다.
+      const shopFootprints = { armory:3, blackmarket:3, strategy:2, tavern:2, fortune:2 };
+      facilities.filter(fac => shopFootprints[fac.subtype]).forEach(fac => {
+        const eventId = 'facility-event:' + fac.subtype + ':' + fac.idx;
+        const assignEventTile = (idx, isExtension) => {
+          const tile = tiles[idx];
+          tile.eventOwner = { type:'facility', id:'facility-' + fac.subtype + '-' + idx };
+          tile.eventId = eventId;
+          tile.facilityEventId = eventId;
+          tile.facilityPart = isExtension ? 'extension' : 'core';
+          if (isExtension) {
+            tile.type = 'facility';
+            tile.subtype = fac.subtype;
+            tile.name = fac.name;
+          }
+        };
+        assignEventTile(fac.idx, false);
+        const targetCount = shopFootprints[fac.subtype];
+        const queue = [fac.idx], visited = new Set(queue);
+        let assigned = 1;
+        while (queue.length && assigned < targetCount) {
+          const current = queue.shift();
+          (GRAPH_ADJ[current] || []).forEach(edge => {
+            const next = edge.to;
+            if (visited.has(next)) return;
+            visited.add(next);
+            const candidate = tiles[next];
+            if (!candidate || candidate.type !== 'road') return;
+            assignEventTile(next, true);
+            assigned++;
+            queue.push(next);
+          });
+        }
+        if (assigned !== targetCount) {
+          throw new Error('Unable to expand ' + fac.name + ' event area to ' + targetCount + ' tiles.');
+        }
       });
 
       return { tiles, cities };
@@ -1797,16 +1836,10 @@
         ? state.worldMap.terrain.cells : [];
       const terrainSvg = document.getElementById('worldmap-terrain-layer');
       const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
-      const badge = document.createElement('div');
-      badge.id = 'worldmap-render-diagnostic';
-      const mapArt = terrainSvg ? terrainSvg.querySelector('[data-worldmap-art="true"]') : null;
-      const artStatus = mapArt ? (mapArt.getAttribute('data-worldmap-art-status') || 'pending') : 'missing';
-      badge.textContent = 'MAP v97 · 보드 ' + (grid ? '있음' : '없음') +
-        ' · 지형 ' + terrainCells.length + ' · 이미지 ' + artStatus +
-        ' · SVG 타일 ' + (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
-        ' · 산악 셀 ' + mountainCount;
-      badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
-      document.body.appendChild(badge);
+      // v100: 이미지 로딩 상태는 내부 진단에만 사용하고 화면 배지는 표시하지 않는다.
+      // 이전 버전에서 남아 있을 수 있는 배지만 정리한다.
+      const priorBadge = document.getElementById('worldmap-render-diagnostic');
+      if (priorBadge) priorBadge.remove();
     }
 
     function buildWorldMapRoadNetwork() {
