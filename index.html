@@ -1569,9 +1569,9 @@ const WARLORDS_190_MAP = (() => {
    type='farmland';
   }else if((riverDistance<1.05&&sourceY<15)||inPolygon(px,py,regions.qinling.map(([a,b])=>[a+(a<4?-.8:.8),b+(b<16?-.5:.5)]))){
    type='hills';
-  }else if((x<=2&&sourceY>=10)||(sourceX>=15&&sourceX<=17&&sourceY>=3&&sourceY<=7)){
+  }else if((sourceX<=2&&sourceY>=10)||(sourceX>=15&&sourceX<=17&&sourceY>=3&&sourceY<=7)){
    type='rocky';
-  }else if((x>=18&&sourceY>=17)||(sourceX<=4&&sourceY<=4)){
+  }else if((sourceX>=18&&sourceY>=17)||(sourceX<=4&&sourceY<=4)){
    type='dry-plateau';
   }
   cells.push({id:'w190-terrain-'+x+'-'+y,x,y,type,region,
