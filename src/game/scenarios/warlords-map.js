@@ -333,11 +333,49 @@ const WARLORDS_190_MAP = (() => {
   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
  }
- // 관문·나루·요새 등 특수 시설도 이벤트 소유자를 단일 값으로 명시한다.
+ // v101: 독립 지도 그래프에 실제 상점·병영 노드를 배치한다.
+ // 각 시설은 기존 가도 노드를 사용하므로 도로 연결과 이동 간격은 그대로 유지한다.
+ // 동일 시설 구역의 2~3개 연속 타일은 같은 eventId를 공유하되, 각 노드의 소유권은 개별 등록한다.
+ const shopFacilityPlans=[
+  {site:'barracks-west',type:'barracks',name:'병영',count:2,anchor:'r_hangu'},
+  {site:'barracks-north',type:'barracks',name:'병영',count:2,anchor:'r_north_plain'},
+  {site:'armory-east',type:'armory',name:'무기점',count:3,anchor:'r_pingyuan_road'},
+  {site:'armory-southeast',type:'armory',name:'무기점',count:3,anchor:'r_xuzhou_road'},
+  {site:'strategy-south',type:'strategy',name:'지략실',count:2,anchor:'r_xuchang_road'},
+  {site:'strategy-west',type:'strategy',name:'지략실',count:2,anchor:'r_wancheng_road'},
+  {site:'tavern-central',type:'tavern',name:'객잔',count:2,anchor:'r_puyang_road'},
+  {site:'tavern-east',type:'tavern',name:'객잔',count:2,anchor:'r_xiapi_road'},
+  {site:'blackmarket-south',type:'blackmarket',name:'암시장',count:3,anchor:'r_wancheng_south'},
+  {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang'}
+ ];
+ const facilityAdjacency=new Map();
+ edges.forEach(edge=>{
+  if(!facilityAdjacency.has(edge.from))facilityAdjacency.set(edge.from,[]);
+  facilityAdjacency.get(edge.from).push(edge.to);
+ });
+ const reservedFacilityNodes=new Set();
+ shopFacilityPlans.forEach(plan=>{
+  const anchor=nodeById[plan.anchor];
+  if(!anchor||anchor.tileType!=='road'||anchor.eventOwner)throw new Error('Invalid shop facility anchor: '+plan.anchor);
+  const queue=[anchor.id],visited=new Set(queue),picked=[];
+  while(queue.length&&picked.length<plan.count){
+   const nodeId=queue.shift(),node=nodeById[nodeId];
+   if(!node||node.tileType!=='road'||node.eventOwner||reservedFacilityNodes.has(nodeId))continue;
+   picked.push(node);
+   (facilityAdjacency.get(nodeId)||[]).forEach(nextId=>{if(!visited.has(nextId)){visited.add(nextId);queue.push(nextId);}});
+  }
+  if(picked.length!==plan.count)throw new Error('Unable to place '+plan.name+' facility area '+plan.site+' ('+picked.length+'/'+plan.count+').');
+  picked.forEach((node,index)=>{
+   node.kind='facility';node.tileType='facility';node.facilityType=plan.type;node.name=plan.name;
+   node.facilityPart=index===0?'core':'extension';node.eventId='facility-event:'+plan.site;
+   reservedFacilityNodes.add(node.id);
+  });
+ });
+ // 관문·나루·요새와 새로 추가한 상점 시설의 각 타일에 단일 이벤트 소유자를 등록한다.
  nodes.filter(node=>node.tileType==='facility'&&node.facilityType).forEach(node=>{
   if(node.eventOwner)throw new Error('Overlapping event owner on facility node: '+node.id);
   node.eventOwner={type:'facility',id:'facility-'+node.id};
-  node.eventId='facility:'+node.id;
+  node.eventId=node.eventId||'facility:'+node.id;
  });
 
  const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
@@ -444,7 +482,7 @@ const WARLORDS_190_MAP = (() => {
  ];;
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,artDataUri:WARLORDS_MAP_ART_DATA_URI,artUrl:WARLORDS_MAP_ART_URL,
-  starts:{SHU:liubei.legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:jiangdong.legacyIndex},
+  starts:{SHU:nodeById['city-c_pingyuan'].legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:nodeById['city-c_xiapi'].legacyIndex},
   facilities:nodes.filter(node=>node.facilityType).map(node=>({id:'facility-'+node.id,nodeId:node.id,type:node.facilityType,name:node.name})),
   metadata:{period:'서기 190년 전후',region:'관중·하내·기주·연주·서주·남양·회수 북안'}};
 })();
