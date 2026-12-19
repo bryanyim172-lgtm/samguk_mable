@@ -28,6 +28,8 @@ function createLegacyWarlordsMapDefinition(tiles, cities, scenarioId) {
       tileType: tile.type,
       cityId: tile.cityId || null,
       facilityType: tile.subtype || null,
+      eventOwner: tile.eventOwner ? { ...tile.eventOwner } : null,
+      eventId: tile.eventId || null,
       zonePart: tile.zonePart || null
     };
   });
