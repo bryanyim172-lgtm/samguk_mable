@@ -362,23 +362,19 @@
         const el = document.getElementById(`tile-el-${idx}`);
         if (!el) return;
 
-        const forkFlag = isForkTile(idx);
-        const forkTagHtml = forkFlag ? `<span class="text-[7px] font-black text-[#7e22ce] leading-none">🔀</span>` : '';
 
         const rOwner = (tile.type === 'road' && tile.roadOwner) ? tile.roadOwner : null;
         let borderCls = rOwner ? `tile-corridor-${rOwner}` : (idx >= 90 ? 'border tile-road-inner' : 'border tile-road-outer');
         const terrainInfo = tile.type === 'road' ? getTerrainTileInfo(idx) : null;
         // 가도는 배경 지형과 도로 선형만으로 표현한다. 번호·지형명·지형 아이콘은 표시하지 않는다.
         let topLabel = '';
-        let midLabel = forkFlag
-          ? `${getRoadArtworkHtml(idx, true)}<span class="font-royal text-[7px] font-black text-[#6b21a8] leading-none">갈림길</span>`
-          : getRoadConnectivityArtworkHtml(idx);
+        let midLabel = getRoadConnectivityArtworkHtml(idx);
         let botLabel = '';
 
         if (tile.cityApproach) {
           const city = getCityByTile(tile);
           const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
-          borderCls = ownerMeta ? `border-2 ${ownerMeta.border} ${ownerMeta.bg}` : 'border-2 border-[#a67c46] bg-[#ead9b8]';
+          borderCls = 'worldmap-castle-road';
           topLabel = '';
           midLabel = '<span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
           botLabel = '';
@@ -390,13 +386,14 @@
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
           if (useAtlasCastle) {
-            borderCls = 'border-0 bg-transparent';
+            borderCls = 'worldmap-castle-cell';
             if (isCore) {
               if (city.owner) {
                 const m = FACTIONS_META[city.owner];
-                topLabel = `<span class="px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-black ${m.text} leading-none shadow-sm">${m.short}★${city.level}${forkTagHtml}</span>`;
+                const flagColor = (FACTION_HEX[city.owner] || FACTION_HEX.NEU).flag;
+                topLabel = `<span class="castle-owner-label ${m.text}"><span class="castle-owner-flag" style="--flag-color:${flagColor}"></span><span>${m.short}★${city.level}</span></span>`;
               } else {
-                topLabel = `<span class="px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-black text-[#5c4d3c] leading-none shadow-sm">중립★${city.level}${forkTagHtml}</span>`;
+                topLabel = `<span class="castle-neutral-label">중립★${city.level}</span>`;
               }
               midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
               botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;
@@ -413,15 +410,15 @@
                 ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
                 : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
               topLabel = isCore
-                ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}${forkTagHtml}</span>`
-                : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}${forkTagHtml}</span>`;
+                ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}</span>`
+                : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}</span>`;
             } else {
               borderCls = isCore
                 ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
                 : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
               topLabel = isCore
-                ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}${forkTagHtml}</span>`
-                : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}${forkTagHtml}</span>`;
+                ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}</span>`
+                : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}</span>`;
             }
             midLabel = isCore
               ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
@@ -447,20 +444,18 @@
             }
           } else if (tile.subtype === 'blackmarket') {
             borderCls = 'border-2 border-[#581c87] bg-[#f3e8ff] castle-tile-3d';
-            topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#581c87] leading-none">${tile.name}</span>`;
           } else if (tile.subtype === 'fortune') {
             borderCls = 'border-2 border-[#0f766e] bg-[#ccfbf1] castle-tile-3d';
-            topLabel = `<span class="lod-detail text-[7px] font-black text-[#0f766e] leading-none">점괘${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-black text-[#0f766e] leading-none">점괘</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#115e59] leading-none">${tile.name}</span>`;
           } else {
             borderCls = 'border-2 border-[#c5a059] bg-[#fef3c7] castle-tile-3d';
             const tagTxt = tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
-            topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}${forkTagHtml}</span>`;
+            topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#78350f] leading-none">${tile.name}</span>`;
           }
-        } else if (forkFlag) {
-          borderCls = 'tile-fork-border shadow-xs';
         }
 
         const reachStep = reachMap.get(idx);
@@ -491,7 +486,18 @@
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
         if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') {
+          if (tile.type === 'road' && tile.cityApproach) {
+            const approachCity = getCityByTile(tile);
+            const roadColor = approachCity && approachCity.owner
+              ? (FACTION_HEX[approachCity.owner] || FACTION_HEX.NEU).main : '#a67c46';
+            el.style.setProperty('--castle-road-owner', roadColor);
+          }
           if (tile.type === 'city') {
+            const castleCity = getCityByTile(tile);
+            const castleColor = castleCity && castleCity.owner
+              ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
+            el.style.setProperty('--castle-owner-color', castleColor);
+            el.classList.add(castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
           } else if (tile.type === 'facility' && tile.facilityPart) {
