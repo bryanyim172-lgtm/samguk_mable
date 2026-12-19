@@ -141,14 +141,14 @@
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
-        ? (city.span === 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
+        ? (city.span >= 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
         : MAP_ASSET_URLS.castleWall;
 
       if (customUrl) {
         return `<img src="${customUrl}" alt="${city.name}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
       }
 
-      const large = city.span === 3;
+      const large = city.span >= 3;
       const level = Math.max(1, Math.min(5, Number(city.level) || 1));
       if (zonePart === 'core') {
         const flagMark = getFactionFlagMarkHtml(ownerKey);
@@ -825,7 +825,7 @@
 
     function getCityGrowthInfo(city) {
       recalcCityGrade(city);
-      const isMajor = (city.span === 3);
+      const isMajor = (city.span >= 3);
       const baseRate = isMajor ? 4 : 2;
       const tierInfo = GRADE_THRESHOLDS.find(g => g.grade === city.level) || GRADE_THRESHOLDS[0];
       const nextTier = GRADE_THRESHOLDS.find(g => g.grade === city.level + 1) || null;
@@ -917,7 +917,7 @@
           const nextIdx = city.centerIdx < 90 ? (city.centerIdx + 1) % 90 : city.centerIdx + 1;
           tiles[nextIdx] = { id: nextIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'next' };
         }
-        if (city.span === 3) {
+        if (city.span >= 3) {
           const prevIdx = (city.centerIdx + 89) % 90;
           tiles[prevIdx] = { id: prevIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'prev' };
         }
