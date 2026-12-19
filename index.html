@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v117 · 원본 가도 타일 에셋 적용</title>
+  <title>삼국지 천하쟁패 261219 v118 · 가도 렌더링 긴급 복구</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1117,22 +1117,7 @@
 #worldmap-road-network .road-material-textures path { vector-effect:none; }
 
 
-/* v117: 원본 흙길·대리석길 스프라이트를 간선 한 칸 단위로 렌더링 */
-#worldmap-road-network .road-shadow,
-#worldmap-road-network .road-earth,
-#worldmap-road-network .road-center,
-#worldmap-road-network .road-wear { display:none !important; }
-#worldmap-road-network .road-material-textures { pointer-events:none; }
-#worldmap-road-network .road-material-textures path {
-  fill:none;
-  stroke-width:49px;
-  stroke-linecap:butt;
-  stroke-linejoin:round;
-  opacity:1;
-  shape-rendering:crispEdges;
-}
-#worldmap-road-network .road-dirt-texture,
-#worldmap-road-network .road-marble-texture { vector-effect:none; }
+/* v118: 검증된 v116 SVG 도로 렌더링 복구. 외부 이미지 로딩에 의존하지 않는다. */
 </style>
 
   </head>
@@ -1434,7 +1419,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v117 · 원본 가도 타일 에셋 적용</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v118 · 가도 렌더링 긴급 복구</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1527,27 +1512,7 @@
 
   </div>
 
-  <script>/* v104: GitHub issue #7 approved building tile atlases.
-   Each rectangle is the exact artwork frame inside the supplied 2720x1530 sheet.
-   The SVG renderer crops these frames without loading or displaying sheet labels/grid. */
-const WARLORDS_FACILITY_ATLAS_URL = 'https://github.com/user-attachments/assets/8aad9f8e-27fc-4448-9f46-e539dae8299c';
-const WARLORDS_CASTLE_ATLAS_URL = 'https://github.com/user-attachments/assets/99d7bc3a-17f7-4dcd-bc58-ec1eb81f9694';
-const WARLORDS_ATLAS_SOURCE_SIZE = { width:2720, height:1530 };
-const WARLORDS_FACILITY_ATLAS_RECTS = [
-  [[202,169,140,139],[746,169,140,139],[1290,169,140,139],[1835,169,139,139],[2378,169,140,139]],
-  [[135,373,274,139],[679,373,274,139],[1223,373,275,139],[1767,373,274,139],[2311,373,274,139]],
-  [[202,577,140,258],[746,577,140,258],[1290,577,140,257],[1834,577,140,257],[2378,577,140,258]],
-  [[67,900,411,139],[611,899,410,140],[1154,899,412,140],[1698,899,411,140],[2242,900,411,139]],
-  [[202,1104,140,359],[746,1104,140,359],[1290,1103,140,360],[1834,1104,140,359],[2378,1104,140,359]]
-];
-const WARLORDS_CASTLE_ATLAS_RECTS = [
-  [[297,171,123,131],[796,181,127,121],[1293,175,135,132],[1793,170,139,137],[2289,153,152,167]],
-  [[231,377,255,130],[729,380,260,130],[1227,373,267,139],[1727,369,271,144],[2232,355,266,165]],
-  [[257,583,203,206],[754,591,210,201],[1250,585,221,210],[1751,581,223,214],[2243,568,240,239]],
-  [[205,866,306,207],[705,875,309,201],[1198,869,325,210],[1700,864,324,216],[2190,850,346,242]],
-  [[204,1157,308,308],[704,1169,310,298],[1198,1166,325,305],[1700,1166,325,305],[2193,1144,345,344]]
-];
-const WARLORDS_MAP_ART_URL = 'https://github.com/user-attachments/assets/b6d20f40-2e30-4e2a-a48d-b2a454c2809a';
+  <script>const WARLORDS_MAP_ART_URL = 'https://github.com/user-attachments/assets/b6d20f40-2e30-4e2a-a48d-b2a454c2809a';
 const WARLORDS_MAP_ART_DATA_URI = 'data:image/jpeg;base64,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';
 /* v99: 성 위상별 가변 직사각형 성곽, 성 접근 이벤트 독점, 49px 균일 행군 구간. */
 /* v82: 지역 지형 폴리곤과 하천 거리 기반의 자연 경계 지형 분류. */
@@ -3943,7 +3908,6 @@ const WARLORDS_190_MAP = (() => {
       if (!grid || !state.worldMap) return;
       const prior = document.getElementById('worldmap-road-network');
       if (prior) prior.remove();
-
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
@@ -3955,46 +3919,18 @@ const WARLORDS_190_MAP = (() => {
       svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
       svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
-
-      // Issue #7 원본 스프라이트 시트에서 도로 본체 영역만 샘플링한다.
-      // 패턴은 49px 보드 간선 한 칸에 맞춰 잘라 렌더링하므로 별도 타일 요청이나 외부 라이브러리가 필요 없다.
-      const dirtSheet = 'https://github.com/user-attachments/assets/24062f52-2488-43d4-88dc-2d073d43c0c8';
-      const marbleSheet = 'https://github.com/user-attachments/assets/38e5817a-db78-49fc-b7e7-cdb755ababfb';
       const defs = document.createElementNS(ns, 'defs');
-      const addSpritePattern = (id, url, sourceWidth, sourceHeight, crop, rotate) => {
-        const pattern = document.createElementNS(ns, 'pattern');
-        pattern.setAttribute('id', id);
-        pattern.setAttribute('patternUnits', 'userSpaceOnUse');
-        pattern.setAttribute('width', '49');
-        pattern.setAttribute('height', '49');
-        if (rotate) pattern.setAttribute('patternTransform', 'rotate(90 24.5 24.5)');
-        const scaleX = 49 / crop.width;
-        const scaleY = 49 / crop.height;
-        const image = document.createElementNS(ns, 'image');
-        image.setAttribute('href', url);
-        image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
-        image.setAttribute('x', String(-crop.x * scaleX));
-        image.setAttribute('y', String(-crop.y * scaleY));
-        image.setAttribute('width', String(sourceWidth * scaleX));
-        image.setAttribute('height', String(sourceHeight * scaleY));
-        image.setAttribute('preserveAspectRatio', 'none');
-        image.setAttribute('image-rendering', 'pixelated');
-        pattern.appendChild(image);
-        defs.appendChild(pattern);
-      };
-      addSpritePattern('worldmap-dirt-horizontal', dirtSheet, 2688, 1512,
-        { x: 858, y: 158, width: 114, height: 114 }, false);
-      addSpritePattern('worldmap-dirt-vertical', dirtSheet, 2688, 1512,
-        { x: 858, y: 158, width: 114, height: 114 }, true);
-      addSpritePattern('worldmap-marble-horizontal', marbleSheet, 2688, 1512,
-        { x: 299, y: 1324, width: 297, height: 55 }, false);
-      addSpritePattern('worldmap-marble-vertical', marbleSheet, 2688, 1512,
-        { x: 299, y: 1324, width: 297, height: 55 }, true);
+      const dirtPattern = document.createElementNS(ns, 'pattern');
+      dirtPattern.setAttribute('id', 'worldmap-dirt-road-pattern'); dirtPattern.setAttribute('patternUnits', 'userSpaceOnUse'); dirtPattern.setAttribute('width', '72'); dirtPattern.setAttribute('height', '40');
+      const dirtImage = document.createElementNS(ns, 'image'); dirtImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAoAEgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QALhAAAgEDAQQHCQAAAAAAAAAAAAECAxEhEzFBQoEEEhRRUmGRIiMyYnGhsfDx/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAEDBP/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwD1pdW/tIV4FtN7yHRvtkcrUnUgtxMql/hxyHoR72NUUt7IrPrVP1Cc6q/hqqVuJj0342Bz6tTz9C1Xn4UbYSzkEoyWAMe0SW5AbKlDfFPkBUWAhdZJ2bCndXtdXMpV0nhNmjSltJlRi9l19AgVRNXSv5FKV+FijTjTV88wdWmuJCB2UtqGklsRi+kx7mLtMe5gdFwOZ9KXCnfzAC3SzhvmwtUWFFeoAAe98K9RONWW3HMAAnRnfP5LVD5gAClQit/2DRgAALRgAAB//9k='); dirtImage.setAttribute('width', '72'); dirtImage.setAttribute('height', '40'); dirtImage.setAttribute('preserveAspectRatio', 'none'); dirtImage.setAttribute('image-rendering', 'pixelated'); dirtPattern.appendChild(dirtImage); defs.appendChild(dirtPattern);
+      const marblePattern = document.createElementNS(ns, 'pattern');
+      marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
+      const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
       svg.appendChild(defs);
-
-      const materialGroup = document.createElementNS(ns, 'g');
-      materialGroup.setAttribute('class', 'road-material-textures');
-      const nodesById = new Map((state.worldMap.nodes || []).map(node => [node.id, node]));
+      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
+        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
+      });
+      const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
       const seen = new Set();
       (state.worldMap.edges || []).forEach(edge => {
         const fromIndex = state.worldMap.getLegacyIndex(edge.from);
@@ -4007,35 +3943,33 @@ const WARLORDS_190_MAP = (() => {
         if (!geometry) return;
         let d = '';
         if (geometry.type === 'quadratic' && geometry.start && geometry.control && geometry.end) {
-          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} Q ${geometry.control.x.toFixed(1)} ${geometry.control.y.toFixed(1)} ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+          const p = [geometry.start, geometry.control, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} Q ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)}`;
         } else if (geometry.type === 'cubic' && geometry.start && geometry.control1 && geometry.control2 && geometry.end) {
-          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} C ${geometry.control1.x.toFixed(1)} ${geometry.control1.y.toFixed(1)} ${geometry.control2.x.toFixed(1)} ${geometry.control2.y.toFixed(1)} ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+          const p = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} C ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)} ${p[3].x.toFixed(1)} ${p[3].y.toFixed(1)}`;
         } else if (geometry.type === 'straight' && geometry.start && geometry.end) {
           d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} L ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
         } else if (geometry.type === 'polyline' && Array.isArray(geometry.points) && geometry.points.length >= 2) {
           d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
         }
         if (!d) return;
-        const fromNode = nodesById.get(edge.from);
-        const toNode = nodesById.get(edge.to);
+        groups.forEach(g => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('data-edge-key', key);
+          g.appendChild(path);
+        });
+        const fromNode = (state.worldMap.nodes || []).find(node => node.id === edge.from);
+        const toNode = (state.worldMap.nodes || []).find(node => node.id === edge.to);
         const isCastleApproach = Boolean((fromNode && fromNode.cityApproach) || (toNode && toNode.cityApproach));
-        const startPoint = geometry.start || (geometry.points && geometry.points[0]);
-        const endPoint = geometry.end || (geometry.points && geometry.points[geometry.points.length - 1]);
-        const vertical = startPoint && endPoint && Math.abs(endPoint.y - startPoint.y) > Math.abs(endPoint.x - startPoint.x);
-        const material = isCastleApproach ? 'marble' : 'dirt';
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('data-edge-key', key);
-        path.setAttribute('class', 'road-' + material + '-texture road-' + material + '-' + (vertical ? 'vertical' : 'horizontal'));
-        path.setAttribute('stroke', 'url(#worldmap-' + material + '-' + (vertical ? 'vertical' : 'horizontal') + ')');
-        path.setAttribute('stroke-width', '49');
-        path.setAttribute('stroke-linecap', 'butt');
-        path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('fill', 'none');
-        path.setAttribute('vector-effect', 'none');
-        materialGroup.appendChild(path);
+        const materialPath = document.createElementNS(ns, 'path');
+        materialPath.setAttribute('d', d);
+        materialPath.setAttribute('data-edge-key', key);
+        materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
+        materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
+        materialGroup.appendChild(materialPath);
       });
-      svg.appendChild(materialGroup);
       grid.appendChild(svg);
     }
 
@@ -10830,7 +10764,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v117</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v118</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10895,7 +10829,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v117', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v118', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
