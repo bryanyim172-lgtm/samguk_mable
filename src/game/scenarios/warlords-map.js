@@ -232,7 +232,12 @@ const WARLORDS_190_MAP = (() => {
   southForest:[[7,17],[9,16],[11,18],[10,20],[7,20]],
   centralFarm:[[8,10],[11,9],[14,10],[17,11],[17,14],[14,16],[11,15],[8,14]],
   xuzhouFarm:[[18,12],[21,11],[23,13],[23,16],[20,17],[18,15]],
-  huaiWetland:[[14,16],[17,15],[21,16],[23,18],[21,20],[16,19]]
+  huaiWetland:[[14,16],[17,15],[21,16],[23,18],[21,20],[16,19]],
+  // 산맥 본체와 평야 사이의 완충 지형. 산기슭이 갑자기 평야로 끊기지 않도록 한다.
+  qinlingFoothills:[[1,12],[3,11],[6,13],[8,16],[7,19],[4,20],[1,17]],
+  taihangFoothills:[[9,3],[11,1],[15,2],[16,5],[15,8],[13,10],[11,8],[10,5]],
+  yanshanFoothills:[[17,1],[20,1],[24,3],[24,6],[21,7],[18,5]],
+  loessGullies:[[1,6],[3,5],[5,7],[6,9],[5,12],[3,13],[1,11]]
  };
  const cells=[];
  for(let y=1;y<=rows;y++)for(let x=1;x<=columns;x++){
@@ -251,6 +256,10 @@ const WARLORDS_190_MAP = (() => {
    type='river';
   }else if(inPolygon(px,py,regions.qinling)||inPolygon(px,py,regions.taihang)||inPolygon(px,py,regions.yanshan)){
    type='mountain';
+  }else if(inPolygon(px,py,regions.qinlingFoothills)||inPolygon(px,py,regions.taihangFoothills)||inPolygon(px,py,regions.yanshanFoothills)){
+   type='hills';
+  }else if(inPolygon(px,py,regions.loessGullies)){
+   type='rocky';
   }else if(inPolygon(px,py,regions.huaiWetland)&&riverDistance<2.1){
    type='wetland';
   }else if((riverDistance<1.15&&y>=15)||(x>=22&&y>=15)||(x>=23&&y>=12)){
@@ -276,6 +285,12 @@ const WARLORDS_190_MAP = (() => {
  const decor=[
   {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
   {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
+  // 황하 수계의 주요 지류를 지형 좌표에 맞춰 추가해 강줄기가 지도 전체에서 자연스럽게 이어지도록 한다.
+  {id:'wei-river',kind:'river-secondary',label:'위수',labelX:300,labelY:650,d:path([[3,15],[4,14],[6,13],[7,12],[9,11],[10,10]])},
+  {id:'fen-river',kind:'river-secondary',label:'분수',labelX:490,labelY:280,d:path([[10,2],[10,4],[11,6],[12,7],[13,8]])},
+  {id:'ji-river',kind:'river-secondary',label:'제수',labelX:930,labelY:480,d:path([[22,5],[21,6],[20,7],[18,8],[17,9]])},
+  {id:'qinling-ridge-west',kind:'mountain-ridge',d:path([[1,14],[3,15],[5,16],[7,17],[8,18]])},
+  {id:'taihang-ridge-east',kind:'mountain-ridge',d:path([[12,2],[13,4],[13,6],[14,8],[13,10],[12,12]])},
   // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
   {id:'qinling-pixel-range',kind:'pixel-mountain-range',x:18,y:700,scale:1.02},
   {id:'taihang-pixel-range',kind:'pixel-mountain-range',x:1000,y:105,rotation:90,scale:1.04},
@@ -287,7 +302,10 @@ const WARLORDS_190_MAP = (() => {
   {id:'label-jizhou',kind:'label',label:'冀州',x:850,y:310},
   {id:'label-yanzhou',kind:'label',label:'兗州',x:700,y:610},
   {id:'label-yuzhou',kind:'label',label:'豫州',x:610,y:755},
-  {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735}
+  {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735},
+  {id:'label-bingzhou',kind:'label',label:'并州',x:510,y:180},
+  {id:'label-youzhou',kind:'label',label:'幽州',x:1010,y:155},
+  {id:'label-nanyang',kind:'label',label:'南陽',x:420,y:835}
  ];
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,
