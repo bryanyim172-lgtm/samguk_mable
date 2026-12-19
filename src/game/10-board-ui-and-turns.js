@@ -386,36 +386,66 @@
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
-          const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
-          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart, tile.wallPart);
-
-          if (city.owner) {
-            const m = FACTIONS_META[city.owner];
-            borderCls = isCore
-              ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
-              : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
-            topLabel = isCore
-              ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}${forkTagHtml}</span>`
-              : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}${forkTagHtml}</span>`;
+          const castleSvg = getCastleTileArtworkHtml(city, tile);
+          const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+            Number(city.width) > 0 && Number(city.height) > 0;
+          if (useAtlasCastle) {
+            borderCls = 'border-0 bg-transparent castle-tile-3d';
+            if (isCore) {
+              if (city.owner) {
+                const m = FACTIONS_META[city.owner];
+                topLabel = `<span class="px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-black ${m.text} leading-none shadow-sm">${m.short}★${city.level}${forkTagHtml}</span>`;
+              } else {
+                topLabel = `<span class="px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-black text-[#5c4d3c] leading-none shadow-sm">중립★${city.level}${forkTagHtml}</span>`;
+              }
+              midLabel = `${castleSvg}<span class="lod-core-name relative z-10 font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full px-0.5 rounded-sm bg-[#fff7e6]/75">${city.name}</span>`;
+              botLabel = `<span class="lod-detail relative z-10 px-0.5 rounded-sm bg-[#fff7e6]/90 text-[7px] font-extrabold text-[#8b5e20] leading-none shadow-sm">${Math.round(city.troops / 100) / 10}k</span>`;
+            } else {
+              topLabel = '';
+              midLabel = '';
+              botLabel = '';
+            }
           } else {
-            borderCls = isCore
-              ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
-              : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
-            topLabel = isCore
-              ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}${forkTagHtml}</span>`
-              : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}${forkTagHtml}</span>`;
+            const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
+            if (city.owner) {
+              const m = FACTIONS_META[city.owner];
+              borderCls = isCore
+                ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
+                : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
+              topLabel = isCore
+                ? `<span class="text-[7px] font-black ${m.text} leading-none">${m.short}★${city.level}${forkTagHtml}</span>`
+                : `<span class="lod-detail text-[7px] font-bold ${m.text} leading-none">${subTag}${forkTagHtml}</span>`;
+            } else {
+              borderCls = isCore
+                ? 'border-2 border-[#786550] bg-[#f2e7d3] castle-tile-3d'
+                : 'border border-[#a8967c] bg-[#f8f1e4] castle-tile-3d';
+              topLabel = isCore
+                ? `<span class="text-[7px] font-bold text-[#5c4d3c] leading-none">중립★${city.level}${forkTagHtml}</span>`
+                : `<span class="lod-detail text-[7px] text-[#786550] leading-none">${subTag}${forkTagHtml}</span>`;
+            }
+            midLabel = isCore
+              ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
+              : `${castleSvg}<span class="lod-sub-name text-[7.5px] font-bold text-[#3a2e23] leading-none truncate w-full">${city.name}</span>`;
+            botLabel = isCore
+              ? `<span class="lod-detail text-[7px] font-extrabold text-[#b8862d] leading-none">${Math.round(city.troops / 100) / 10}k</span>`
+              : '';
           }
-
-          midLabel = isCore
-            ? `${castleSvg}<span class="lod-core-name font-royal text-[8.5px] font-black text-[#2d2218] leading-none truncate w-full">${city.name}</span>`
-            : `${castleSvg}<span class="lod-sub-name text-[7.5px] font-bold text-[#3a2e23] leading-none truncate w-full">${city.name}</span>`;
-
-          botLabel = isCore
-            ? `<span class="lod-detail text-[7px] font-extrabold text-[#b8862d] leading-none">${Math.round(city.troops / 100) / 10}k</span>`
-            : '';
         } else if (tile.type === 'facility') {
-          const facSvg = getFacilityArtworkHtml(tile.subtype);
-          if (tile.subtype === 'blackmarket') {
+          const facSvg = getFacilityArtworkHtml(tile);
+          const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+            tile.subtype !== 'fortune' && Boolean(tile.facilityPart);
+          if (useAtlasFacility) {
+            borderCls = 'border-0 bg-transparent castle-tile-3d';
+            if (tile.facilityPart === 'core') {
+              topLabel = '';
+              const nameColor = tile.subtype === 'blackmarket' ? 'text-[#581c87]' : 'text-[#78350f]';
+              midLabel = `${facSvg}<span class="lod-fac-name relative z-10 font-royal text-[8.5px] font-black ${nameColor} leading-none px-0.5 rounded-sm bg-[#fff7e6]/80">${tile.name}</span>`;
+            } else {
+              topLabel = '';
+              midLabel = '';
+              botLabel = '';
+            }
+          } else if (tile.subtype === 'blackmarket') {
             borderCls = 'border-2 border-[#581c87] bg-[#f3e8ff] castle-tile-3d';
             topLabel = `<span class="lod-detail text-[7px] font-black text-[#6b21a8] leading-none">밀거래${forkTagHtml}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#581c87] leading-none">${tile.name}</span>`;
@@ -460,6 +490,15 @@
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
+        if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') {
+          if (tile.type === 'city') {
+            el.style.overflow = 'visible';
+            el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
+          } else if (tile.type === 'facility' && tile.facilityPart) {
+            el.style.overflow = 'visible';
+            el.style.zIndex = tile.facilityPart === 'core' ? '25' : '5';
+          }
+        }
         // v36: 도시 외곽 장식은 별도 오버레이로 그리지 않는다.
         // 지형의 질감은 terrain-* 배경 타일에 통합해 도로 위 장식 겹침을 방지한다.
         el.innerHTML = `
