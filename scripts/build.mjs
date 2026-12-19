@@ -17,7 +17,8 @@ const gameParts = await Promise.all([
   '60-character-tools.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const game = gameParts.join('');
-const diagnostics = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
+const diagnosticsSource = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
+const diagnostics = diagnosticsSource.replaceAll('__APP_VERSION__', String(version.version));
 const lordSprites = await readFile(new URL('../src/assets/lord-walk-sprites.js', import.meta.url), 'utf8');
 
 const expandedGame = game.replace('    /* BUILD:EMBEDDED_LORD_SPRITES */\n', lordSprites);
