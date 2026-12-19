@@ -1744,7 +1744,7 @@
         const path=document.createElementNS(ns,'path');
         path.setAttribute('d',item.d);
         const className = item.kind==='river' ? 'map-river-main'
-          : item.kind==='river-secondary' ? 'map-river-secondary'
+          : (item.kind==='river-secondary'||item.kind==='river-tributary') ? 'map-river-secondary'
           : item.kind==='mountain-mass' ? 'map-mountain-mass'
           : item.kind==='forest-mass' ? 'map-forest-mass'
           : 'map-mountain-ridge';
@@ -1774,7 +1774,7 @@
         ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v86 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v88 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산맥 ' + mountainCount;
