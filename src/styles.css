@@ -1060,17 +1060,17 @@
 @media (prefers-reduced-motion: reduce) { .world-loading-seal, .world-loading-ornament { animation: none !important; } }
 
 
-/* v111 · 이슈 #7 흙길 가도와 성 이벤트 대리석길 타일 텍스처 */
+/* v112 · 기존 SVG 가도 디테일을 살리는 반투명 타일 텍스처 */
 #worldmap-road-network .road-material-textures { pointer-events:none; }
 #worldmap-road-network .road-dirt-texture,
 #worldmap-road-network .road-marble-texture {
   fill:none; stroke-linecap:round; stroke-linejoin:round; shape-rendering:geometricPrecision;
 }
 #worldmap-road-network .road-dirt-texture {
-  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.98;
+  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.38;
 }
 #worldmap-road-network .road-marble-texture {
-  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:1;
+  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:.46;
 }
 #worldmap-road-network image { image-rendering:pixelated; }
 @media (max-width:480px) {
