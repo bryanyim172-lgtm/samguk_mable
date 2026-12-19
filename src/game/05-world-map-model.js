@@ -155,12 +155,14 @@ function validateWorldMapDefinition(definition) {
   if (terrain.columns !== size.columns || terrain.rows !== size.rows) errors.push('Terrain dimensions must match WorldMap size.');
 
   const nodeIds = new Set();
+  const nodeCoords = new Set();
   nodes.forEach((node, index) => {
     if (!node || typeof node.id !== 'string' || !node.id) errors.push('Node ' + index + ' has no valid id.');
     else if (nodeIds.has(node.id)) errors.push('Duplicate node id: ' + node.id);
     else nodeIds.add(node.id);
     if (!node || !Number.isFinite(node.x) || !Number.isFinite(node.y)) errors.push('Node ' + index + ' has invalid coordinates.');
     else if (node.x < 1 || node.y < 1 || node.x > size.columns || node.y > size.rows) errors.push('Node ' + index + ' is outside map bounds.');
+    else { const key = node.x + ':' + node.y; if (nodeCoords.has(key)) errors.push('Overlapping map nodes at coordinate: ' + key); nodeCoords.add(key); }
   });
 
   const edgeIds = new Set();
@@ -232,6 +234,39 @@ function validateWorldMapDefinition(definition) {
     else if (facilityIds.has(facility.id)) errors.push('Duplicate facility id: ' + facility.id);
     else facilityIds.add(facility.id);
     if (!facility || !nodeIds.has(facility.nodeId)) errors.push('Facility ' + index + ' references an unknown node.');
+  });
+
+  const eventNodeIds = new Set();
+  nodes.forEach((node,index)=>{
+    if(!node.eventOwner&&!node.eventId)return;
+    if(!node.eventOwner||typeof node.eventOwner!=='object'||Array.isArray(node.eventOwner)||typeof node.eventOwner.type!=='string'||typeof node.eventOwner.id!=='string'||!node.eventId){
+      errors.push('Node '+index+' must have exactly one scalar eventOwner and eventId.');
+      return;
+    }
+    if(eventNodeIds.has(node.id))errors.push('Node '+node.id+' has multiple event registrations.');
+    eventNodeIds.add(node.id);
+    if(node.eventOwner.type==='city'){
+      if(!cityIds.has(node.eventOwner.id)||node.cityId!==node.eventOwner.id||node.tileType!=='road'||!node.cityApproach)errors.push('Invalid city event ownership on node '+node.id+'.');
+      if(node.eventId!=='city:'+node.eventOwner.id)errors.push('City eventId mismatch on node '+node.id+'.');
+    }else if(node.eventOwner.type==='facility'){
+      if(!facilityIds.has(node.eventOwner.id)||node.tileType!=='facility')errors.push('Invalid facility event ownership on node '+node.id+'.');
+    }else errors.push('Unsupported event owner type on node '+node.id+'.');
+  });
+
+  // A castle must be one contiguous orthogonal footprint, not scattered city tiles.
+  cities.forEach(city=>{
+    const parts=nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'));
+    if(!parts.length)return;
+    const byCoord=new Map(parts.map(node=>[node.x+':'+node.y,node]));
+    const seen=new Set(),queue=[parts[0]];
+    while(queue.length){
+      const node=queue.shift(),key=node.x+':'+node.y;
+      if(seen.has(key))continue;
+      seen.add(key);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const next=byCoord.get((node.x+dx)+':'+(node.y+dy));if(next&&!seen.has(next.x+':'+next.y))queue.push(next);});
+    }
+    if(seen.size!==parts.length)errors.push('Castle footprint is disconnected for city '+city.id+'.');
+    if(!parts.some(node=>node.zonePart==='core'))errors.push('Castle footprint has no core for city '+city.id+'.');
   });
 
   if (definition.legacy) {
