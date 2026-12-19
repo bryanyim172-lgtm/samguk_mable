@@ -1087,3 +1087,41 @@
   #worldmap-road-network .road-dirt-texture { stroke-width:8.2; }
   #worldmap-road-network .road-marble-texture { stroke-width:8.8; }
 }
+
+
+/* v114: 제공된 흙길 타일의 핵심 비율에 맞춰 가도 본체를 타일 폭으로 확장.
+   주황색 이동 가능 셀 오버레이는 별도 계층이므로 이 규칙에서 변경하지 않는다. */
+#worldmap-road-network .road-shadow {
+  stroke:#514735;
+  stroke-width:40;
+  opacity:.48;
+}
+#worldmap-road-network .road-earth {
+  stroke:#a87943;
+  stroke-width:34;
+}
+#worldmap-road-network .road-center {
+  stroke:#d5b77f;
+  stroke-width:27;
+}
+#worldmap-road-network .road-wear {
+  stroke:#f2dfb7;
+  stroke-width:1.5;
+  stroke-dasharray:2.5 8;
+  opacity:.82;
+}
+#worldmap-road-network .road-dirt-texture {
+  stroke-width:26;
+  opacity:.88;
+}
+#worldmap-road-network .road-marble-texture {
+  stroke-width:29;
+  opacity:.94;
+}
+@media (max-width:480px) {
+  #worldmap-road-network .road-shadow { stroke-width:38; }
+  #worldmap-road-network .road-earth { stroke-width:32; }
+  #worldmap-road-network .road-center { stroke-width:25; }
+  #worldmap-road-network .road-dirt-texture { stroke-width:24; }
+  #worldmap-road-network .road-marble-texture { stroke-width:27; }
+}
