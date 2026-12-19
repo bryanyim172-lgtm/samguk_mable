@@ -1887,7 +1887,7 @@
       if (priorBadge) priorBadge.remove();
     }
 
-    // v128: 가도 셀에서 지형 물결 오버레이를 차단하고 1×1 아틀라스 타일은 유지한다.
+    // v129: 가도 경로 안내의 이동 점선 애니메이션을 제거하고 1×1 아틀라스 타일을 유지한다.
     // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');

@@ -280,9 +280,10 @@
     @keyframes dashMarch {
       to { stroke-dashoffset: -24; }
     }
+    /* v129: 가도 위를 따라 흐르는 점선 애니메이션을 제거하고 정적인 경로 안내만 유지한다. */
     .route-guide-line {
-      stroke-dasharray: 6 6;
-      animation: dashMarch 0.8s linear infinite;
+      stroke-dasharray: none !important;
+      animation: none !important;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -781,11 +782,6 @@
       z-index: 5;
     }
 
-    /* 가도 셀에는 하천·연안 지형의 수평 물결 오버레이를 표시하지 않는다. */
-    #board-grid .worldmap-road-cell::after {
-      content: none !important;
-      display: none !important;
-    }
     #board-grid .worldmap-road-cell[data-road-sprite]::before {
       content: "";
       position: absolute;
