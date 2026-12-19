@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v125 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v126 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -790,15 +790,20 @@
     #board-grid .worldmap-road-cell[data-road-sprite]::before {
       content: "";
       position: absolute;
-      inset: 0;
+      left: 50%;
+      top: 50%;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
       z-index: 0;
       pointer-events: none;
       background-image: var(--road-atlas-url);
       background-repeat: no-repeat;
-      background-size: 198.375px 149.5px;
+      background-size: 276px 208px;
       background-position: var(--road-sprite-x) var(--road-sprite-y);
       image-rendering: pixelated;
-      transform: rotate(var(--road-sprite-rotation, 0deg));
+      transform: rotate(var(--road-sprite-rotation, 0deg)) scale(.71875);
       transform-origin: center;
     }
     #board-grid .worldmap-road-cell > span {
@@ -1441,7 +1446,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v125 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v126 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1555,7 +1560,7 @@ const WARLORDS_CASTLE_ATLAS_RECTS = [
   [[204,1157,308,308],[704,1169,310,298],[1198,1166,325,305],[1700,1166,325,305],[2193,1144,345,344]]
 ];
 // Issue #7 · 1×1 도로 스프라이트 아틀라스
-// GitHub 첨부 원본을 CSS 배경 이미지로 사용한다. 단일 HTML 오프라인 패키징은 후속 단계에서 빌드 시 인라인 처리한다.
+// 원본 PNG는 276×208, 타일은 64×64이며 외곽 여백 4px, 타일 간격 4px.
 const WORLD_ROAD_DIRT_ATLAS_URL = 'https://github.com/user-attachments/assets/b82fbfe5-85d8-4463-b5ac-f8e6de3f7b2c';
 const WORLD_ROAD_MARBLE_ATLAS_URL = 'https://github.com/user-attachments/assets/baac9b3a-cf76-469a-b5ad-586c2d8eafca';
 const WORLD_ROAD_ATLAS_LAYOUT = Object.freeze({ tileSize:64, padding:4, gap:4, columns:4, rows:3 });
@@ -3950,7 +3955,7 @@ const WARLORDS_190_MAP = (() => {
       if (priorBadge) priorBadge.remove();
     }
 
-    // v125: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
+    // v126: 실제 1×1 아틀라스 타일을 도로 그래프 연결 방향에 맞춰 배치한다.
     // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
@@ -3993,18 +3998,23 @@ const WARLORDS_190_MAP = (() => {
           return {row:2,col:3,rotation};
         }
         if (count === 2) {
-          if (connections.has('E') && connections.has('W')) return {row:0,col:variant,rotation:0};
-          if (connections.has('N') && connections.has('S')) {
-            return {row:variant === 0 ? 1 : 2,col:variant === 0 ? 2 : variant === 1 ? 3 : 0,rotation:0};
+          if (connections.has('E') && connections.has('W')) {
+            return {row:0,col:variant,rotation:0};
           }
-          // Atlas corner 기본 방향은 서쪽+남쪽이며 90도 단위로 회전한다.
-          const rotation = connections.has('W') && connections.has('S') ? 0
-            : connections.has('N') && connections.has('W') ? 90
-            : connections.has('N') && connections.has('E') ? 180 : 270;
+          if (connections.has('N') && connections.has('S')) {
+            // 세로 직선은 상하가 모두 열린 전용 타일 3종만 순환한다.
+            const verticalVariants = [{row:1,col:2},{row:1,col:3},{row:2,col:0}];
+            return {...verticalVariants[variant],rotation:0};
+          }
+          // 원본 코너 타일의 기본 연결은 동쪽+남쪽(ES).
+          // ES=0°, SW=90°, NW=180°, NE=270°.
+          const rotation = connections.has('E') && connections.has('S') ? 0
+            : connections.has('S') && connections.has('W') ? 90
+            : connections.has('N') && connections.has('W') ? 180 : 270;
           return {row:1,col:0,rotation};
         }
         if (count === 3) {
-          // Atlas T자 기본 방향은 북쪽만 막힌 형태(W+E+S).
+          // 원본 T 타일은 북쪽이 막히고 동/서/남이 연결된다.
           const missing = directionOrder.find(dir => !connections.has(dir));
           const rotation = ({N:0,E:90,S:180,W:270})[missing];
           return {row:2,col:1,rotation};
@@ -4012,7 +4022,6 @@ const WARLORDS_190_MAP = (() => {
         return {row:2,col:2,rotation:0};
       };
 
-      const scale = 46 / WORLD_ROAD_ATLAS_LAYOUT.tileSize;
       nodes.forEach(node => {
         if (!node || node.tileType !== 'road' || node.facilityType ||
             node.zonePart === 'core' || node.zonePart === 'wall') return;
@@ -4023,10 +4032,9 @@ const WARLORDS_190_MAP = (() => {
         const tileEl = document.getElementById('tile-el-' + tileIndex);
         if (!tileEl) return;
 
-        const linked = neighbors.get(node.id) || [];
         const connections = new Set();
         let cityDirection = null;
-        linked.forEach(other => {
+        (neighbors.get(node.id) || []).forEach(other => {
           const direction = directionBetween(node, other);
           if (!direction) return;
           connections.add(direction);
@@ -4041,8 +4049,8 @@ const WARLORDS_190_MAP = (() => {
 
         tileEl.dataset.roadSprite = material + '-' + sprite.row + '-' + sprite.col;
         tileEl.style.setProperty('--road-atlas-url', 'url("' + atlasUrl + '")');
-        tileEl.style.setProperty('--road-sprite-x', (-x * scale) + 'px');
-        tileEl.style.setProperty('--road-sprite-y', (-y * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-x', (-x) + 'px');
+        tileEl.style.setProperty('--road-sprite-y', (-y) + 'px');
         tileEl.style.setProperty('--road-sprite-rotation', sprite.rotation + 'deg');
         tileEl.style.zIndex = '5';
       });
@@ -10838,7 +10846,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v125</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v126</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10903,7 +10911,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v125', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v126', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {

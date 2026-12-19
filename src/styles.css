@@ -783,15 +783,20 @@
     #board-grid .worldmap-road-cell[data-road-sprite]::before {
       content: "";
       position: absolute;
-      inset: 0;
+      left: 50%;
+      top: 50%;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
       z-index: 0;
       pointer-events: none;
       background-image: var(--road-atlas-url);
       background-repeat: no-repeat;
-      background-size: 198.375px 149.5px;
+      background-size: 276px 208px;
       background-position: var(--road-sprite-x) var(--road-sprite-y);
       image-rendering: pixelated;
-      transform: rotate(var(--road-sprite-rotation, 0deg));
+      transform: rotate(var(--road-sprite-rotation, 0deg)) scale(.71875);
       transform-origin: center;
     }
     #board-grid .worldmap-road-cell > span {

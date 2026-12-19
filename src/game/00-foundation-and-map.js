@@ -1930,18 +1930,23 @@
           return {row:2,col:3,rotation};
         }
         if (count === 2) {
-          if (connections.has('E') && connections.has('W')) return {row:0,col:variant,rotation:0};
-          if (connections.has('N') && connections.has('S')) {
-            return {row:variant === 0 ? 1 : 2,col:variant === 0 ? 2 : variant === 1 ? 3 : 0,rotation:0};
+          if (connections.has('E') && connections.has('W')) {
+            return {row:0,col:variant,rotation:0};
           }
-          // Atlas corner 기본 방향은 서쪽+남쪽이며 90도 단위로 회전한다.
-          const rotation = connections.has('W') && connections.has('S') ? 0
-            : connections.has('N') && connections.has('W') ? 90
-            : connections.has('N') && connections.has('E') ? 180 : 270;
+          if (connections.has('N') && connections.has('S')) {
+            // 세로 직선은 상하가 모두 열린 전용 타일 3종만 순환한다.
+            const verticalVariants = [{row:1,col:2},{row:1,col:3},{row:2,col:0}];
+            return {...verticalVariants[variant],rotation:0};
+          }
+          // 원본 코너 타일의 기본 연결은 동쪽+남쪽(ES).
+          // ES=0°, SW=90°, NW=180°, NE=270°.
+          const rotation = connections.has('E') && connections.has('S') ? 0
+            : connections.has('S') && connections.has('W') ? 90
+            : connections.has('N') && connections.has('W') ? 180 : 270;
           return {row:1,col:0,rotation};
         }
         if (count === 3) {
-          // Atlas T자 기본 방향은 북쪽만 막힌 형태(W+E+S).
+          // 원본 T 타일은 북쪽이 막히고 동/서/남이 연결된다.
           const missing = directionOrder.find(dir => !connections.has(dir));
           const rotation = ({N:0,E:90,S:180,W:270})[missing];
           return {row:2,col:1,rotation};
@@ -1949,7 +1954,6 @@
         return {row:2,col:2,rotation:0};
       };
 
-      const scale = 46 / WORLD_ROAD_ATLAS_LAYOUT.tileSize;
       nodes.forEach(node => {
         if (!node || node.tileType !== 'road' || node.facilityType ||
             node.zonePart === 'core' || node.zonePart === 'wall') return;
@@ -1960,10 +1964,9 @@
         const tileEl = document.getElementById('tile-el-' + tileIndex);
         if (!tileEl) return;
 
-        const linked = neighbors.get(node.id) || [];
         const connections = new Set();
         let cityDirection = null;
-        linked.forEach(other => {
+        (neighbors.get(node.id) || []).forEach(other => {
           const direction = directionBetween(node, other);
           if (!direction) return;
           connections.add(direction);
@@ -1978,8 +1981,8 @@
 
         tileEl.dataset.roadSprite = material + '-' + sprite.row + '-' + sprite.col;
         tileEl.style.setProperty('--road-atlas-url', 'url("' + atlasUrl + '")');
-        tileEl.style.setProperty('--road-sprite-x', (-x * scale) + 'px');
-        tileEl.style.setProperty('--road-sprite-y', (-y * scale) + 'px');
+        tileEl.style.setProperty('--road-sprite-x', (-x) + 'px');
+        tileEl.style.setProperty('--road-sprite-y', (-y) + 'px');
         tileEl.style.setProperty('--road-sprite-rotation', sprite.rotation + 'deg');
         tileEl.style.zIndex = '5';
       });
