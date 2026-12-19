@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v87 · 회수 북안 가도 ID 중복 수정</title>
+  <title>삼국지 천하쟁패 261219 v88 · 중국 지형 네트워크 1차 고도화</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -832,7 +832,28 @@
 
 /* v81: crisp pixel-art terrain atlas */
 #worldmap-terrain-layer image { image-rendering: pixelated; }
-#worldmap-terrain-layer [data-terrain-type] { opacity: .96; }</style>
+#worldmap-terrain-layer [data-terrain-type] { opacity: .96; }
+/* v88: 산기슭·지류·지역명이 서로 묻히지 않도록 지형 레이어의 위계를 정리한다. */
+#worldmap-terrain-layer .map-river-secondary {
+  stroke:#72aabd;
+  stroke-width:13;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.76;
+}
+#worldmap-terrain-layer .map-river-label {
+  paint-order:stroke;
+  stroke:rgba(226,235,211,.88);
+  stroke-width:4px;
+  stroke-linejoin:round;
+}
+#worldmap-terrain-layer .map-region-label {
+  paint-order:stroke;
+  stroke:rgba(231,222,185,.58);
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
+</style>
 
   </head>
 <body class="flex justify-center items-center">
@@ -1122,7 +1143,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v87 · 회수 북안 가도 ID 중복 수정</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v88 · 중국 지형 네트워크 1차 고도화</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1449,7 +1470,12 @@ const WARLORDS_190_MAP = (() => {
   southForest:[[7,17],[9,16],[11,18],[10,20],[7,20]],
   centralFarm:[[8,10],[11,9],[14,10],[17,11],[17,14],[14,16],[11,15],[8,14]],
   xuzhouFarm:[[18,12],[21,11],[23,13],[23,16],[20,17],[18,15]],
-  huaiWetland:[[14,16],[17,15],[21,16],[23,18],[21,20],[16,19]]
+  huaiWetland:[[14,16],[17,15],[21,16],[23,18],[21,20],[16,19]],
+  // 산맥 본체와 평야 사이의 완충 지형. 산기슭이 갑자기 평야로 끊기지 않도록 한다.
+  qinlingFoothills:[[1,12],[3,11],[6,13],[8,16],[7,19],[4,20],[1,17]],
+  taihangFoothills:[[9,3],[11,1],[15,2],[16,5],[15,8],[13,10],[11,8],[10,5]],
+  yanshanFoothills:[[17,1],[20,1],[24,3],[24,6],[21,7],[18,5]],
+  loessGullies:[[1,6],[3,5],[5,7],[6,9],[5,12],[3,13],[1,11]]
  };
  const cells=[];
  for(let y=1;y<=rows;y++)for(let x=1;x<=columns;x++){
@@ -1468,6 +1494,10 @@ const WARLORDS_190_MAP = (() => {
    type='river';
   }else if(inPolygon(px,py,regions.qinling)||inPolygon(px,py,regions.taihang)||inPolygon(px,py,regions.yanshan)){
    type='mountain';
+  }else if(inPolygon(px,py,regions.qinlingFoothills)||inPolygon(px,py,regions.taihangFoothills)||inPolygon(px,py,regions.yanshanFoothills)){
+   type='hills';
+  }else if(inPolygon(px,py,regions.loessGullies)){
+   type='rocky';
   }else if(inPolygon(px,py,regions.huaiWetland)&&riverDistance<2.1){
    type='wetland';
   }else if((riverDistance<1.15&&y>=15)||(x>=22&&y>=15)||(x>=23&&y>=12)){
@@ -1493,6 +1523,12 @@ const WARLORDS_190_MAP = (() => {
  const decor=[
   {id:'huanghe',kind:'river',label:'황하',labelX:610,labelY:382,d:'M 58 380 C 210 350 295 400 438 414 S 720 420 850 398 S 1040 386 1164 430'},
   {id:'huai',kind:'river-secondary',label:'회수',labelX:785,labelY:916,d:'M 330 920 C 475 870 620 890 760 884 S 1010 932 1160 900'},
+  // 황하 수계의 주요 지류를 지형 좌표에 맞춰 추가해 강줄기가 지도 전체에서 자연스럽게 이어지도록 한다.
+  {id:'wei-river',kind:'river-secondary',label:'위수',labelX:300,labelY:650,d:path([[3,15],[4,14],[6,13],[7,12],[9,11],[10,10]])},
+  {id:'fen-river',kind:'river-secondary',label:'분수',labelX:490,labelY:280,d:path([[10,2],[10,4],[11,6],[12,7],[13,8]])},
+  {id:'ji-river',kind:'river-secondary',label:'제수',labelX:930,labelY:480,d:path([[22,5],[21,6],[20,7],[18,8],[17,9]])},
+  {id:'qinling-ridge-west',kind:'mountain-ridge',d:path([[1,14],[3,15],[5,16],[7,17],[8,18]])},
+  {id:'taihang-ridge-east',kind:'mountain-ridge',d:path([[12,2],[13,4],[13,6],[14,8],[13,10],[12,12]])},
   // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
   {id:'qinling-pixel-range',kind:'pixel-mountain-range',x:18,y:700,scale:1.02},
   {id:'taihang-pixel-range',kind:'pixel-mountain-range',x:1000,y:105,rotation:90,scale:1.04},
@@ -1504,7 +1540,10 @@ const WARLORDS_190_MAP = (() => {
   {id:'label-jizhou',kind:'label',label:'冀州',x:850,y:310},
   {id:'label-yanzhou',kind:'label',label:'兗州',x:700,y:610},
   {id:'label-yuzhou',kind:'label',label:'豫州',x:610,y:755},
-  {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735}
+  {id:'label-xuzhou',kind:'label',label:'徐州',x:1030,y:735},
+  {id:'label-bingzhou',kind:'label',label:'并州',x:510,y:180},
+  {id:'label-youzhou',kind:'label',label:'幽州',x:1010,y:155},
+  {id:'label-nanyang',kind:'label',label:'南陽',x:420,y:835}
  ];
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,
@@ -3257,7 +3296,7 @@ const WARLORDS_190_MAP = (() => {
         const path=document.createElementNS(ns,'path');
         path.setAttribute('d',item.d);
         const className = item.kind==='river' ? 'map-river-main'
-          : item.kind==='river-secondary' ? 'map-river-secondary'
+          : (item.kind==='river-secondary'||item.kind==='river-tributary') ? 'map-river-secondary'
           : item.kind==='mountain-mass' ? 'map-mountain-mass'
           : item.kind==='forest-mass' ? 'map-forest-mass'
           : 'map-mountain-ridge';
@@ -3287,7 +3326,7 @@ const WARLORDS_190_MAP = (() => {
         ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v86 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v88 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산맥 ' + mountainCount;
