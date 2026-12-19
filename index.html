@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v111 · 흙길 가도·성 이벤트 대리석길 적용</title>
+  <title>삼국지 천하쟁패 261219 v112 · 기존 가도 디테일 보존 및 타일 질감 조정</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1067,17 +1067,17 @@
 @media (prefers-reduced-motion: reduce) { .world-loading-seal, .world-loading-ornament { animation: none !important; } }
 
 
-/* v111 · 이슈 #7 흙길 가도와 성 이벤트 대리석길 타일 텍스처 */
+/* v112 · 기존 SVG 가도 디테일을 살리는 반투명 타일 텍스처 */
 #worldmap-road-network .road-material-textures { pointer-events:none; }
 #worldmap-road-network .road-dirt-texture,
 #worldmap-road-network .road-marble-texture {
   fill:none; stroke-linecap:round; stroke-linejoin:round; shape-rendering:geometricPrecision;
 }
 #worldmap-road-network .road-dirt-texture {
-  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.98;
+  stroke:url(#worldmap-dirt-road-pattern); stroke-width:9.6; opacity:.38;
 }
 #worldmap-road-network .road-marble-texture {
-  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:1;
+  stroke:url(#worldmap-marble-road-pattern); stroke-width:10.4; opacity:.46;
 }
 #worldmap-road-network image { image-rendering:pixelated; }
 @media (max-width:480px) {
@@ -10750,7 +10750,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v111</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v112</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10815,7 +10815,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v111', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v112', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
