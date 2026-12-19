@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v101 · 특수 시설 및 본진 출발 개선</title>
+  <title>삼국지 천하쟁패 261219 v102 · 가도 표시 간소화</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -4393,19 +4393,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const rOwner = (tile.type === 'road' && tile.roadOwner) ? tile.roadOwner : null;
         let borderCls = rOwner ? `tile-corridor-${rOwner}` : (idx >= 90 ? 'border tile-road-inner' : 'border tile-road-outer');
         const terrainInfo = tile.type === 'road' ? getTerrainTileInfo(idx) : null;
-        let topLabel = `<span class="lod-detail text-[7px] text-[#8c7353] font-bold leading-none">${idx + 1}${forkFlag ? '🔀' : ''}</span>`;
+        // 가도는 배경 지형과 도로 선형만으로 표현한다. 번호·지형명·지형 아이콘은 표시하지 않는다.
+        let topLabel = '';
         let midLabel = forkFlag
           ? `${getRoadArtworkHtml(idx, true)}<span class="font-royal text-[7px] font-black text-[#6b21a8] leading-none">갈림길</span>`
-          : `${getRoadConnectivityArtworkHtml(idx)}<span class="lod-detail text-[8px] text-[#9e835c] leading-none">${terrainInfo ? `${terrainInfo.icon} ${terrainInfo.label}` : (idx >= 90 ? '산길' : '가도')}</span>`;
+          : getRoadConnectivityArtworkHtml(idx);
         let botLabel = '';
 
         if (tile.cityApproach) {
           const city = getCityByTile(tile);
           const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
           borderCls = ownerMeta ? `border-2 ${ownerMeta.border} ${ownerMeta.bg}` : 'border-2 border-[#a67c46] bg-[#ead9b8]';
-          topLabel = '<span class="text-[7px] font-black ' + (ownerMeta ? ownerMeta.text : 'text-[#78350f]') + ' leading-none">' + (ownerMeta ? ownerMeta.short : '중립') + ' · 성 접근</span>';
-          midLabel = '<span class="text-[16px] leading-none">🛣️</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
-          botLabel = '<span class="lod-detail text-[7px] font-bold text-[#8b5e34]">성 소속 가도</span>';
+          topLabel = '';
+          midLabel = '<span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          botLabel = '';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
@@ -4482,9 +4483,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         // v57: 캐릭터는 HTML 타일 내부에 생성하지 않고 전용 Canvas에서만 렌더링한다.
 
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
-        if (terrainInfo && !forkFlag && !tile.cityApproach) {
-          topLabel = `<span class="text-[7px] text-[#5c4d3c] font-black leading-none">${idx + 1} ${terrainInfo.icon}</span>`;
-        }
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
         // v36: 도시 외곽 장식은 별도 오버레이로 그리지 않는다.
