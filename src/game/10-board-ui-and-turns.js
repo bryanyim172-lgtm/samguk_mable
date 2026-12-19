@@ -207,6 +207,7 @@
       });
     }
 
+    // v134: looping soundtrack with user-controlled playback and volume.
     const BACKGROUND_MUSIC_PREF_KEY = 'samgukji_background_music_enabled_v1';
     const BACKGROUND_MUSIC_VOLUME_KEY = 'samgukji_background_music_volume_v1';
 
