@@ -824,4 +824,3 @@
 /* v81: crisp pixel-art terrain atlas */
 #worldmap-terrain-layer image { image-rendering: pixelated; }
 #worldmap-terrain-layer [data-terrain-type] { opacity: .96; }
-#board-grid[data-map-id="map-warlords-190-v1"] { background:#607b4d !important; }
