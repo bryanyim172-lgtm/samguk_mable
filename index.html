@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v123 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v124 · BUILD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1422,7 +1422,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v123 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v124 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3943,32 +3943,13 @@ const WARLORDS_190_MAP = (() => {
       svg.setAttribute('width', '100%');
       svg.setAttribute('height', '100%');
       svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-tile-renderer');
-      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:crispEdges;';
+      svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg road-centerline-renderer');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;shape-rendering:geometricPrecision;';
       svg.setAttribute('aria-hidden', 'true');
 
       const nodes = map.nodes || [];
       const nodeById = new Map(nodes.map(node => [node.id, node]));
-      const neighbors = new Map(nodes.map(node => [node.id, new Set()]));
-      const opposite = {N:'S', E:'W', S:'N', W:'E'};
-      const directionFor = (a, b) => {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        if (dx === 1 && dy === 0) return 'E';
-        if (dx === -1 && dy === 0) return 'W';
-        if (dx === 0 && dy === 1) return 'S';
-        if (dx === 0 && dy === -1) return 'N';
-        return null;
-      };
       const isRoad = node => Boolean(node && node.tileType === 'road' && !node.facilityType && node.zonePart !== 'core' && node.zonePart !== 'wall');
-      (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
-        if (!isRoad(from) || !isRoad(to)) return;
-        const direction = directionFor(from, to);
-        if (!direction) return;
-        neighbors.get(from.id).add(direction);
-        neighbors.get(to.id).add(opposite[direction]);
-      });
-
       const create = (tag, attrs, parent) => {
         const element = document.createElementNS(ns, tag);
         Object.entries(attrs || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
@@ -3976,48 +3957,38 @@ const WARLORDS_190_MAP = (() => {
         return element;
       };
       const defs = create('defs', {}, svg);
-      const pattern = create('pattern', {id:'road-dirt-texture',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
+      const pattern = create('pattern', {id:'world-road-dirt-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
       create('image', {href:WORLD_ROAD_TILE_DATA_URI,x:0,y:0,width:49,height:49,preserveAspectRatio:'none'}, pattern);
-      const roadLayer = create('g', {class:'road-topology-tiles'}, svg);
-      const ordered = ['N','E','S','W'];
-      const arm = {
-        N:'M 14 24.5 L 14 0 L 35 0 L 35 24.5 Z',
-        E:'M 24.5 14 L 49 14 L 49 35 L 24.5 35 Z',
-        S:'M 14 24.5 L 35 24.5 L 35 49 L 14 49 Z',
-        W:'M 0 14 L 24.5 14 L 24.5 35 L 0 35 Z'
-      };
-      const palette = {
-        dirt:{edge:'#64513b',shadow:'#806344',base:'#b28b58',light:'#d2b17a'},
-        marble:{edge:'#77705f',shadow:'#aaa08d',base:'#d1c7b2',light:'#eee6d7'}
-      };
+      const marblePattern = create('pattern', {id:'world-road-marble-pattern',patternUnits:'userSpaceOnUse',width:49,height:49}, defs);
+      create('rect', {x:0,y:0,width:49,height:49,fill:'#cfc5b0'}, marblePattern);
+      create('path', {d:'M0 16.3H49 M0 32.6H49 M16.3 0V49 M32.6 0V49',stroke:'#a99f8d','stroke-width':1,opacity:.72}, marblePattern);
+      const layer = create('g', {class:'road-edge-centerlines'}, svg);
+      const seen = new Set();
 
-      nodes.forEach(node => {
-        if (!isRoad(node)) return;
-        const dirs = neighbors.get(node.id) || new Set();
-        if (!dirs.size) return;
-        const x = 12 + (node.x - 0.5) * 49;
-        const y = 12 + (node.y - 0.5) * 49;
-        const group = create('g', {
-          class:node.cityApproach ? 'road-topology-tile road-marble-tile' : 'road-topology-tile road-dirt-tile',
-          'data-road-node':node.id,
-          'data-road-shape':ordered.filter(d=>dirs.has(d)).join(''),
-          transform:'translate(' + (x - 24.5).toFixed(2) + ' ' + (y - 24.5).toFixed(2) + ')'
-        }, roadLayer);
-        const paths = ordered.filter(d=>dirs.has(d)).map(d=>arm[d]);
-        const silhouette = ['M 14 14 H 35 V 35 H 14 Z'].concat(paths).join(' ');
-        const colors = node.cityApproach ? palette.marble : palette.dirt;
-        create('path',{d:silhouette,fill:colors.shadow,stroke:colors.edge,'stroke-width':2.2,'stroke-linejoin':'round','fill-rule':'nonzero'},group);
-        if (node.cityApproach) {
-          create('path',{d:silhouette,fill:colors.base,stroke:'none','fill-rule':'nonzero',transform:'translate(0.5 0.5)'},group);
-          create('path',{d:silhouette,fill:'none',stroke:colors.light,'stroke-width':1.2,'stroke-linejoin':'round',opacity:0.85},group);
-          // 대리석 접근로는 실제 돌판처럼 보이도록 짧은 이음선을 타일 내부에만 배치한다.
-          create('path',{d:'M 17 18 H 32 M 17 31 H 32 M 18 17 V 32 M 31 17 V 32',fill:'none',stroke:'#a99f8b','stroke-width':0.8,opacity:0.65},group);
+      (map.edges || []).forEach(edge => {
+        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
+        if (!isRoad(from) || !isRoad(to)) return;
+        const pair = [edge.from, edge.to].sort().join('|');
+        if (seen.has(pair)) return;
+        seen.add(pair);
+        const g = edge.geometry || {};
+        const point = node => ({x:12 + (node.x - 0.5) * 49, y:12 + (node.y - 0.5) * 49});
+        const p0 = g.start && Number.isFinite(g.start.x) ? g.start : point(from);
+        const p1 = g.end && Number.isFinite(g.end.x) ? g.end : point(to);
+        let d = 'M ' + p0.x + ' ' + p0.y + ' ';
+        if (g.type === 'quadratic' && g.control && Number.isFinite(g.control.x) && Number.isFinite(g.control.y)) {
+          d += 'Q ' + g.control.x + ' ' + g.control.y + ' ' + p1.x + ' ' + p1.y;
+        } else if (g.type === 'cubic' && g.control1 && g.control2) {
+          d += 'C ' + g.control1.x + ' ' + g.control1.y + ' ' + g.control2.x + ' ' + g.control2.y + ' ' + p1.x + ' ' + p1.y;
         } else {
-          create('path',{d:silhouette,fill:'url(#road-dirt-texture)',stroke:'none','fill-rule':'nonzero'},group);
-          create('path',{d:silhouette,fill:'none',stroke:colors.light,'stroke-width':0.9,'stroke-linejoin':'round',opacity:0.62},group);
+          d += 'L ' + p1.x + ' ' + p1.y;
         }
-        // 교차부 중앙을 둥글게 정리해 타일 사이의 틈을 방지한다.
-        create('circle',{cx:24.5,cy:24.5,r:10.6,fill:node.cityApproach?colors.base:'url(#road-dirt-texture)',stroke:colors.edge,'stroke-width':1.1},group);
+        const marble = Boolean(from.cityApproach || to.cityApproach);
+        const texture = marble ? 'url(#world-road-marble-pattern)' : 'url(#world-road-dirt-pattern)';
+        const group = create('g', {class:marble ? 'world-road-edge world-road-marble' : 'world-road-edge world-road-dirt','data-road-edge':edge.id}, layer);
+        create('path', {d,fill:'none',stroke:marble?'#746b5c':'#765a39','stroke-width':31,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.92}, group);
+        create('path', {d,fill:'none',stroke:texture,'stroke-width':27,'stroke-linecap':'round','stroke-linejoin':'round'}, group);
+        create('path', {d,fill:'none',stroke:marble?'#eee6d7':'#ddc18f','stroke-width':1.1,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.7}, group);
       });
       grid.appendChild(svg);
     }
@@ -10812,7 +10783,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v123</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v124</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10877,7 +10848,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v123', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v124', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
