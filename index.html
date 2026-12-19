@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v86 · 진단 배지 고정 표시 및 렌더 순서 추적</title>
+  <title>삼국지 천하쟁패 261219 v87 · 회수 북안 가도 ID 중복 수정</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1122,7 +1122,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v86 · 진단 배지 고정 표시 및 렌더 순서 추적</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v87 · 진단 배지 고정 표시 및 렌더 순서 추적</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1394,11 +1394,15 @@ const WARLORDS_190_MAP = (() => {
  ].forEach(a=>addRoad(...a));
  const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
  const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
+ const edgeIdOccurrences=Object.create(null);
  const edge=(a,b,label,cost=1)=>{
   const p=xy(a),q=xy(b),dx=q.x-p.x,dy=q.y-p.y,len=Math.max(1,Math.hypot(dx,dy));
   const bend=((a.legacyIndex*7+b.legacyIndex*11)%5-2)*3.2;
   const control={x:(p.x+q.x)/2-dy/len*bend,y:(p.y+q.y)/2+dx/len*bend};
-  const geom={type:'quadratic',coordinateSpace:'board-svg',start:p,control,end:q},id='edge-'+a.id+'-'+b.id;
+  const geom={type:'quadratic',coordinateSpace:'board-svg',start:p,control,end:q};
+  const pairKey=a.id+'-'+b.id,occurrence=(edgeIdOccurrences[pairKey]||0)+1;
+  edgeIdOccurrences[pairKey]=occurrence;
+  const id='edge-'+pairKey+(occurrence>1?'-'+occurrence:'');
   edges.push({id,from:a.id,to:b.id,kind:'road',label,bidirectional:true,movementCost:cost,geometry:geom});
   edges.push({id:id+'-reverse',from:b.id,to:a.id,kind:'road',label:label+' 역방향',bidirectional:true,movementCost:cost,geometry:{type:'quadratic',coordinateSpace:'board-svg',start:q,control,end:p}});
  };
