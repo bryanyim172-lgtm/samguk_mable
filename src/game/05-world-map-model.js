@@ -120,7 +120,7 @@ function createWarlords190MapDefinition(tiles, cities, scenarioId) {
     terrain:{...source.terrain,cells:source.terrain.cells.map(cell=>({...cell,animationTags:(cell.animationTags||[]).slice()}))},
     nodes,
     edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
-    cities:cityEntities, facilities:[], decor:source.decor.map(item=>({...item})),
+    cities:cityEntities, facilities:(source.facilities||[]).map(facility=>({...facility})), decor:source.decor.map(item=>({...item})),
     artDataUri:source.artDataUri || '', artUrl:source.artUrl || '',
     legacy:{indexToNodeId,nodeIdToIndex}
   };
