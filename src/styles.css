@@ -826,3 +826,23 @@
 /* v81: crisp pixel-art terrain atlas */
 #worldmap-terrain-layer image { image-rendering: pixelated; }
 #worldmap-terrain-layer [data-terrain-type] { opacity: .96; }
+/* v88: 산기슭·지류·지역명이 서로 묻히지 않도록 지형 레이어의 위계를 정리한다. */
+#worldmap-terrain-layer .map-river-secondary {
+  stroke:#72aabd;
+  stroke-width:13;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.76;
+}
+#worldmap-terrain-layer .map-river-label {
+  paint-order:stroke;
+  stroke:rgba(226,235,211,.88);
+  stroke-width:4px;
+  stroke-linejoin:round;
+}
+#worldmap-terrain-layer .map-region-label {
+  paint-order:stroke;
+  stroke:rgba(231,222,185,.58);
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
