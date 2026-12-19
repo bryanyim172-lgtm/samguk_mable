@@ -292,9 +292,6 @@ const WARLORDS_190_MAP = (() => {
   {id:'qinling-ridge-west',kind:'mountain-ridge',d:path([[1,14],[3,15],[5,16],[7,17],[8,18]])},
   {id:'taihang-ridge-east',kind:'mountain-ridge',d:path([[12,2],[13,4],[13,6],[14,8],[13,10],[12,12]])},
   // v83: 실제 지도 위에 배치하는 계단형 픽셀 아트 산맥 오브젝트.
-  {id:'qinling-pixel-range',kind:'pixel-mountain-range',x:18,y:700,scale:1.02},
-  {id:'taihang-pixel-range',kind:'pixel-mountain-range',x:1000,y:105,rotation:90,scale:1.04},
-  {id:'yanshan-pixel-range',kind:'pixel-mountain-range',x:750,y:42,scale:.94},
   {id:'west-forest',kind:'forest-mass',d:'M 95 270 Q 175 230 250 285 Q 285 340 225 415 Q 145 445 82 385 Z'},
   {id:'east-forest',kind:'forest-mass',d:'M 855 470 Q 940 430 1030 500 Q 1075 570 1000 640 Q 900 650 840 575 Z'},
   {id:'south-forest',kind:'forest-mass',d:'M 385 800 Q 455 760 525 810 Q 560 860 505 900 L 405 890 Z'},
