@@ -1892,7 +1892,6 @@
       if (!grid || !state.worldMap) return;
       const prior = document.getElementById('worldmap-road-network');
       if (prior) prior.remove();
-
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.id = 'worldmap-road-network';
@@ -1904,46 +1903,18 @@
       svg.setAttribute('class', 'worldmap-svg-layer worldmap-road-svg');
       svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;overflow:visible;';
       svg.setAttribute('aria-hidden', 'true');
-
-      // Issue #7 원본 스프라이트 시트에서 도로 본체 영역만 샘플링한다.
-      // 패턴은 49px 보드 간선 한 칸에 맞춰 잘라 렌더링하므로 별도 타일 요청이나 외부 라이브러리가 필요 없다.
-      const dirtSheet = 'https://github.com/user-attachments/assets/24062f52-2488-43d4-88dc-2d073d43c0c8';
-      const marbleSheet = 'https://github.com/user-attachments/assets/38e5817a-db78-49fc-b7e7-cdb755ababfb';
       const defs = document.createElementNS(ns, 'defs');
-      const addSpritePattern = (id, url, sourceWidth, sourceHeight, crop, rotate) => {
-        const pattern = document.createElementNS(ns, 'pattern');
-        pattern.setAttribute('id', id);
-        pattern.setAttribute('patternUnits', 'userSpaceOnUse');
-        pattern.setAttribute('width', '49');
-        pattern.setAttribute('height', '49');
-        if (rotate) pattern.setAttribute('patternTransform', 'rotate(90 24.5 24.5)');
-        const scaleX = 49 / crop.width;
-        const scaleY = 49 / crop.height;
-        const image = document.createElementNS(ns, 'image');
-        image.setAttribute('href', url);
-        image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
-        image.setAttribute('x', String(-crop.x * scaleX));
-        image.setAttribute('y', String(-crop.y * scaleY));
-        image.setAttribute('width', String(sourceWidth * scaleX));
-        image.setAttribute('height', String(sourceHeight * scaleY));
-        image.setAttribute('preserveAspectRatio', 'none');
-        image.setAttribute('image-rendering', 'pixelated');
-        pattern.appendChild(image);
-        defs.appendChild(pattern);
-      };
-      addSpritePattern('worldmap-dirt-horizontal', dirtSheet, 2688, 1512,
-        { x: 858, y: 158, width: 114, height: 114 }, false);
-      addSpritePattern('worldmap-dirt-vertical', dirtSheet, 2688, 1512,
-        { x: 858, y: 158, width: 114, height: 114 }, true);
-      addSpritePattern('worldmap-marble-horizontal', marbleSheet, 2688, 1512,
-        { x: 299, y: 1324, width: 297, height: 55 }, false);
-      addSpritePattern('worldmap-marble-vertical', marbleSheet, 2688, 1512,
-        { x: 299, y: 1324, width: 297, height: 55 }, true);
+      const dirtPattern = document.createElementNS(ns, 'pattern');
+      dirtPattern.setAttribute('id', 'worldmap-dirt-road-pattern'); dirtPattern.setAttribute('patternUnits', 'userSpaceOnUse'); dirtPattern.setAttribute('width', '72'); dirtPattern.setAttribute('height', '40');
+      const dirtImage = document.createElementNS(ns, 'image'); dirtImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAoAEgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QALhAAAgEDAQQHCQAAAAAAAAAAAAECAxEhEzFBQoEEEhRRUmGRIiMyYnGhsfDx/8QAFwEBAQEBAAAAAAAAAAAAAAAAAAEDBP/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwD1pdW/tIV4FtN7yHRvtkcrUnUgtxMql/hxyHoR72NUUt7IrPrVP1Cc6q/hqqVuJj0342Bz6tTz9C1Xn4UbYSzkEoyWAMe0SW5AbKlDfFPkBUWAhdZJ2bCndXtdXMpV0nhNmjSltJlRi9l19AgVRNXSv5FKV+FijTjTV88wdWmuJCB2UtqGklsRi+kx7mLtMe5gdFwOZ9KXCnfzAC3SzhvmwtUWFFeoAAe98K9RONWW3HMAAnRnfP5LVD5gAClQit/2DRgAALRgAAB//9k='); dirtImage.setAttribute('width', '72'); dirtImage.setAttribute('height', '40'); dirtImage.setAttribute('preserveAspectRatio', 'none'); dirtImage.setAttribute('image-rendering', 'pixelated'); dirtPattern.appendChild(dirtImage); defs.appendChild(dirtPattern);
+      const marblePattern = document.createElementNS(ns, 'pattern');
+      marblePattern.setAttribute('id', 'worldmap-marble-road-pattern'); marblePattern.setAttribute('patternUnits', 'userSpaceOnUse'); marblePattern.setAttribute('width', '72'); marblePattern.setAttribute('height', '31');
+      const marbleImage = document.createElementNS(ns, 'image'); marbleImage.setAttribute('href', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAAfAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIBAwQF/8QALxAAAgECBAUCAwkAAAAAAAAAAQIDABESISJBBAUTMVEVMmGBkSNCU3GSobLR8f/EABYBAQEBAAAAAAAAAAAAAAAAAAABAv/EABYRAQEBAAAAAAAAAAAAAAAAAAARAf/aAAwDAQACEQMRAD8A73DL9glxtVSxsZJWVMQZ7hgRY5CrI+HURgh5QSATZz4p+FAHDRbXUH51iNKYVZnlILxahpyOwppRKoW07ZsAbgb/ACqdYnmwugFxkwJ2FVPJJii6mBUxDEfjtUFsMYjcoMwqKM/nS9RIuMcO6qDGPcbbmi5eZykoAwr2W9+9EKFpJHkIYg4Bp2H+0B1lPF4kJdena6DFv8KJyJunHhkAMguSpFNCAJp7ADUP4im4hgio5vYSLewqiUhSN0KixxDc+aKI5cboLPYuM8NgM6KClOILJZYpDYWOQ8fnWeOeYw2RH0DCSSMiK6CctgZQ15QWAJs58UvpaqWMU0ihu4IDX+tSDDDPIHPUjZmc3FiPFWzGZwgESAK4bOQbVo9KVnDSTyNh9uEBbU45ZF+NP+sf1SDCk0pmktEpK2B1geaiOWcO6dO7E49LDIVtXlkHVcB5hkCSHzN798qb0qENiEs4a1r49vpSDn9SaB3d42CsQBqHftUzPM4GgaWDZuNq3HlcTe6adh3F2GR89qn0uL7007DcFhn+1IVl4SeSWWEsowlgfcKK1Ly+Hh3V4uoLMLLjuBnRTB//2Q=='); marbleImage.setAttribute('width', '72'); marbleImage.setAttribute('height', '31'); marbleImage.setAttribute('preserveAspectRatio', 'none'); marbleImage.setAttribute('image-rendering', 'pixelated'); marblePattern.appendChild(marbleImage); defs.appendChild(marblePattern);
       svg.appendChild(defs);
-
-      const materialGroup = document.createElementNS(ns, 'g');
-      materialGroup.setAttribute('class', 'road-material-textures');
-      const nodesById = new Map((state.worldMap.nodes || []).map(node => [node.id, node]));
+      const groups = ['road-shadow','road-earth','road-center','road-wear'].map(cls => {
+        const g = document.createElementNS(ns, 'g'); g.setAttribute('class', cls); svg.appendChild(g); return g;
+      });
+      const materialGroup = document.createElementNS(ns, 'g'); materialGroup.setAttribute('class', 'road-material-textures'); svg.appendChild(materialGroup);
       const seen = new Set();
       (state.worldMap.edges || []).forEach(edge => {
         const fromIndex = state.worldMap.getLegacyIndex(edge.from);
@@ -1956,35 +1927,33 @@
         if (!geometry) return;
         let d = '';
         if (geometry.type === 'quadratic' && geometry.start && geometry.control && geometry.end) {
-          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} Q ${geometry.control.x.toFixed(1)} ${geometry.control.y.toFixed(1)} ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+          const p = [geometry.start, geometry.control, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} Q ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)}`;
         } else if (geometry.type === 'cubic' && geometry.start && geometry.control1 && geometry.control2 && geometry.end) {
-          d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} C ${geometry.control1.x.toFixed(1)} ${geometry.control1.y.toFixed(1)} ${geometry.control2.x.toFixed(1)} ${geometry.control2.y.toFixed(1)} ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
+          const p = [geometry.start, geometry.control1, geometry.control2, geometry.end];
+          d = `M ${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)} C ${p[1].x.toFixed(1)} ${p[1].y.toFixed(1)} ${p[2].x.toFixed(1)} ${p[2].y.toFixed(1)} ${p[3].x.toFixed(1)} ${p[3].y.toFixed(1)}`;
         } else if (geometry.type === 'straight' && geometry.start && geometry.end) {
           d = `M ${geometry.start.x.toFixed(1)} ${geometry.start.y.toFixed(1)} L ${geometry.end.x.toFixed(1)} ${geometry.end.y.toFixed(1)}`;
         } else if (geometry.type === 'polyline' && Array.isArray(geometry.points) && geometry.points.length >= 2) {
           d = geometry.points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
         }
         if (!d) return;
-        const fromNode = nodesById.get(edge.from);
-        const toNode = nodesById.get(edge.to);
+        groups.forEach(g => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('data-edge-key', key);
+          g.appendChild(path);
+        });
+        const fromNode = (state.worldMap.nodes || []).find(node => node.id === edge.from);
+        const toNode = (state.worldMap.nodes || []).find(node => node.id === edge.to);
         const isCastleApproach = Boolean((fromNode && fromNode.cityApproach) || (toNode && toNode.cityApproach));
-        const startPoint = geometry.start || (geometry.points && geometry.points[0]);
-        const endPoint = geometry.end || (geometry.points && geometry.points[geometry.points.length - 1]);
-        const vertical = startPoint && endPoint && Math.abs(endPoint.y - startPoint.y) > Math.abs(endPoint.x - startPoint.x);
-        const material = isCastleApproach ? 'marble' : 'dirt';
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', d);
-        path.setAttribute('data-edge-key', key);
-        path.setAttribute('class', 'road-' + material + '-texture road-' + material + '-' + (vertical ? 'vertical' : 'horizontal'));
-        path.setAttribute('stroke', 'url(#worldmap-' + material + '-' + (vertical ? 'vertical' : 'horizontal') + ')');
-        path.setAttribute('stroke-width', '49');
-        path.setAttribute('stroke-linecap', 'butt');
-        path.setAttribute('stroke-linejoin', 'round');
-        path.setAttribute('fill', 'none');
-        path.setAttribute('vector-effect', 'none');
-        materialGroup.appendChild(path);
+        const materialPath = document.createElementNS(ns, 'path');
+        materialPath.setAttribute('d', d);
+        materialPath.setAttribute('data-edge-key', key);
+        materialPath.setAttribute('class', isCastleApproach ? 'road-marble-texture' : 'road-dirt-texture');
+        materialPath.setAttribute('vector-effect', 'non-scaling-stroke');
+        materialGroup.appendChild(materialPath);
       });
-      svg.appendChild(materialGroup);
       grid.appendChild(svg);
     }
 
