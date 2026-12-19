@@ -1668,14 +1668,13 @@
       };
       // v89: 모든 지형 셀이 공유하는 경계 좌표를 사용해 타일 사이에 틈이나
       // 사각형 이음매가 생기지 않는 유기적 픽셀 경계를 만든다.
-      const cellByKey = new Map(terrainCells.map(cell => [cell.x + ',' + cell.y, cell]));
       const hash = (x, y, salt = 0) => {
         const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
         return value - Math.floor(value);
       };
       const gridPoint = (gx, gy) => ({
-        x: 12 + gx * 49 + (gx > 0 && gx < 24 ? (hash(gx, gy, 1) - .5) * 7 : 0),
-        y: 12 + gy * 49 + (gy > 0 && gy < 20 ? (hash(gx, gy, 2) - .5) * 7 : 0)
+        x: 12 + gx * 49 + (gx > 0 && gx < (state.worldMap.terrain.columns || 24) ? (hash(gx, gy, 1) - .5) * 7 : 0),
+        y: 12 + gy * 49 + (gy > 0 && gy < (state.worldMap.terrain.rows || 20) ? (hash(gx, gy, 2) - .5) * 7 : 0)
       });
       const edgeMid = (gx, gy, side) => {
         const a = side === 'h' ? gridPoint(gx, gy) : gridPoint(gx, gy);
@@ -1768,14 +1767,13 @@
       const terrainCells = state.worldMap && state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells)
         ? state.worldMap.terrain.cells : [];
       const terrainSvg = document.getElementById('worldmap-terrain-layer');
-      const mountainCount = state.worldMap && Array.isArray(state.worldMap.decor)
-        ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
+      const mountainCount = terrainCells.filter(cell => cell.type === 'mountain').length;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
       badge.textContent = 'MAP v89 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
-        ' · 산맥 ' + mountainCount;
+        ' · 산악 셀 ' + mountainCount;
       badge.style.cssText = 'position:fixed;left:8px;top:48px;z-index:2147483647;max-width:calc(100vw - 16px);padding:5px 8px;border:2px solid #5b4325;border-radius:5px;background:#fff7d6;color:#24190d;font:800 11px/1.35 sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45);';
       document.body.appendChild(badge);
     }
