@@ -210,18 +210,6 @@
           </svg>`;
       }
 
-      if (large) {
-        return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[34px] h-[18px] mx-auto pointer-events-none" aria-hidden="true">
-          <rect x="1" y="15" width="30" height="2" fill="#38291d"/>
-          <rect x="2" y="8" width="28" height="7" fill="#c9b697"/>
-          <rect x="2" y="7" width="28" height="2" fill="${hex.main}"/>
-          <rect x="3" y="5" width="5" height="4" fill="#38291d"/><rect x="4" y="6" width="3" height="2" fill="${hex.roof}"/>
-          <rect x="13" y="5" width="6" height="4" fill="#38291d"/><rect x="14" y="6" width="4" height="2" fill="${hex.roof}"/>
-          <rect x="24" y="5" width="5" height="4" fill="#38291d"/><rect x="25" y="6" width="3" height="2" fill="${hex.roof}"/>
-          <rect x="14" y="11" width="4" height="6" fill="#38291d"/>
-          <rect x="8" y="11" width="2" height="2" fill="#8e795e"/><rect x="22" y="11" width="2" height="2" fill="#8e795e"/>
-        </svg>`;
-      }
       if (zonePart === 'wall' && wallPart) {
         const corner = wallPart.length > 5;
         const vertical = wallPart === 'west' || wallPart === 'east';
@@ -253,6 +241,19 @@
           ${gate?'<rect x="13" y="9" width="6" height="8" fill="#2c1e12"/><rect x="14" y="10" width="4" height="7" fill="#8b5a2b"/>':'<rect x="14" y="10" width="4" height="3" fill="#8e795e"/>'}
         </svg>`;
       }
+      if (large) {
+        return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[34px] h-[18px] mx-auto pointer-events-none" aria-hidden="true">
+          <rect x="1" y="15" width="30" height="2" fill="#38291d"/>
+          <rect x="2" y="8" width="28" height="7" fill="#c9b697"/>
+          <rect x="2" y="7" width="28" height="2" fill="${hex.main}"/>
+          <rect x="3" y="5" width="5" height="4" fill="#38291d"/><rect x="4" y="6" width="3" height="2" fill="${hex.roof}"/>
+          <rect x="13" y="5" width="6" height="4" fill="#38291d"/><rect x="14" y="6" width="4" height="2" fill="${hex.roof}"/>
+          <rect x="24" y="5" width="5" height="4" fill="#38291d"/><rect x="25" y="6" width="3" height="2" fill="${hex.roof}"/>
+          <rect x="14" y="11" width="4" height="6" fill="#38291d"/>
+          <rect x="8" y="11" width="2" height="2" fill="#8e795e"/><rect x="22" y="11" width="2" height="2" fill="#8e795e"/>
+        </svg>`;
+      }
+
       return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
         <rect x="2" y="15" width="28" height="2" fill="#38291d"/>
         <rect x="3" y="8" width="26" height="7" fill="#c5b18f"/>
