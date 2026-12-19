@@ -1534,7 +1534,7 @@ const WARLORDS_190_MAP = (() => {
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
    if(dx===0&&dy===0)continue;
    const cx=footprint.x+dx,cy=footprint.y+dy;
-   const wall={id:'city-wall-'+id+'-'+(++wallIndex),name:name+' 성곽',x:cx,y:cy,kind:'city',tileType:'city',cityId:id,zonePart:'wall',wallPart:(dy===-1?'north':dy===1?'south':dx===-1?'west':'east'),legacyIndex:nodes.length};
+   const wall={id:'city-wall-'+id+'-'+(++wallIndex),name:name+' 성곽',x:cx,y:cy,kind:'city',tileType:'city',cityId:id,zonePart:'wall',wallPart:dy===-1?(dx===-1?'northwest':dx===1?'northeast':'north'):dy===1?(dx===-1?'southwest':dx===1?'southeast':'south'):(dx===-1?'west':'east'),legacyIndex:nodes.length};
    nodes.push(wall);nodeById[wall.id]=wall;nodeByCoord[coordKey(cx,cy)]=wall;
   }
   return {id,name,centerIdx:core.legacyIndex,span:9,isCapital:false,level:1,gold,troops,buyCost:Math.round(gold*1.15),lastTaxDay:-30};
@@ -1828,7 +1828,7 @@ const WARLORDS_190_MAP = (() => {
       return marks[owner] || marks.NEU;
     }
 
-    function getCastleTileArtworkHtml(city, zonePart) {
+    function getCastleTileArtworkHtml(city, zonePart, wallPart) {
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
@@ -1911,6 +1911,37 @@ const WARLORDS_190_MAP = (() => {
           <rect x="24" y="5" width="5" height="4" fill="#38291d"/><rect x="25" y="6" width="3" height="2" fill="${hex.roof}"/>
           <rect x="14" y="11" width="4" height="6" fill="#38291d"/>
           <rect x="8" y="11" width="2" height="2" fill="#8e795e"/><rect x="22" y="11" width="2" height="2" fill="#8e795e"/>
+        </svg>`;
+      }
+      if (zonePart === 'wall' && wallPart) {
+        const corner = wallPart.length > 5;
+        const vertical = wallPart === 'west' || wallPart === 'east';
+        const gate = wallPart === 'south';
+        if (corner) {
+          const left = wallPart.endsWith('west');
+          const right = wallPart.endsWith('east');
+          const x = left ? 3 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x-1}" y="4" width="11" height="13" fill="#38291d"/><rect x="${x}" y="5" width="9" height="10" fill="#c5b18f"/>
+            <rect x="${x}" y="3" width="9" height="3" fill="${hex.main}"/><rect x="${x+1}" y="1" width="2" height="3" fill="#38291d"/><rect x="${x+6}" y="1" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="2" width="2" height="2" fill="${hex.roof}"/><rect x="${x+7}" y="2" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${left?x+3:x+2}" y="9" width="3" height="6" fill="#38291d"/><rect x="2" y="16" width="28" height="1" fill="#38291d" opacity=".45"/>
+          </svg>`;
+        }
+        if (vertical) {
+          const x = wallPart === 'west' ? 5 : 21;
+          return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+            <rect x="${x}" y="1" width="8" height="16" fill="#38291d"/><rect x="${x+1}" y="3" width="6" height="13" fill="#c5b18f"/>
+            <rect x="${x}" y="2" width="8" height="3" fill="${hex.main}"/><rect x="${x+1}" y="0" width="2" height="3" fill="#38291d"/><rect x="${x+5}" y="0" width="2" height="3" fill="#38291d"/>
+            <rect x="${x+2}" y="1" width="1" height="2" fill="${hex.roof}"/><rect x="${x+6}" y="1" width="1" height="2" fill="${hex.roof}"/>
+            <rect x="${x+3}" y="8" width="2" height="4" fill="#8e795e"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
+          <rect x="1" y="7" width="30" height="10" fill="#38291d"/><rect x="2" y="9" width="28" height="7" fill="#c5b18f"/>
+          <rect x="1" y="5" width="30" height="4" fill="${hex.main}"/>
+          <path d="M2 5V2h4v3M10 5V1h4v4M18 5V1h4v4M26 5V2h4v3" fill="${hex.roof}" stroke="#38291d" stroke-width="1"/>
+          ${gate?'<rect x="13" y="9" width="6" height="8" fill="#2c1e12"/><rect x="14" y="10" width="4" height="7" fill="#8b5a2b"/>':'<rect x="14" y="10" width="4" height="3" fill="#8e795e"/>'}
         </svg>`;
       }
       return `<svg viewBox="0 0 32 18" shape-rendering="crispEdges" class="lod-svg-sub w-[32px] h-[17px] mx-auto pointer-events-none" aria-hidden="true">
@@ -2556,7 +2587,7 @@ const WARLORDS_190_MAP = (() => {
         cities.forEach(recalcCityGrade);
         const tiles = WARLORDS_190_MAP.nodes.map((node, index) => ({
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
-          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), mapNodeId:node.id
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null, eventId:node.eventId || null, subtype:node.facilityType || null, zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
         }));
         return { tiles, cities };
       }
@@ -4242,14 +4273,14 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
           borderCls = ownerMeta ? `border-2 ${ownerMeta.border} ${ownerMeta.bg}` : 'border-2 border-[#a67c46] bg-[#ead9b8]';
           topLabel = '<span class="text-[7px] font-black ' + (ownerMeta ? ownerMeta.text : 'text-[#78350f]') + ' leading-none">' + (ownerMeta ? ownerMeta.short : '중립') + ' · 성 접근</span>';
-          midLabel = '<span class="text-[17px] leading-none">🏯</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          midLabel = '<span class="text-[16px] leading-none">🛣️</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
           botLabel = '<span class="lod-detail text-[7px] font-bold text-[#8b5e34]">성 소속 가도</span>';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
           const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
-          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart);
+          const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart, tile.wallPart);
 
           if (city.owner) {
             const m = FACTIONS_META[city.owner];
