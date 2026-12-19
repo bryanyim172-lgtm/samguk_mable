@@ -1,0 +1,56 @@
+name: Deploy development build to GitHub Pages
+
+on:
+  push:
+    branches:
+      - ai/chatgpt-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-development
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai/chatgpt-development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build single-file game
+        run: node scripts/build.mjs
+
+      - name: Verify JavaScript syntax
+        run: |
+          node --check .build/game.js
+          node --check src/mobile-diagnostics.js
+
+      - name: Verify committed standalone HTML
+        run: git diff --exit-code -- index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
