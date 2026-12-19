@@ -470,7 +470,6 @@
           topLabel = '';
           midLabel = `${castleSvg}${castleInfo}`;
           botLabel = '';
-        }
         } else if (tile.type === 'facility') {
           const facSvg = getFacilityArtworkHtml(tile);
           const useAtlasFacility = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
