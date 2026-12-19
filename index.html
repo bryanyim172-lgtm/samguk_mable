@@ -1547,7 +1547,7 @@ const WARLORDS_190_MAP = (() => {
   approach.kind='road';approach.tileType='road';approach.cityApproach=true;approach.zonePart='approach';approach.name=name+' 성 소속 가도';
   approach.eventOwner={type:'city',id};approach.eventId='city:'+id;approach.cityId=id;
 
-  const [width,height]=cityFootprints[id]||[2,2];
+  const [width,height]=cityFootprints[id];
   const candidates=[];
   for(let top=2;top<=rows-height;top++)for(let left=2;left<=columns-width;left++){
    let clear=true;
