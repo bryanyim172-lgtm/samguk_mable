@@ -1755,14 +1755,14 @@ const WARLORDS_190_MAP = (() => {
       const ownerKey = city.owner || 'NEU';
       const hex = FACTION_HEX[ownerKey] || FACTION_HEX.NEU;
       const customUrl = zonePart === 'core'
-        ? (city.span === 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
+        ? (city.span >= 3 ? MAP_ASSET_URLS.castleMajorCore : MAP_ASSET_URLS.castleMinorCore)
         : MAP_ASSET_URLS.castleWall;
 
       if (customUrl) {
         return `<img src="${customUrl}" alt="${city.name}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
       }
 
-      const large = city.span === 3;
+      const large = city.span >= 3;
       const level = Math.max(1, Math.min(5, Number(city.level) || 1));
       if (zonePart === 'core') {
         const flagMark = getFactionFlagMarkHtml(ownerKey);
@@ -1852,6 +1852,15 @@ const WARLORDS_190_MAP = (() => {
       const customUrl = MAP_ASSET_URLS[subtype];
       if (customUrl) {
         return `<img src="${customUrl}" alt="${subtype}" class="w-6 h-5 object-contain mx-auto pointer-events-none" onerror="this.style.display='none'">`;
+      }
+      if (subtype === 'gate') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="3" y="4" width="18" height="11" fill="#9a7650"/><rect x="5" y="1" width="4" height="6" fill="#5b4325"/><rect x="15" y="1" width="4" height="6" fill="#5b4325"/><rect x="9" y="8" width="6" height="7" fill="#2c1e12"/><path d="M3 4h18" stroke="#ead7b5" stroke-width="2"/></svg>';
+      }
+      if (subtype === 'ferry') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><path d="M2 10h20l-4 5H6z" fill="#8b5a2b"/><rect x="10" y="3" width="4" height="7" fill="#e8d7b8"/><path d="M2 7h5M17 7h5M4 3h4M16 3h4" stroke="#2563eb" stroke-width="1.5"/></svg>';
+      }
+      if (subtype === 'fort') {
+        return '<svg viewBox="0 0 24 16" shape-rendering="crispEdges" class="w-[30px] h-[18px] mx-auto pointer-events-none" aria-hidden="true"><rect x="4" y="5" width="16" height="10" fill="#8b7355"/><path d="M3 5V2h4v3M10 5V1h4v4M17 5V2h4v3" fill="#6b4423" stroke="#4b3828"/><rect x="10" y="9" width="4" height="6" fill="#2c1e12"/></svg>';
       }
       if (subtype === 'barracks') {
         return `
@@ -2430,7 +2439,7 @@ const WARLORDS_190_MAP = (() => {
 
     function getCityGrowthInfo(city) {
       recalcCityGrade(city);
-      const isMajor = (city.span === 3);
+      const isMajor = (city.span >= 3);
       const baseRate = isMajor ? 4 : 2;
       const tierInfo = GRADE_THRESHOLDS.find(g => g.grade === city.level) || GRADE_THRESHOLDS[0];
       const nextTier = GRADE_THRESHOLDS.find(g => g.grade === city.level + 1) || null;
@@ -2522,7 +2531,7 @@ const WARLORDS_190_MAP = (() => {
           const nextIdx = city.centerIdx < 90 ? (city.centerIdx + 1) % 90 : city.centerIdx + 1;
           tiles[nextIdx] = { id: nextIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'next' };
         }
-        if (city.span === 3) {
+        if (city.span >= 3) {
           const prevIdx = (city.centerIdx + 89) % 90;
           tiles[prevIdx] = { id: prevIdx, type: 'city', name: city.name, cityId: city.id, zonePart: 'prev' };
         }
@@ -4120,7 +4129,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
-          const subTag = tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영');
+          const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
           const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart);
 
           if (city.owner) {
@@ -4159,7 +4168,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#115e59] leading-none">${tile.name}</span>`;
           } else {
             borderCls = 'border-2 border-[#c5a059] bg-[#fef3c7] castle-tile-3d';
-            const tagTxt = tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
+            const tagTxt = tile.subtype === 'gate' ? '관문' : tile.subtype === 'ferry' ? '나루' : tile.subtype === 'fort' ? '요새' : tile.subtype === 'barracks' ? '모병' : tile.subtype === 'armory' ? '병기' : tile.subtype === 'strategy' ? '비책' : '등용';
             topLabel = `<span class="lod-detail text-[7px] font-bold text-[#92400e] leading-none">${tagTxt}${forkTagHtml}</span>`;
             midLabel = `${facSvg}<span class="lod-fac-name font-royal text-[8.5px] font-black text-[#78350f] leading-none">${tile.name}</span>`;
           }
