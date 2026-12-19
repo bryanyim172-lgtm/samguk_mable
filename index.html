@@ -1555,6 +1555,25 @@ const WARLORDS_190_MAP = (() => {
    road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
   }
  }
+ // 성곽의 실제 외벽에 접한 모든 일반 가도를 해당 성 이벤트로 독점 귀속한다.
+ const castleRoadClaims=new Map();
+ nodes.filter(node=>node.zonePart==='core'||node.zonePart==='wall').forEach(part=>{
+  for(const road of nodes){
+   if(road.tileType!=='road'||road.facilityType||road.zonePart==='core'||road.zonePart==='wall')continue;
+   if(Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)continue;
+   if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
+   castleRoadClaims.get(road.id).add(part.cityId);
+  }
+ });
+ for(const [roadId,cityIds] of castleRoadClaims){
+  if(cityIds.size!==1)throw new Error('A road tile touches multiple castle event zones: '+roadId+' ('+Array.from(cityIds).join(',')+')');
+  const cityId=Array.from(cityIds)[0],road=nodeById[roadId];
+  if(road.eventOwner&&road.eventOwner.type==='city'&&road.eventOwner.id!==cityId)throw new Error('Conflicting city event ownership on road: '+roadId);
+  if(road.eventOwner&&road.eventOwner.type==='facility')throw new Error('Castle access road overlaps facility event: '+roadId);
+  road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
+  road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
+  road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
+ }
  // 관문·나루·요새 등 특수 시설도 이벤트 소유자를 단일 값으로 명시한다.
  nodes.filter(node=>node.tileType==='facility'&&node.facilityType).forEach(node=>{
   if(node.eventOwner)throw new Error('Overlapping event owner on facility node: '+node.id);
