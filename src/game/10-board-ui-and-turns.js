@@ -347,7 +347,14 @@
           : `${getRoadConnectivityArtworkHtml(idx)}<span class="lod-detail text-[8px] text-[#9e835c] leading-none">${terrainInfo ? `${terrainInfo.icon} ${terrainInfo.label}` : (idx >= 90 ? '산길' : '가도')}</span>`;
         let botLabel = '';
 
-        if (tile.type === 'city') {
+        if (tile.cityApproach) {
+          const city = getCityByTile(tile);
+          const ownerMeta = city && city.owner ? FACTIONS_META[city.owner] : null;
+          borderCls = ownerMeta ? `border-2 ${ownerMeta.border} ${ownerMeta.bg}` : 'border-2 border-[#a67c46] bg-[#ead9b8]';
+          topLabel = '<span class="text-[7px] font-black ' + (ownerMeta ? ownerMeta.text : 'text-[#78350f]') + ' leading-none">' + (ownerMeta ? ownerMeta.short : '중립') + ' · 성 접근</span>';
+          midLabel = '<span class="text-[17px] leading-none">🏯</span><span class="font-royal text-[7.5px] font-black text-[#2d2218] leading-none truncate w-full">' + (city ? city.name : tile.name) + '</span>';
+          botLabel = '<span class="lod-detail text-[7px] font-bold text-[#8b5e34]">성 소속 가도</span>';
+        } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
@@ -423,7 +430,7 @@
         // v57: 캐릭터는 HTML 타일 내부에 생성하지 않고 전용 Canvas에서만 렌더링한다.
 
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
-        if (terrainInfo && !forkFlag) {
+        if (terrainInfo && !forkFlag && !tile.cityApproach) {
           topLabel = `<span class="text-[7px] text-[#5c4d3c] font-black leading-none">${idx + 1} ${terrainInfo.icon}</span>`;
         }
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
@@ -850,6 +857,7 @@
 
     function getZonePartLabel(tile) {
       if (!tile || !tile.zonePart) return '본영';
+      if (tile.zonePart === 'approach') return '성 소속 접근 가도';
       if (tile.zonePart === 'prev') return '성문 앞';
       if (tile.zonePart === 'next') return '성문 뒤';
       return '본영';
@@ -962,7 +970,7 @@
 
     function tryCollectPassByTax(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
-      if (!tile || tile.type !== 'city' || tile.zonePart !== 'core') return;
+      if (!tile || (tile.type !== 'city' && !tile.cityApproach) || (tile.zonePart !== 'core' && !tile.cityApproach)) return;
 
       const city = getCityByTile(tile);
       if (!city || city.owner !== factionKey) return;
@@ -990,6 +998,12 @@
         : '';
 
       if (tile.type === 'road') {
+        if (tile.cityApproach) {
+          const city = getCityByTile(tile);
+          const owner = city && city.owner ? FACTIONS_META[city.owner].name : '중립';
+          addLog('📍 [' + (city ? city.name : tile.name) + ' 성 소속 가도] ' + owner + '의 성에 연결된 점령 판정 지점입니다. 도착 시 성 이벤트가 발생합니다.', 'text-[#8b5e34] font-bold');
+          return;
+        }
         addLog(`📍 [${idx + 1}번 ${tile.name}] ${forkDesc || '중원을 잇는 행군로입니다. 도착 시 돌발 이벤트 및 미니게임이 발생할 수 있습니다.'}`, 'text-[#6b5b4b]');
         return;
       }
@@ -1009,9 +1023,9 @@
         ? `<span class="px-2 py-0.5 rounded ${ownerMeta.badge} text-white font-black text-[11px]">${ownerMeta.name} (${ownerMeta.lord})</span>`
         : `<span class="px-2 py-0.5 rounded bg-[#786550] text-white font-bold text-[11px]">중립 (무주지)</span>`;
 
-      const scaleLabel = city.span === 3
-        ? `<span class="text-[#b8862d] font-black">큰 성 · 거대 도시 (3칸 구역 · 기본 성장률 4%)</span>`
-        : `<span class="text-[#3a2e23] font-bold">작은 성 · 일반 성지 (2칸 구역 · 기본 성장률 2%)</span>`;
+      const scaleLabel = city.span >= 9
+        ? `<span class="text-[#b8862d] font-black">대형 성 · 거대 도시 (${city.span}칸 성곽 구역 · 기본 성장률 4%)</span>`
+        : `<span class="text-[#3a2e23] font-bold">중형 성 · 일반 성지 (${city.span}칸 성곽 구역 · 기본 성장률 2%)</span>`;
 
       const nextUpgradeText = info.nextThreshold
         ? `${info.totalResources.toLocaleString()} / ${info.nextThreshold.toLocaleString()} (★${city.level + 1} 승급까지 ${(info.nextThreshold - info.totalResources).toLocaleString()} 남음)`
