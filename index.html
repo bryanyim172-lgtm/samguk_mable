@@ -775,7 +775,7 @@
       isolation: isolate;
     }
     #worldmap-terrain-layer { position:absolute; inset:0; width:100%; height:100%; z-index:1; display:block; pointer-events:none; overflow:hidden; }
-    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:2; display:block; pointer-events:none; overflow:visible; }
+    #worldmap-road-network { position:absolute; inset:0; width:100%; height:100%; z-index:4; display:block; pointer-events:none; overflow:visible; }
     #board-grid > .map-tile { z-index: 3; }
     #board-grid .worldmap-road-cell {
       background: transparent !important;
@@ -784,7 +784,7 @@
       border-color: transparent !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      z-index: 3;
+      z-index: 5;
     }
     #board-grid .worldmap-road-cell > span { text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85); }
     #board-grid .worldmap-road-cell .road-connectivity-art { opacity: .12; }
