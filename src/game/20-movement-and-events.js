@@ -628,7 +628,7 @@
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
-        if (tile.cityApproach && tile.cityId) {
+        if (tile.eventOwner && tile.eventOwner.type === 'city' && tile.cityId) {
           handleCityApproachArrival(factionKey, getCityByTile(tile), tileIdx);
           return;
         }
