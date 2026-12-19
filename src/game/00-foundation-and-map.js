@@ -1666,32 +1666,59 @@
         river: '#6d9eae', coast: '#b7c5a0', wetland: '#829b83', farmland: '#c6a66d',
         plateau: '#a99b79', 'dry-plateau': '#b59b70', rocky: '#77766c'
       };
+      // v89: 모든 지형 셀이 공유하는 경계 좌표를 사용해 타일 사이에 틈이나
+      // 사각형 이음매가 생기지 않는 유기적 픽셀 경계를 만든다.
+      const cellByKey = new Map(terrainCells.map(cell => [cell.x + ',' + cell.y, cell]));
+      const hash = (x, y, salt = 0) => {
+        const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
+        return value - Math.floor(value);
+      };
+      const gridPoint = (gx, gy) => ({
+        x: 12 + gx * 49 + (gx > 0 && gx < 24 ? (hash(gx, gy, 1) - .5) * 7 : 0),
+        y: 12 + gy * 49 + (gy > 0 && gy < 20 ? (hash(gx, gy, 2) - .5) * 7 : 0)
+      });
+      const edgeMid = (gx, gy, side) => {
+        const a = side === 'h' ? gridPoint(gx, gy) : gridPoint(gx, gy);
+        const b = side === 'h' ? gridPoint(gx + 1, gy) : gridPoint(gx, gy + 1);
+        const amount = (hash(gx, gy, side === 'h' ? 3 : 4) - .5) * 9;
+        return side === 'h'
+          ? { x:(a.x+b.x)/2, y:(a.y+b.y)/2+amount }
+          : { x:(a.x+b.x)/2+amount, y:(a.y+b.y)/2 };
+      };
+      const polygonForCell = cell => {
+        const x=cell.x-1,y=cell.y-1;
+        const tl=gridPoint(x,y),tr=gridPoint(x+1,y),br=gridPoint(x+1,y+1),bl=gridPoint(x,y+1);
+        const points=[tl,edgeMid(x,y,'h'),tr,edgeMid(x+1,y,'v'),br,edgeMid(x,y+1,'h'),bl,edgeMid(x,y,'v')];
+        return points.map((p,i)=>(i?'L ':'M ')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+' Z';
+      };
       terrainCells.forEach(cell => {
-        const x = 12 + (cell.x - 1) * 49;
-        const y = 12 + (cell.y - 1) * 49;
         const choices = tileChoices[cell.type] || tileChoices.plains;
         const variant = Math.abs((cell.x * 31 + cell.y * 17 + cell.x * cell.y) % choices.length);
         const tileIndex = choices[variant];
-        // 아틀라스 이미지가 모바일 SVG pattern에서 로드되지 않아도 지형은 반드시 보이도록
-        // 먼저 실제 지형색 바탕을 깔고, 그 위에 픽셀 타일 패턴을 덧그린다.
-        const base = document.createElementNS(ns, 'rect');
-        base.setAttribute('x', (x - 3).toFixed(1));
-        base.setAttribute('y', (y - 3).toFixed(1));
-        base.setAttribute('width', '55');
-        base.setAttribute('height', '55');
+        const d = polygonForCell(cell);
+        const clipId = 'terrain-cell-clip-' + cell.x + '-' + cell.y;
+        const clip = document.createElementNS(ns, 'clipPath');
+        clip.setAttribute('id', clipId);
+        const clipShape = document.createElementNS(ns, 'path');
+        clipShape.setAttribute('d', d);
+        clip.appendChild(clipShape);
+        defs.appendChild(clip);
+        const base = document.createElementNS(ns, 'path');
+        base.setAttribute('d', d);
         base.setAttribute('fill', terrainFallbackColors[cell.type] || terrainFallbackColors.plains);
         base.setAttribute('data-terrain-base', cell.type || 'plains');
         base.setAttribute('shape-rendering', 'crispEdges');
         layer.appendChild(base);
-        const rect = document.createElementNS(ns, 'rect');
-        rect.setAttribute('x', (x - 3).toFixed(1));
-        rect.setAttribute('y', (y - 3).toFixed(1));
-        rect.setAttribute('width', '55');
-        rect.setAttribute('height', '55');
-        rect.setAttribute('fill', 'url(#terrain-atlas-' + tileIndex + ')');
-        rect.setAttribute('data-terrain-type', cell.type);
-        rect.setAttribute('shape-rendering', 'crispEdges');
-        layer.appendChild(rect);
+        const texture = document.createElementNS(ns, 'rect');
+        texture.setAttribute('x', '0');
+        texture.setAttribute('y', '0');
+        texture.setAttribute('width', String(24 + 24 * 49));
+        texture.setAttribute('height', String(20 + 20 * 49));
+        texture.setAttribute('fill', 'url(#terrain-atlas-' + tileIndex + ')');
+        texture.setAttribute('clip-path', 'url(#' + clipId + ')');
+        texture.setAttribute('data-terrain-type', cell.type);
+        texture.setAttribute('shape-rendering', 'crispEdges');
+        layer.appendChild(texture);
       });
       svg.appendChild(layer);
       const addPixelPath = (parent, d, fill, stroke, strokeWidth = 1) => {
@@ -1702,36 +1729,7 @@
         path.setAttribute('shape-rendering', 'crispEdges');
         parent.appendChild(path);
       };
-      const appendPixelMountainRange = item => {
-        const group = document.createElementNS(ns, 'g');
-        group.setAttribute('class', 'pixel-mountain-range');
-        group.setAttribute('transform', 'translate(' + item.x + ' ' + item.y + ') rotate(' + (item.rotation || 0) + ') scale(' + (item.scale || 1) + ')');
-        group.setAttribute('shape-rendering', 'crispEdges');
-        addPixelPath(group, 'M 0 100 h 28 v -8 h 24 v -8 h 28 v 8 h 32 v -12 h 28 v -8 h 32 v 8 h 36 v -10 h 28 v 10 h 34 v -7 h 34 v 7 h 40 v 8 h 32 v 12 h 36 v 8 h 28 v 12 h 28 v 10 h 24 v 12 H 0 Z', '#777b69', '#4c554c', 3);
-        const peaks = [
-          {x:28,w:72,h:57,base:'#7c8578',light:'#b8c1aa',dark:'#566257'},
-          {x:88,w:88,h:83,base:'#737d72',light:'#c2c9b3',dark:'#4c5852'},
-          {x:158,w:78,h:68,base:'#838879',light:'#c7c9ad',dark:'#515b52'},
-          {x:220,w:100,h:98,base:'#6e796f',light:'#c6cbb8',dark:'#46534e'},
-          {x:300,w:78,h:73,base:'#7d8475',light:'#b7c0aa',dark:'#50594e'},
-          {x:350,w:64,h:52,base:'#858976',light:'#c9c8ac',dark:'#5a6252'}
-        ];
-        peaks.forEach((peak, index) => {
-          const left=peak.x, right=peak.x+peak.w, mid=left+Math.floor(peak.w*.52), top=100-peak.h;
-          const silhouette='M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+left+' Z';
-          addPixelPath(group,silhouette,peak.base,'#465047',2);
-          addPixelPath(group,'M '+left+' 100 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -12 h 8 v -12 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v -8 h 8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 v 8 h -8 V 100 H '+left+' Z',peak.light,null);
-          addPixelPath(group,'M '+mid+' '+(top+10)+' h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 h 8 v 8 H '+right+' V 100 H '+mid+' Z',peak.dark,null);
-          addPixelPath(group,'M '+(mid-12)+' '+(top+10)+' h 8 v -8 h 8 v -8 h 8 v 8 h 8 v 8 h 8 v 8 h -8 v -4 h -8 v -4 h -8 v 4 h -8 v 4 h -8 Z',index%2?'#e3e5d4':'#d9dfd0','#899487',1);
-          addPixelPath(group,'M '+(left+12)+' 72 h 12 v 4 h 12 v 4 h 12 v 4 h -12 v -4 h -12 v -4 h -12 Z','#8e9380',null);
-          addPixelPath(group,'M '+(right-28)+' 78 h 12 v 4 h 8 v 4 h -8 v -4 h -12 Z','#394940',null);
-        });
-        addPixelPath(group,'M 0 100 h 42 v -8 h 22 v 4 h 34 v -8 h 28 v 8 h 34 v -6 h 24 v 10 h 38 v -8 h 30 v 8 h 36 v -5 h 28 v 9 h 38 v -7 h 28 v 7 h 40 v 10 H 0 Z','#626f5b','#465448',2);
-        [[42,88],[118,84],[205,90],[276,86],[334,91]].forEach((p,i)=>{const rock=document.createElementNS(ns,'rect');rock.setAttribute('x',p[0]);rock.setAttribute('y',p[1]);rock.setAttribute('width',i%2?'12':'16');rock.setAttribute('height','5');rock.setAttribute('fill',i%2?'#a2a28a':'#424f48');group.appendChild(rock);});
-        svg.appendChild(group);
-      };
       (state.worldMap.decor || []).forEach(item => {
-        if (item.kind === 'pixel-mountain-range') { appendPixelMountainRange(item); return; }
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
@@ -1774,7 +1772,7 @@
         ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
       const badge = document.createElement('div');
       badge.id = 'worldmap-render-diagnostic';
-      badge.textContent = 'MAP v88 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v89 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · SVG ' +
         (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산맥 ' + mountainCount;
