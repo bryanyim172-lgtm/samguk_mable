@@ -270,14 +270,14 @@ const WARLORDS_190_MAP = (() => {
   const noiseX=Math.sin(sourceX*12.9898+sourceY*78.233)*.22;
   const noiseY=Math.cos(sourceX*39.3467+sourceY*11.135)*.22;
   const px=sourceX+noiseX,py=sourceY+noiseY;
-  const riverDistance=Math.min(...Object.values(rivers).map(route=>lineDist(x,y,route)));
+  const riverDistance=Math.min(...Object.values(rivers).map(route=>lineDist(sourceX,sourceY,route)));
   let region='central-plains',type='plains';
-  if(y<=5&&x>=17)region='youzhou';
-  else if(x>=15&&y<=10)region='jizhou';
-  else if(x<=8&&y>=10)region='guanzhong';
-  else if(x>=18&&y>=11)region='xuzhou';
-  else if(y>=15)region='yuzhou-huai';
-  else if(x<=13&&y<=7)region='bingzhou';
+  if(sourceY<=5&&sourceX>=17)region='youzhou';
+  else if(sourceX>=15&&sourceY<=10)region='jizhou';
+  else if(sourceX<=8&&sourceY>=10)region='guanzhong';
+  else if(sourceX>=18&&sourceY>=11)region='xuzhou';
+  else if(sourceY>=15)region='yuzhou-huai';
+  else if(sourceX<=13&&sourceY<=7)region='bingzhou';
   if(riverDistance<.42){
    type='river';
   }else if(inPolygon(px,py,regions.qinling)||inPolygon(px,py,regions.taihang)||inPolygon(px,py,regions.yanshan)){
@@ -288,7 +288,7 @@ const WARLORDS_190_MAP = (() => {
    type='rocky';
   }else if(inPolygon(px,py,regions.huaiWetland)&&riverDistance<2.1){
    type='wetland';
-  }else if((riverDistance<1.15&&y>=15)||(x>=22&&y>=15)||(x>=23&&y>=12)){
+  }else if((riverDistance<1.15&&sourceY>=15)||(sourceX>=22&&sourceY>=15)||(sourceX>=23&&sourceY>=12)){
    type='coast';
   }else if(inPolygon(px,py,regions.loess)){
    type='plateau';
@@ -298,11 +298,11 @@ const WARLORDS_190_MAP = (() => {
    type='farmland';
   }else if(inPolygon(px,py,regions.centralFarm)||inPolygon(px,py,regions.xuzhouFarm)){
    type='farmland';
-  }else if((riverDistance<1.05&&y<15)||inPolygon(px,py,regions.qinling.map(([a,b])=>[a+(a<4?-.8:.8),b+(b<16?-.5:.5)]))){
+  }else if((riverDistance<1.05&&sourceY<15)||inPolygon(px,py,regions.qinling.map(([a,b])=>[a+(a<4?-.8:.8),b+(b<16?-.5:.5)]))){
    type='hills';
-  }else if((x<=2&&y>=10)||(x>=15&&x<=17&&y>=3&&y<=7)){
+  }else if((x<=2&&sourceY>=10)||(sourceX>=15&&sourceX<=17&&sourceY>=3&&sourceY<=7)){
    type='rocky';
-  }else if((x>=18&&y>=17)||(x<=4&&y<=4)){
+  }else if((x>=18&&sourceY>=17)||(sourceX<=4&&sourceY<=4)){
    type='dry-plateau';
   }
   cells.push({id:'w190-terrain-'+x+'-'+y,x,y,type,region,
