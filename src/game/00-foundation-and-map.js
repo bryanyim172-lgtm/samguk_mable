@@ -1769,7 +1769,7 @@
       badge.id = 'worldmap-render-diagnostic';
       const mapArt = terrainSvg ? terrainSvg.querySelector('[data-worldmap-art="true"]') : null;
       const artStatus = mapArt ? (mapArt.getAttribute('data-worldmap-art-status') || 'pending') : 'missing';
-      badge.textContent = 'MAP v96 · 보드 ' + (grid ? '있음' : '없음') +
+      badge.textContent = 'MAP v97 · 보드 ' + (grid ? '있음' : '없음') +
         ' · 지형 ' + terrainCells.length + ' · 이미지 ' + artStatus +
         ' · SVG 타일 ' + (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
         ' · 산악 셀 ' + mountainCount;
