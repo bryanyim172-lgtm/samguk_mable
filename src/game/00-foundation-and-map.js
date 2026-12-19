@@ -1887,7 +1887,7 @@
       if (priorBadge) priorBadge.remove();
     }
 
-    // v130: 강·연안 타일의 물결 애니메이션을 제거하고 1×1 아틀라스 타일을 유지한다.
+    // v131: 구형 지형 타일 UI는 제거하고, 지형 데이터와 1×1 가도 아틀라스 렌더링은 유지한다.
     // 노드별 SVG 도형이나 선을 그리지 않고, atlas의 원본 픽셀 스프라이트만 사용한다.
     function buildWorldMapRoadNetwork() {
       const grid = document.getElementById('board-grid');
