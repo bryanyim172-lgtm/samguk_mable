@@ -1111,3 +1111,14 @@
 
 
 /* v118: 검증된 v116 SVG 도로 렌더링 복구. 외부 이미지 로딩에 의존하지 않는다. */
+
+
+/* v119: 원본 흙길 타일 질감의 제한 구간 시험. 기존 가도 본체/패턴은 그대로 유지. */
+#worldmap-road-network .road-prototype-textures { pointer-events:none; }
+#worldmap-road-network .road-dirt-prototype-texture {
+  fill:none; stroke:url(#worldmap-dirt-prototype-pattern); stroke-width:23;
+  stroke-linecap:round; stroke-linejoin:round; opacity:.88; shape-rendering:geometricPrecision;
+}
+@media (max-width:480px) {
+  #worldmap-road-network .road-dirt-prototype-texture { stroke-width:20; }
+}
