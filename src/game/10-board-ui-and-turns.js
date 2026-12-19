@@ -351,7 +351,7 @@
           const city = getCityByTile(tile);
           recalcCityGrade(city);
           const isCore = (tile.zonePart === 'core');
-          const subTag = tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영');
+          const subTag = tile.zonePart === 'wall' ? '성곽' : (tile.zonePart === 'prev' ? '성문 앞' : (tile.zonePart === 'next' ? '성문 뒤' : '본영'));
           const castleSvg = getCastleTileArtworkHtml(city, tile.zonePart);
 
           if (city.owner) {
