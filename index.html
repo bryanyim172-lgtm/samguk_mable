@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v84 · 실제 지도 레이어 표시 수정</title>
+  <title>삼국지 천하쟁패 261219 v85 · 실제 지형 렌더링 진단 및 폴백</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1122,7 +1122,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v84 · 실제 지도 레이어 표시 수정</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v85 · 실제 지형 렌더링 진단 및 폴백</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3169,12 +3169,29 @@ const WARLORDS_190_MAP = (() => {
       }
       svg.appendChild(defs);
       const layer = document.createElementNS(ns, 'g');
-      (state.worldMap.terrain && state.worldMap.terrain.cells || []).forEach(cell => {
+      const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
+      const terrainFallbackColors = {
+        plains: '#c9c28d', forest: '#52734d', mountain: '#737d72', hills: '#9b9875',
+        river: '#6d9eae', coast: '#b7c5a0', wetland: '#829b83', farmland: '#c6a66d',
+        plateau: '#a99b79', 'dry-plateau': '#b59b70', rocky: '#77766c'
+      };
+      terrainCells.forEach(cell => {
         const x = 12 + (cell.x - 1) * 49;
         const y = 12 + (cell.y - 1) * 49;
         const choices = tileChoices[cell.type] || tileChoices.plains;
         const variant = Math.abs((cell.x * 31 + cell.y * 17 + cell.x * cell.y) % choices.length);
         const tileIndex = choices[variant];
+        // 아틀라스 이미지가 모바일 SVG pattern에서 로드되지 않아도 지형은 반드시 보이도록
+        // 먼저 실제 지형색 바탕을 깔고, 그 위에 픽셀 타일 패턴을 덧그린다.
+        const base = document.createElementNS(ns, 'rect');
+        base.setAttribute('x', (x - 3).toFixed(1));
+        base.setAttribute('y', (y - 3).toFixed(1));
+        base.setAttribute('width', '55');
+        base.setAttribute('height', '55');
+        base.setAttribute('fill', terrainFallbackColors[cell.type] || terrainFallbackColors.plains);
+        base.setAttribute('data-terrain-base', cell.type || 'plains');
+        base.setAttribute('shape-rendering', 'crispEdges');
+        layer.appendChild(base);
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('x', (x - 3).toFixed(1));
         rect.setAttribute('y', (y - 3).toFixed(1));
@@ -3252,6 +3269,26 @@ const WARLORDS_190_MAP = (() => {
         }
       });
       grid.insertBefore(svg, grid.firstChild);
+    }
+
+    // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
+    function updateWorldMapRenderDiagnostic() {
+      const grid = document.getElementById('board-grid');
+      if (!grid) return;
+      const prior = document.getElementById('worldmap-render-diagnostic');
+      if (prior) prior.remove();
+      const terrainCells = state.worldMap && state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells)
+        ? state.worldMap.terrain.cells : [];
+      const terrainSvg = document.getElementById('worldmap-terrain-layer');
+      const mountainCount = state.worldMap && Array.isArray(state.worldMap.decor)
+        ? state.worldMap.decor.filter(item => item.kind === 'pixel-mountain-range').length : 0;
+      const badge = document.createElement('div');
+      badge.id = 'worldmap-render-diagnostic';
+      badge.textContent = 'MAP v85 · 지형 ' + terrainCells.length + ' · SVG ' +
+        (terrainSvg ? terrainSvg.querySelectorAll('[data-terrain-base]').length : '없음') +
+        ' · 산맥 ' + mountainCount;
+      badge.style.cssText = 'position:absolute;left:8px;top:8px;z-index:60;padding:4px 7px;border:1px solid rgba(75,65,45,.65);border-radius:4px;background:rgba(255,250,230,.94);color:#342b1d;font:700 10px/1.3 sans-serif;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.18);';
+      grid.appendChild(badge);
     }
 
     function buildWorldMapRoadNetwork() {
@@ -3348,6 +3385,7 @@ const WARLORDS_190_MAP = (() => {
       });
       buildWorldMapTerrainLayer();
       buildWorldMapRoadNetwork();
+      updateWorldMapRenderDiagnostic();
     }
 
 /* ============================================================================
