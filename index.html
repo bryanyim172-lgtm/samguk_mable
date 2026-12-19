@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v113 · 가도 연속성 개선 및 이동 타일 테두리 정리</title>
+  <title>삼국지 천하쟁패 261219 v114 · 에셋 기반 가도 폭과 질감 개선</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1094,6 +1094,44 @@
   #worldmap-road-network .road-dirt-texture { stroke-width:8.2; }
   #worldmap-road-network .road-marble-texture { stroke-width:8.8; }
 }
+
+/* v114: 제공된 흙길 타일의 핵심 비율에 맞춰 가도 본체를 타일 폭으로 확장.
+   주황색 이동 가능 셀 오버레이는 별도 계층이므로 이 규칙에서 변경하지 않는다. */
+#worldmap-road-network .road-shadow {
+  stroke:#514735;
+  stroke-width:40;
+  opacity:.48;
+}
+#worldmap-road-network .road-earth {
+  stroke:#a87943;
+  stroke-width:34;
+}
+#worldmap-road-network .road-center {
+  stroke:#d5b77f;
+  stroke-width:27;
+}
+#worldmap-road-network .road-wear {
+  stroke:#f2dfb7;
+  stroke-width:1.5;
+  stroke-dasharray:2.5 8;
+  opacity:.82;
+}
+#worldmap-road-network .road-dirt-texture {
+  stroke-width:26;
+  opacity:.88;
+}
+#worldmap-road-network .road-marble-texture {
+  stroke-width:29;
+  opacity:.94;
+}
+@media (max-width:480px) {
+  #worldmap-road-network .road-shadow { stroke-width:38; }
+  #worldmap-road-network .road-earth { stroke-width:32; }
+  #worldmap-road-network .road-center { stroke-width:25; }
+  #worldmap-road-network .road-dirt-texture { stroke-width:24; }
+  #worldmap-road-network .road-marble-texture { stroke-width:27; }
+}
+
 </style>
 
   </head>
@@ -10825,7 +10863,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v113', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v114', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
