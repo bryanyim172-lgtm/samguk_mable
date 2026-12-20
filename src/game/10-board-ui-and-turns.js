@@ -98,9 +98,33 @@
       state.scenarioId = scenarioId;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
+
+      // 관도대전은 진영 배정에 따라 SHU/WU의 본성 소유권과 수도 표시를 함께 재배치한다.
+      // 시작 위치만 옮기면 기존 본성(서주/하비/평원)이 그대로 남으므로 소유권까지 같은 규칙으로 갱신한다.
+      const scenarioOwners = { ...scenario.owners };
+      const scenarioCapitals = new Set(scenario.capitals || []);
+      let guanduHomeCityByFaction = null;
+      if (scenarioId === 'guandu' && isValidGuanduTeamAssignment(state.factionTeams)) {
+        guanduHomeCityByFaction = {
+          YUANSHAO: 'c_ye',
+          WEI: 'c_xuchang',
+          SHU: state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_henei',
+          WU: state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_shangdang'
+        };
+        // 양 진영의 대표 본성은 원소의 업, 조조의 허창으로 고정한다.
+        // 유비/손권은 선택한 동맹 진영 안에서 각자 별도의 본성을 가진다.
+        scenarioCapitals.delete('c_pingyuan');
+        scenarioCapitals.delete('c_xiapi');
+        ['SHU','WU'].forEach(factionKey => {
+          const homeCityId = guanduHomeCityByFaction[factionKey];
+          scenarioOwners[homeCityId] = factionKey;
+          scenarioCapitals.add(homeCityId);
+        });
+      }
+
       state.cities.forEach(city => {
-        city.owner = Object.prototype.hasOwnProperty.call(scenario.owners, city.id) ? scenario.owners[city.id] : null;
-        city.isCapital = Array.isArray(scenario.capitals) && scenario.capitals.includes(city.id);
+        city.owner = Object.prototype.hasOwnProperty.call(scenarioOwners, city.id) ? scenarioOwners[city.id] : null;
+        city.isCapital = scenarioCapitals.has(city.id);
         city.buildingId = null;
         city.lastTaxDay = -30;
         if (city.owner && NEUTRAL_FACTION_META[city.owner]) {
@@ -164,13 +188,8 @@
         if (!f) return;
         // 관도대전은 군주 고유의 원래 영지가 아니라, 선택된 진영에 맞춰 출발 성을 배정한다.
         // 양 진영의 두 군주가 같은 성에서 겹치지 않도록 보조 출발 성을 각각 지정한다.
-        const guanduStartCityByFaction = {
-          YUANSHAO: 'c_ye',
-          WEI: 'c_xuchang',
-          SHU: state.factionTeams && state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_henei',
-          WU: state.factionTeams && state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_shangdang'
-        };
-        const guanduStartCityId = scenarioId === 'guandu' ? guanduStartCityByFaction[key] : null;
+        const guanduStartCityId = scenarioId === 'guandu' && guanduHomeCityByFaction
+          ? guanduHomeCityByFaction[key] : null;
         const baseCity = (guanduStartCityId && state.cities.find(city => city.id === guanduStartCityId))
           || state.cities.find(city => city.owner === key && city.isCapital)
           || state.cities.find(city => city.owner === key);
