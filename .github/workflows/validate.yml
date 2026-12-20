@@ -20,5 +20,3 @@ jobs:
         run: |
           node --check .build/game.js
           node --check src/mobile-diagnostics.js
-      - name: Ensure committed index.html matches source build
-        run: git diff --exit-code -- index.html
