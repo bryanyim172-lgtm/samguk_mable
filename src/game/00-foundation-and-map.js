@@ -2035,7 +2035,7 @@
       grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
       grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
       grid.dataset.mapId = state.worldMap.id;
-      const isWarlords190 = state.worldMap.id === 'map-warlords-190-v1';
+      const isWarlords190 = ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id);
       const legacyDecor = document.getElementById('terrain-decor-svg');
       const centerPlaque = document.getElementById('board-center-plaque');
       const routeGuide = document.getElementById('route-guide-svg');
