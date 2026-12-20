@@ -2080,6 +2080,9 @@ const GUANDU_200_MAP = (() => {
       if(isCore)core=part;
     });
     const approach=addRoadNode(spec.approach[0],spec.approach[1],'main','city-approach-'+spec.id);
+    delete nodeById[approach.id];
+    approach.id='city-'+spec.id;
+    nodeById[approach.id]=approach;
     approach.name=spec.name+' 성 접근로';approach.cityApproach=true;approach.cityId=spec.id;
     approach.zonePart='approach';approach.eventOwner={type:'city',id:spec.id};approach.eventId='city:'+spec.id;
     approaches[spec.id]=approach;
@@ -2141,6 +2144,25 @@ const GUANDU_200_MAP = (() => {
   const wuchaoNode=nodeByCoord[coordKey(33,13)];
   const digeNode=nodeByCoord[coordKey(12,25)];
   if(!wuchaoNode||!digeNode)throw new Error('Guandu supply depot nodes are missing.');
+
+  // 성곽 외벽에 실제로 접한 모든 가도는 해당 성 이벤트에 귀속한다.
+  const castleRoadClaims=new Map();
+  nodes.filter(node=>node.tileType==='city'&&(node.zonePart==='core'||node.zonePart==='wall')).forEach(part=>{
+    nodes.forEach(road=>{
+      if(road.tileType!=='road'||Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)return;
+      if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
+      castleRoadClaims.get(road.id).add(part.cityId);
+    });
+  });
+  for(const [roadId,cityIds] of castleRoadClaims){
+    if(cityIds.size!==1)throw new Error('Guandu road touches multiple castle event zones: '+roadId+' ('+Array.from(cityIds).join(',')+').');
+    const cityId=Array.from(cityIds)[0],road=nodeById[roadId];
+    if(road.eventOwner&&road.eventOwner.type==='city'&&road.eventOwner.id!==cityId)throw new Error('Conflicting Guandu city event owner on '+roadId+'.');
+    if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Guandu castle road overlaps a strategic event on '+roadId+'.');
+    road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
+    road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
+    road.name=road.name+' · '+(citySpecs.find(city=>city.id===cityId)?.name||'성')+' 성 접근로';
+  }
 
   // 지형은 관도 전역을 새로 생성한다. 황하는 북중부를 가로지르고 태항산맥은 서쪽 우회로를 감싼다.
   const terrainCells=[];
@@ -4253,7 +4275,7 @@ const GUANDU_200_MAP = (() => {
       grid.style.gridTemplateColumns = 'repeat(' + mapSize.columns + ', 46px)';
       grid.style.gridTemplateRows = 'repeat(' + mapSize.rows + ', 46px)';
       grid.dataset.mapId = state.worldMap.id;
-      const isWarlords190 = state.worldMap.id === 'map-warlords-190-v1';
+      const isWarlords190 = ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id);
       const legacyDecor = document.getElementById('terrain-decor-svg');
       const centerPlaque = document.getElementById('board-center-plaque');
       const routeGuide = document.getElementById('route-guide-svg');
@@ -4446,7 +4468,7 @@ function createGuandu200MapDefinition(tiles, cities, scenarioId) {
 
 const WORLD_MAP_SCENARIO_REGISTRY = {
   warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
-  guandu: { mapId: 'map-guandu-200-v1', build: createGuandu200MapDefinition },
+  guandu: { mapId: 'map-guandu-200-v2', build: createGuandu200MapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
 };
@@ -5314,7 +5336,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
-        if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') {
+        if (state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id)) {
           if (tile.type === 'road' && tile.cityApproach) {
             const approachCity = getCityByTile(tile);
             const roadColor = approachCity && approachCity.owner
