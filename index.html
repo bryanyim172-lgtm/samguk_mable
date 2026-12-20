@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v147 · 천하쟁패 v147</title>
+  <title>삼국지 천하쟁패 261219 v148 · 천하쟁패 v148</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -635,6 +635,35 @@
       text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85);
     }
     #board-grid .worldmap-road-cell .road-connectivity-art { display: none; }
+    /* 관도대전 전용 전략 거점은 일반 가도와 구분되는 작은 표식으로 표시한다. */
+    #board-grid .worldmap-road-cell[data-strategic-type]::after {
+      content: "";
+      position: absolute;
+      right: 1px;
+      top: 1px;
+      z-index: 4;
+      width: clamp(11px, 34%, 19px);
+      height: clamp(11px, 34%, 19px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(70,48,29,.78);
+      border-radius: 50%;
+      background: #f7e8bd;
+      color: #55351d;
+      font-family: "Noto Serif KR",serif;
+      font-size: clamp(7px, 2.2vw, 10px);
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 0 1px 2px rgba(35,25,15,.45);
+      pointer-events: none;
+    }
+    #board-grid .worldmap-road-cell[data-strategic-type="gate"]::after { content: "關"; background:#f5d7a2; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="port"]::after { content: "津"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    #board-grid .worldmap-road-cell[data-strategic-type="supply-depot"]::after { content: "糧"; background:#e8d8b5; color:#713f12; border-color:#713f12; }
+    #board-grid .worldmap-road-cell[data-strategic-type="battlefield"]::after { content: "戰"; background:#f2d2c9; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="river-crossing"]::after { content: "橋"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.28) saturate(.82) brightness(.9); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
    개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
     #board-grid .worldmap-road-cell.tile-reach-glow,
@@ -1299,7 +1328,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v147 · 천하쟁패 v147</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v148 · 천하쟁패 v148</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -2078,10 +2107,10 @@ const GUANDU_200_MAP = (() => {
   addPath([[26,6],[31,6],[34,7],[37,4]],'ye-nanpi','main',1);
   addPath([[37,4],[40,4],[41,3]],'nanpi-beiping','main',1);
   addPath([[26,6],[29,8],[33,10]],'ye-pingyuan','main',1);
-  addPath([[33,10],[35,14],[36,18],[34,22]],'pingyuan-puyang','main',1);
+  addPath([[33,10],[32,12],[33,15],[36,18],[34,22]],'pingyuan-puyang','main',1);
 
   // 태항산맥 서측 산악 우회로. 중앙 관문을 건너뛰지만 길고 이동 부담이 크다.
-  addPath([[16,11],[13,13],[10,16],[9,20],[10,24],[12,27],[12,30]],'taihang-mountain-bypass','mountain',1.3);
+  addPath([[16,11],[18,12],[18,15],[15,18],[12,21],[10,24],[12,27],[12,30]],'taihang-mountain-bypass','mountain',1.3);
 
   // 백마진·연진 도하 항구. 양쪽 항구는 한 쌍이며 소유권을 동기화하는 전략 거점이다.
   const baima=addRoadNode(18,16,'port','baima-port');baima.name='백마진';baima.strategicType='port';baima.strategicSiteId='baima';baima.pairedSiteId='yanjin';baima.side='north';
@@ -2096,7 +2125,7 @@ const GUANDU_200_MAP = (() => {
   addPath([[18,16],[22,15],[26,14],[30,13],[33,13]],'baima-wuchao-exclusive','supply',1.05);
   addPath([[18,19],[16,21],[14,23],[12,25]],'yanjin-dige-exclusive','supply',1.05);
   // 오소는 원소 측 후방 평원과, 저각은 조조 측 서남 보급권과 이어진다.
-  addPath([[33,13],[35,11],[36,9],[33,10]],'wuchao-pingyuan-link','supply',1.05);
+  addPath([[33,13],[37,13],[40,9],[41,3]],'wuchao-beiping-link','supply',1.05);
   addPath([[12,25],[12,27],[12,30]],'dige-wancheng-link','supply',1.05);
 
   // 전장 및 전략 표식. 가도 자체는 기존 도로 타일을 유지하고 의미만 명시한다.
@@ -2710,9 +2739,9 @@ const GUANDU_200_MAP = (() => {
         capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
-        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 두고 조조군과 원소군이 맞서는 중원 북부 전장. 관도·백마·연진과 업·허창을 잇는 보급로가 핵심입니다.',
-        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'YUANSHAO', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'SHU', c_xiapi:'WU' },
-        neutrals:[], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
+        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 둔 원소·조조의 독립 전장. 중앙 관문 정면로, 백마진·연진 도하 항구, 태항산 우회로와 오소·저각 보급소 전용 가도가 핵심입니다.',
+        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'SHU', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'WU', c_xiapi:'WU' },
+        neutrals:[], capitals:['c_xuchang','c_ye','c_pingyuan','c_xiapi'], starts:GUANDU_200_MAP.starts
       },
       redcliffs: {
         name:'적벽대전', period:'서기 208년', desc:'조조의 남하와 손권·유비 연합의 대치. 북부 위군, 형주 일대의 촉군, 강동의 오군이 강과 요충지를 두고 맞섭니다.',
@@ -3148,7 +3177,10 @@ const GUANDU_200_MAP = (() => {
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
           cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null,
           eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null,
-          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id,
+          strategicType:node.strategicType || null, strategicSiteId:node.strategicSiteId || null,
+          pairedSiteId:node.pairedSiteId || null, side:node.side || null, routeType:node.routeType || null,
+          routeId:node.routeId || null, routeIds:Array.isArray(node.routeIds)?node.routeIds.slice():[]
         }));
         return { tiles, cities };
       }
@@ -4191,6 +4223,11 @@ const GUANDU_200_MAP = (() => {
         });
 
         const material = node.cityApproach ? 'marble' : 'dirt';
+        if (node.strategicType) {
+          tileEl.dataset.strategicType = node.strategicType;
+          if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+          if (node.routeType) tileEl.dataset.routeType = node.routeType;
+        }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
         const y = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.row * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
@@ -11309,7 +11346,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v147</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v148</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11374,7 +11411,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v147', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v148', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
