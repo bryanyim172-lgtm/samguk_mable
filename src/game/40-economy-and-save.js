@@ -625,6 +625,11 @@
     }
 
     function handleAIEnemyCity(aiKey, city) {
+      if (areFactionsAllied(aiKey, city && city.owner)) {
+        addLog(`🤝 <b>[동맹 통행]</b> ${FACTIONS_META[aiKey].name}가 동맹군 ${FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 무료 통과했습니다.`, 'text-[#1e40af] font-bold', aiKey);
+        setTimeout(() => endTurn(), getStepDelay(450));
+        return;
+      }
       const aiF = state.factions[aiKey];
       const defKey = city.owner;
       const aiMeta = FACTIONS_META[aiKey];
