@@ -1337,7 +1337,7 @@
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 주유, 감녕, 여몽, 황개, 정보 (최상급 책략가 보유)</p>
           </button>
-          <button type="button" id="btn-pick-YUANSHAO" data-faction="YUANSHAO" onclick="selectStartFaction('YUANSHAO')" class="faction-select-btn w-full p-3 rounded-xl bg-[#faf5ff] hover:bg-[#f3e8ff] border-2 border-[#7e22ce]/45 opacity-80 text-left transition-all cursor-pointer">
+          <button type="button" id="btn-pick-YUANSHAO" data-faction="YUANSHAO" onclick="selectStartFaction('YUANSHAO')" class="hidden faction-select-btn w-full p-3 rounded-xl bg-[#faf5ff] hover:bg-[#f3e8ff] border-2 border-[#7e22ce]/45 opacity-80 text-left transition-all cursor-pointer">
             <div class="flex justify-between items-center pointer-events-none">
               <span class="font-royal text-base font-black text-[#6b21a8]">원소군 · 원소</span>
               <span id="start-base-YUANSHAO" class="text-[11px] bg-[#7e22ce] text-white px-2 py-0.5 rounded font-bold">본진: 업</span>
@@ -1357,6 +1357,17 @@
             <span id="start-continue-info" class="text-[11px] font-sans font-bold text-[#fce7b2]"></span>
           </button>
         </div>
+      </div>
+    </div>
+
+    <div id="guandu-side-picker" class="hidden fixed inset-0 z-[80] bg-[#21170f]/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] rounded-2xl border-2 border-[#c5a059] bg-[#f7ecd5] p-5 shadow-2xl space-y-4">
+        <div class="text-center"><div class="text-xs font-black tracking-widest text-[#8b6b35]">관도대전 · 진영 배치</div><h2 class="font-royal text-xl font-black text-[#2d2218] mt-1">어느 진영에 합류할까요?</h2><p class="text-xs text-[#6b5b4b] mt-2">선택한 군주가 한 진영에 합류하고, 나머지 군주는 반대 진영에 배치됩니다. 항상 2:2 구도입니다.</p></div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="chooseGuanduSide('YUANSHAO')" class="rounded-xl border-2 border-[#7e22ce] bg-[#faf5ff] p-4 text-left shadow-sm hover:bg-[#f3e8ff] active:scale-[0.98]"><span class="block text-2xl mb-2">🏹</span><b class="block text-base text-[#6b21a8]">원소 진영</b><span class="block text-[11px] text-[#6b5b4b] mt-1">원소 · 선택 군주</span></button>
+          <button type="button" onclick="chooseGuanduSide('WEI')" class="rounded-xl border-2 border-[#1e40af] bg-[#eff6ff] p-4 text-left shadow-sm hover:bg-[#dbeafe] active:scale-[0.98]"><span class="block text-2xl mb-2">🐉</span><b class="block text-base text-[#1e40af]">조조 진영</b><span class="block text-[11px] text-[#6b5b4b] mt-1">조조 · 선택 군주</span></button>
+        </div>
+        <button type="button" onclick="cancelGuanduSidePicker()" class="w-full rounded-lg border border-[#b8a17c] bg-[#eee1c8] py-2 text-sm font-bold text-[#5c4d3c]">돌아가기</button>
       </div>
     </div>
 
@@ -4749,18 +4760,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.playerFaction = chosenFaction;
       const selectedScenario = window.selectedScenarioId || 'warlords';
       state.turnOrder = selectedScenario === 'guandu' ? [chosenFaction, ...['YUANSHAO','WEI','SHU','WU'].filter(f => f !== chosenFaction)] : [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
-      state.factionTeams = {};
-      if (selectedScenario === 'guandu') {
-        let shuSide, wuSide;
-        if (chosenFaction === 'SHU' || chosenFaction === 'WU') {
-          const choice = String(window.prompt('유비·손권이 합류할 진영을 선택하세요. 원소 또는 조조를 입력하면 됩니다.', '조조') || '').trim();
-          if (!choice) return;
-          const side = choice.includes('원소') || choice.toUpperCase() === 'YUANSHAO' ? 'YUANSHAO' : choice.includes('조조') || choice.toUpperCase() === 'WEI' ? 'WEI' : null;
-          if (!side) { window.alert('진영은 원소 또는 조조 중에서 선택해야 합니다.'); return; }
-          if (chosenFaction === 'SHU') { shuSide=side; wuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; } else { wuSide=side; shuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; }
-        } else { shuSide=Math.random()<0.5?'YUANSHAO':'WEI'; wuSide=shuSide==='YUANSHAO'?'WEI':'YUANSHAO'; }
-        state.factionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
-      }
+      state.factionTeams = selectedScenario === 'guandu'
+        ? (window.pendingGuanduFactionTeams || (() => {
+            const shuSide = Math.random() < 0.5 ? 'YUANSHAO' : 'WEI';
+            return { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO' };
+          })())
+        : {};
+      window.pendingGuanduFactionTeams = null;
       state.turnIndex = 0;
       state.roundCompletedFactions = new Set();
       state.day = 1;
@@ -6064,7 +6070,11 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         ctx.shadowOffsetX = 1;
         ctx.shadowOffsetY = 1;
       }
-      if (flip) {
+      if (factionKey === 'YUANSHAO' && img.naturalWidth >= 160 && img.naturalHeight >= 160) {
+        const column = frame % 4;
+        const row = (facing === 'left' ? 2 : 0) + Math.floor(frame / 4);
+        ctx.drawImage(img, column * 40, row * 40, 40, 40, left, top, drawWidth, drawHeight);
+      } else if (flip) {
         ctx.translate(x, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(img, -drawWidth / 2, top, drawWidth, drawHeight);
@@ -10409,6 +10419,12 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
         three:{SHU:'성도',WEI:'허창',WU:'건업'}
       };
+      const yuanPick = document.getElementById('btn-pick-YUANSHAO');
+      if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu');
+      if (scenarioId !== 'guandu' && selectedStartFaction === 'YUANSHAO') {
+        selectedStartFaction = 'SHU';
+        selectStartFaction('SHU');
+      }
       ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
@@ -10418,6 +10434,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function selectStartFaction(faction) {
       if (!FACTIONS_META[faction]) return;
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
       selectedStartFaction = faction;
       SoundFX.click();
 
@@ -10449,12 +10466,42 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function confirmStartSelectedFaction() {
-      if (selectedStartFaction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
-      startGame(selectedStartFaction || 'SHU');
+      const chosen = selectedStartFaction || 'SHU';
+      const scenario = window.selectedScenarioId || 'warlords';
+      if (chosen === 'YUANSHAO' && scenario !== 'guandu') return;
+      if (scenario === 'guandu' && (chosen === 'SHU' || chosen === 'WU')) {
+        const picker = document.getElementById('guandu-side-picker');
+        if (picker) picker.classList.remove('hidden');
+        return;
+      }
+      if (scenario === 'guandu') {
+        const shuSide = Math.random() < 0.5 ? 'YUANSHAO' : 'WEI';
+        window.pendingGuanduFactionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO' };
+      } else { window.pendingGuanduFactionTeams = null; }
+      startGame(chosen);
+    }
+
+    function chooseGuanduSide(side) {
+      if (side !== 'YUANSHAO' && side !== 'WEI') return;
+      const chosen = selectedStartFaction || 'SHU';
+      if (chosen !== 'SHU' && chosen !== 'WU') return;
+      const shuSide = chosen === 'SHU' ? side : (side === 'YUANSHAO' ? 'WEI' : 'YUANSHAO');
+      const wuSide = shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO';
+      window.pendingGuanduFactionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
+      const picker = document.getElementById('guandu-side-picker');
+      if (picker) picker.classList.add('hidden');
+      startGame(chosen);
+    }
+
+    function cancelGuanduSidePicker() {
+      const picker = document.getElementById('guandu-side-picker');
+      if (picker) picker.classList.add('hidden');
     }
 
     window.selectStartFaction = selectStartFaction;
     window.confirmStartSelectedFaction = confirmStartSelectedFaction;
+    window.chooseGuanduSide = chooseGuanduSide;
+    window.cancelGuanduSidePicker = cancelGuanduSidePicker;
 
     (function ensureStartFlowSafe() {
       const origStart = window.startGame;
@@ -10672,7 +10719,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const backgroundY = -(frameRow * 40);
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <div role="img" aria-label="원소" class="w-10 h-10" style="background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-size:160px 160px;background-position:${backgroundX}px ${backgroundY}px;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(29,22,16,0.95));"></div>
+            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" class="w-10 h-10 object-contain" style="image-rendering:pixelated;">
           </div>
         `;
       }
