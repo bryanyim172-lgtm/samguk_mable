@@ -394,7 +394,7 @@
 
     function renderAll() {
       const daysLeft = 15 - ((state.day - 1) % 15);
-      document.getElementById('header-day-badge').innerText = `제 ${state.day} 일 · 결산 D-${daysLeft}`;
+      document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
       ['SHU', 'WEI', 'WU'].forEach(fKey => {
         const f = state.factions[fKey];
@@ -491,8 +491,8 @@
       if (isPlayerIdle) {
         rollBtn.classList.remove('opacity-45', 'cursor-not-allowed');
         rollBtn.innerHTML = state.consecutiveDoubles > 0
-          ? `<span>🎲 더블 보너스 굴리기 (${state.consecutiveDoubles}연속)</span>`
-          : `<span>🎲 주사위 2개 굴리기</span>`;
+          ? `<span class="block w-full px-1 text-center text-[12px] leading-tight whitespace-normal break-keep">🎲 추가 행군<br><small class="text-[9px]">${state.consecutiveDoubles}회 연속 더블</small></span>`
+          : `<span class="block w-full px-1 text-center text-[12px] leading-tight whitespace-normal break-keep">🎲 주사위 굴리기</span>`;
       } else {
         rollBtn.classList.add('opacity-45', 'cursor-not-allowed');
         rollBtn.innerHTML = `<span>🎲 주사위 2개 굴리기</span>`;
@@ -688,7 +688,28 @@
       }
     }
 
+    function shouldKeepChronicleEntry(htmlMsg) {
+      const plain = String(htmlMsg).replace(/<[^>]*>/g, ' ');
+      const importantPatterns = [
+        /\[가도 돌발\s*[·]/, /\[가도 미니게임/,
+        /\[(?:방어 )?일기토 (?:승리|패배)/, /\[공성 (?:승리|패배)/,
+        /\[(?:중립 군주 멸망|중립 군주 수성|세력 멸망)/,
+        /\[(?:장수 전사|장수 전향|장수 이탈|장수 승급)/, /\[배신 발생/,
+        /\[(?:점술소 ·|점술소 특훈|점술소 영약)/,
+        /\[(?:군량 사다리타기|행운의 룰렛|가도 미니게임|가도 돌발)/,
+        /\[(?:사기 진작|반사경 발동!|간파의 진 발동!|[^\]]+ 성공!)\]/,
+        /\[(?:신속 행군|군주 고유 책략|특사 통행권)\]/,
+        /다음 공성전 공격력이 20% 상승/,
+        /다음 방어 공성전 방어력이 20% 상승/,
+        /체력 \d+ 회복, 충성도 총 \+\d+ 상승/,
+        /복병계 매복 기습으로/,
+        /점령했습니다!/
+      ];
+      return importantPatterns.some(pattern => pattern.test(plain));
+    }
+
     function addLog(htmlMsg, colorCls = 'text-[#2d2218]', factionTag = null) {
+      if (!shouldKeepChronicleEntry(htmlMsg)) return;
       let dotHtml = '';
       if (factionTag === 'SHU') {
         dotHtml = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[#166534] mr-1 align-middle"></span>';

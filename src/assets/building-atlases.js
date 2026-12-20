@@ -1,15 +1,15 @@
-/* v104: GitHub issue #7 approved building tile atlases.
-   Each rectangle is the exact artwork frame inside the supplied 2720x1530 sheet.
-   The SVG renderer crops these frames without loading or displaying sheet labels/grid. */
-const WARLORDS_FACILITY_ATLAS_URL = 'https://github.com/user-attachments/assets/8aad9f8e-27fc-4448-9f46-e539dae8299c';
+/* v135: Issue #7 special-building atlas, including the new fortune-teller column.
+   The 2720x1530 sheet contains six facilities and five footprint variants.
+   The SVG renderer crops only artwork frames, never the sheet labels or grid. */
+const WARLORDS_FACILITY_ATLAS_URL = 'https://github.com/user-attachments/assets/77134e27-f404-4f73-b1d1-8003ffe0b068';
 const WARLORDS_CASTLE_ATLAS_URL = 'https://github.com/user-attachments/assets/99d7bc3a-17f7-4dcd-bc58-ec1eb81f9694';
 const WARLORDS_ATLAS_SOURCE_SIZE = { width:2720, height:1530 };
 const WARLORDS_FACILITY_ATLAS_RECTS = [
-  [[202,169,140,139],[746,169,140,139],[1290,169,140,139],[1835,169,139,139],[2378,169,140,139]],
-  [[135,373,274,139],[679,373,274,139],[1223,373,275,139],[1767,373,274,139],[2311,373,274,139]],
-  [[202,577,140,258],[746,577,140,258],[1290,577,140,257],[1834,577,140,257],[2378,577,140,258]],
-  [[67,900,411,139],[611,899,410,140],[1154,899,412,140],[1698,899,411,140],[2242,900,411,139]],
-  [[202,1104,140,359],[746,1104,140,359],[1290,1103,140,360],[1834,1104,140,359],[2378,1104,140,359]]
+  [[157,169,140,139],[610,169,140,139],[1063,169,140,139],[1517,169,140,139],[1970,169,140,139],[2423,169,140,139]],
+  [[90,373,274,139],[543,373,274,139],[997,373,274,139],[1450,373,274,139],[1903,373,274,139],[2356,373,274,139]],
+  [[157,577,140,258],[610,577,140,258],[1063,577,140,258],[1517,577,140,258],[1970,577,140,258],[2423,577,140,258]],
+  [[21,899,411,140],[474,899,411,140],[928,899,411,140],[1381,899,411,140],[1835,899,411,140],[2288,899,411,140]],
+  [[157,1104,140,359],[610,1104,140,359],[1063,1104,140,359],[1517,1104,140,359],[1970,1104,140,359],[2423,1104,140,359]]
 ];
 const WARLORDS_CASTLE_ATLAS_RECTS = [
   [[297,171,123,131],[796,181,127,121],[1293,175,135,132],[1793,170,139,137],[2289,153,152,167]],
