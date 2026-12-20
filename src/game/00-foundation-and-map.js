@@ -521,9 +521,9 @@
         capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
-        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 두고 조조군과 원소군이 맞서는 중원 북부 전장. 관도·백마·연진과 업·허창을 잇는 보급로가 핵심입니다.',
-        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'YUANSHAO', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'SHU', c_xiapi:'WU' },
-        neutrals:[], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
+        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 둔 원소·조조의 독립 전장. 중앙 관문 정면로, 백마진·연진 도하 항구, 태항산 우회로와 오소·저각 보급소 전용 가도가 핵심입니다.',
+        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'SHU', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'WU', c_xiapi:'WU' },
+        neutrals:[], capitals:['c_xuchang','c_ye','c_pingyuan','c_xiapi'], starts:GUANDU_200_MAP.starts
       },
       redcliffs: {
         name:'적벽대전', period:'서기 208년', desc:'조조의 남하와 손권·유비 연합의 대치. 북부 위군, 형주 일대의 촉군, 강동의 오군이 강과 요충지를 두고 맞섭니다.',
@@ -959,7 +959,10 @@
           id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
           cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null,
           eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null,
-          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id,
+          strategicType:node.strategicType || null, strategicSiteId:node.strategicSiteId || null,
+          pairedSiteId:node.pairedSiteId || null, side:node.side || null, routeType:node.routeType || null,
+          routeId:node.routeId || null, routeIds:Array.isArray(node.routeIds)?node.routeIds.slice():[]
         }));
         return { tiles, cities };
       }
@@ -2002,6 +2005,11 @@
         });
 
         const material = node.cityApproach ? 'marble' : 'dirt';
+        if (node.strategicType) {
+          tileEl.dataset.strategicType = node.strategicType;
+          if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+          if (node.routeType) tileEl.dataset.routeType = node.routeType;
+        }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
         const y = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.row * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
