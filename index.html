@@ -2014,7 +2014,7 @@ const GUANDU_200_MAP = (() => {
     edges.push({id,from:from.id,to:to.id,kind,label:routeType,bidirectional:true,movementCost,routeType,geometry});
     edges.push({id:id+'-reverse',from:to.id,to:from.id,kind,label:routeType+' 역방향',bidirectional:true,movementCost,routeType,geometry:{...geometry,start:q,control:{...geometry.control},end:p}});
   };
-  const addPath = (waypoints,routeId,routeType='main',movementCost=1) => {
+  const addPath = (waypoints,routeId,routeType='main',movementCost=1,edgeKind='road') => {
     let previous=null;
     waypoints.forEach((point,index) => {
       if (index===0) {
@@ -2028,7 +2028,7 @@ const GUANDU_200_MAP = (() => {
       while(y!==targetY){y+=y<targetY?1:-1;segment.push([x,y]);}
       segment.forEach(([nx,ny])=>{
         const next=addRoadNode(nx,ny,routeType,routeId);
-        addEdge(previous,next,routeType,movementCost);
+        addEdge(previous,next,routeType,movementCost,edgeKind);
         previous=next;
       });
     });
@@ -2118,7 +2118,7 @@ const GUANDU_200_MAP = (() => {
   // 백마진·연진 도하 항구. 양쪽 항구는 한 쌍이며 소유권을 동기화하는 전략 거점이다.
   const baima=addRoadNode(18,16,'port','baima-port');baima.name='백마진';baima.strategicType='port';baima.strategicSiteId='baima';baima.pairedSiteId='yanjin';baima.side='north';
   const yanjin=addRoadNode(18,19,'port','yanjin-port');yanjin.name='연진';yanjin.strategicType='port';yanjin.strategicSiteId='yanjin';yanjin.pairedSiteId='baima';yanjin.side='south';
-  addEdge(baima,yanjin,'ferry',1.2,'ferry');
+  addPath([[18,16],[18,19]],'baima-yanjin-ferry','port',1.2,'ferry');
   addPath([[16,11],[17,13],[18,16]],'henei-baima','port',1);
   addPath([[18,19],[16,21],[14,23],[12,25],[12,30]],'yanjin-dige-access','supply',1.05);
 
@@ -2141,6 +2141,7 @@ const GUANDU_200_MAP = (() => {
   const gate=strategic(24,20,{name:'관도 관문',strategicType:'gate',strategicSiteId:'guandu-gate',side:'contested',requiresCapture:true});
   const battlefield=strategic(24,22,{name:'관도 전장',strategicType:'battlefield',strategicSiteId:'guandu-battlefield'});
   const bridge=strategic(24,17,{name:'황하 도하 교량',strategicType:'river-crossing',strategicSiteId:'guandu-bridge'});
+  strategic(18,18,{name:'백마진·연진 나루 도하',strategicType:'river-crossing',strategicSiteId:'baima-yanjin-crossing'});
   const wuchaoNode=nodeByCoord[coordKey(33,13)];
   const digeNode=nodeByCoord[coordKey(12,25)];
   if(!wuchaoNode||!digeNode)throw new Error('Guandu supply depot nodes are missing.');
@@ -2220,7 +2221,7 @@ const GUANDU_200_MAP = (() => {
     {id:'yanjin',type:'port',name:'연진',nodeId:yanjin.id,pairedSiteId:'baima',side:'south'},
     {id:'wuchao',type:'supply-depot',name:'오소',nodeId:wuchao.id,side:'YUANSHAO'},
     {id:'dige',type:'supply-depot',name:'저각',nodeId:dige.id,side:'WEI'},
-    {id:'taihang-bypass',type:'mountain-route',name:'태항산 우회로',entryNodeId:'guandu-road-16-11',exitNodeId:'guandu-road-12-30',movementCost:1.3}
+    {id:'taihang-bypass',type:'mountain-route',name:'태항산 우회로',entryNodeId:'city-c_henei',exitNodeId:'city-c_wancheng',movementCost:1.3}
   ];
   return {
     id:'map-guandu-200-v2',schemaVersion:2,size:{columns,rows},nodes,edges,cities,
