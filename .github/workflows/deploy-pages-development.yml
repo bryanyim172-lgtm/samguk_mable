@@ -1,8 +1,9 @@
-name: Deploy development build to GitHub Pages
+name: Deploy game build to GitHub Pages
 
 on:
   push:
     branches:
+      - main
       - ai/chatgpt-development
   workflow_dispatch:
 
@@ -12,17 +13,17 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-development
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout development branch
+      - name: Checkout selected branch
         uses: actions/checkout@v4
         with:
-          ref: ai/chatgpt-development
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
