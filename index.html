@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v155 · 천하쟁패 v155</title>
+  <title>삼국지 천하쟁패 261219 v156 · 천하쟁패 v156</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1328,7 +1328,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v155 · 천하쟁패 v155</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v156 · 천하쟁패 v156</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -4881,20 +4881,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
-      // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
-      // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
+      // 플레이 군주는 본성의 성문 앞 전용 접근 가도에서 출발한다.
+      // 관도대전은 진영 배정으로 확정한 본성 ID만 사용해 출발지를 결정하며,
+      // 성 내부 타일이 아닌 연결된 접근 가도에서 시작해 첫 이동부터 정상적인 가도 그래프를 이용한다.
       (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
-        // 관도대전은 군주 고유의 원래 영지가 아니라, 선택된 진영에 맞춰 출발 성을 배정한다.
-        // 양 진영의 두 군주가 같은 성에서 겹치지 않도록 보조 출발 성을 각각 지정한다.
         const guanduStartCityId = scenarioId === 'guandu' && guanduHomeCityByFaction
           ? guanduHomeCityByFaction[key] : null;
-        const baseCity = (guanduStartCityId && state.cities.find(city => city.id === guanduStartCityId))
-          || state.cities.find(city => city.owner === key && city.isCapital)
-          || state.cities.find(city => city.owner === key);
+        const baseCity = guanduStartCityId
+          ? state.cities.find(city => city.id === guanduStartCityId)
+          : (state.cities.find(city => city.owner === key && city.isCapital)
+            || state.cities.find(city => city.owner === key));
         let startIndex = null;
-        if (['warlords','guandu'].includes(scenarioId) && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+        if (baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
           const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
@@ -5174,12 +5174,25 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
-      (state.scenarioId === 'guandu' ? ['SHU', 'WEI', 'WU', 'YUANSHAO'] : ['SHU', 'WEI', 'WU']).forEach(fKey => {
-        const f = state.factions[fKey];
-        if (!f) return;
+      const summaryFactionKeys = state.scenarioId === 'guandu'
+        ? ['SHU', 'WEI', 'WU', 'YUANSHAO']
+        : ['SHU', 'WEI', 'WU'];
+      const summaryBar = document.getElementById('faction-summary-bar');
+      if (summaryBar) summaryBar.style.gridTemplateColumns = `repeat(${summaryFactionKeys.length}, minmax(0, 1fr))`;
+
+      // 모든 카드의 표시 상태를 매 렌더마다 동기화해 시나리오 전환 후 숨김 상태가 남지 않도록 한다.
+      ['SHU', 'WEI', 'WU', 'YUANSHAO'].forEach(fKey => {
         const card = document.getElementById(`sum-card-${fKey}`);
         if (!card) return;
-        card.classList.toggle('hidden', fKey === 'YUANSHAO' && state.scenarioId !== 'guandu');
+        const isActive = summaryFactionKeys.includes(fKey);
+        card.classList.toggle('hidden', !isActive);
+        if (!isActive) return;
+
+        const f = state.factions[fKey];
+        if (!f) {
+          card.classList.add('hidden');
+          return;
+        }
         const illEl = document.getElementById(`sum-ill-${fKey}`);
         const cityCount = state.cities.filter(c => c.owner === fKey).length;
         const gens = state.generals.filter(g => g.faction === fKey && g.hp > 0).length;
@@ -11445,7 +11458,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v155</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v156</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11510,7 +11523,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v155', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v156', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
