@@ -189,20 +189,20 @@
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
-      // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
-      // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
+      // 플레이 군주는 본성의 성문 앞 전용 접근 가도에서 출발한다.
+      // 관도대전은 진영 배정으로 확정한 본성 ID만 사용해 출발지를 결정하며,
+      // 성 내부 타일이 아닌 연결된 접근 가도에서 시작해 첫 이동부터 정상적인 가도 그래프를 이용한다.
       (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
-        // 관도대전은 군주 고유의 원래 영지가 아니라, 선택된 진영에 맞춰 출발 성을 배정한다.
-        // 양 진영의 두 군주가 같은 성에서 겹치지 않도록 보조 출발 성을 각각 지정한다.
         const guanduStartCityId = scenarioId === 'guandu' && guanduHomeCityByFaction
           ? guanduHomeCityByFaction[key] : null;
-        const baseCity = (guanduStartCityId && state.cities.find(city => city.id === guanduStartCityId))
-          || state.cities.find(city => city.owner === key && city.isCapital)
-          || state.cities.find(city => city.owner === key);
+        const baseCity = guanduStartCityId
+          ? state.cities.find(city => city.id === guanduStartCityId)
+          : (state.cities.find(city => city.owner === key && city.isCapital)
+            || state.cities.find(city => city.owner === key));
         let startIndex = null;
-        if (['warlords','guandu'].includes(scenarioId) && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+        if (baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
           const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
