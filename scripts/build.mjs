@@ -8,6 +8,7 @@ const gameParts = await Promise.all([
   '../assets/building-atlases.js',
   '../assets/road-tile-atlas.js',
   'scenarios/warlords-map.js',
+  'scenarios/guandu-map.js',
   '00-foundation-and-map.js',
   '05-world-map-model.js',
   '10-board-ui-and-turns.js',
