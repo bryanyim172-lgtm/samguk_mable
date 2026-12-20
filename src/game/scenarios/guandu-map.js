@@ -139,7 +139,7 @@ const GUANDU_200_MAP = (() => {
   addPath([[26,6],[31,6],[34,7],[37,4]],'ye-nanpi','main',1);
   addPath([[37,4],[40,4],[41,3]],'nanpi-beiping','main',1);
   addPath([[26,6],[29,8],[33,10]],'ye-pingyuan','main',1);
-  addPath([[33,10],[32,12],[33,15],[36,18],[34,22]],'pingyuan-puyang','main',1);
+  addPath([[33,10],[32,12],[31,14],[28,16],[24,17]],'pingyuan-central-gate','main',1);
 
   // 태항산맥 서측 산악 우회로. 중앙 관문을 건너뛰지만 길고 이동 부담이 크다.
   addPath([[16,11],[18,12],[18,15],[15,18],[12,21],[10,24],[12,27],[12,30]],'taihang-mountain-bypass','mountain',1.3);
