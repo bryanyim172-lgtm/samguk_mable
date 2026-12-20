@@ -212,9 +212,10 @@ const GUANDU_200_MAP = (() => {
     if(picked.some(node=>!node||node.tileType!=='road'||node.eventOwner||node.strategicType||reservedFacilityNodes.has(node.id))){
       throw new Error('Invalid Guandu facility placement: '+plan.site);
     }
-    if(Math.max(...picked.map(node=>node.x))-Math.min(...picked.map(node=>node.x))+1!==2||
-       Math.max(...picked.map(node=>node.y))-Math.min(...picked.map(node=>node.y))+1!==1){
-      throw new Error('Guandu facility must occupy a contiguous 2x1 footprint: '+plan.site);
+    const width=Math.max(...picked.map(node=>node.x))-Math.min(...picked.map(node=>node.x))+1;
+    const height=Math.max(...picked.map(node=>node.y))-Math.min(...picked.map(node=>node.y))+1;
+    if(!((width===2&&height===1)||(width===1&&height===2))){
+      throw new Error('Guandu facility must occupy a contiguous 2x1 or 1x2 footprint: '+plan.site);
     }
     picked.forEach((node,index)=>{
       node.kind='facility';node.tileType='facility';node.facilityType=plan.type;node.name=plan.name;
