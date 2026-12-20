@@ -133,10 +133,10 @@ const GUANDU_200_MAP = (() => {
   addPath([[26,6],[28,9],[28,12],[26,14],[24,17]],'ye-central-gate','main',1);
   addPath([[24,20],[24,22],[26,24]],'gate-chenliu','main',1);
   addPath([[26,24],[29,23],[32,22],[34,22]],'chenliu-puyang','main',1);
-  addPath([[26,24],[25,28],[23,31]],'chenliu-xuchang','main',1);
+  addPath([[26,24],[23,24],[23,31]],'chenliu-xuchang','main',1);
   addPath([[23,31],[18,32],[15,31],[12,30]],'xuchang-wancheng','main',1);
-  addPath([[34,22],[37,24],[38,27],[38,29]],'puyang-xuzhou','main',1);
-  addPath([[38,29],[41,31],[42,35]],'xuzhou-xiapi','main',1);
+  addPath([[34,22],[34,24],[37,24],[38,27],[38,29]],'puyang-xuzhou','main',1);
+  addPath([[38,29],[38,32],[41,32],[42,35]],'xuzhou-xiapi','main',1);
 
   // 기주·청주 북동부의 측면 연결. 중앙 관문을 대체하지 않는 보조 가도다.
   addPath([[26,6],[31,6],[34,7],[37,4]],'ye-nanpi','main',1);
