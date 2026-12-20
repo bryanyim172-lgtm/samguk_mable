@@ -133,9 +133,7 @@
         const offsetX = -(frameColumn * 40);
         const offsetY = -(frameRow * 40);
         return `
-          <div class="pointer-events-none z-20" style="position:relative;width:40px;height:40px;overflow:hidden;clip-path:inset(0);transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;display:block;left:${offsetX}px;top:${offsetY}px;width:160px!important;height:160px!important;max-width:none!important;object-fit:fill;image-rendering:pixelated;">
-          </div>
+          <div class="pointer-events-none z-20" role="img" aria-label="원소" style="width:40px;height:40px;flex:none;transform:translateY(-100%);background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-repeat:no-repeat;background-size:160px 160px;background-position:${offsetX}px ${offsetY}px;image-rendering:pixelated;" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})"></div>
         `;
       }
       const customSrc = CUSTOM_3D_PIXEL_ASSETS[fKey];
