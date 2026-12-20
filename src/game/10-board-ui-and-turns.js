@@ -162,7 +162,17 @@
       (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
-        const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
+        // 관도대전은 군주 고유의 원래 영지가 아니라, 선택된 진영에 맞춰 출발 성을 배정한다.
+        // 양 진영의 두 군주가 같은 성에서 겹치지 않도록 보조 출발 성을 각각 지정한다.
+        const guanduStartCityByFaction = {
+          YUANSHAO: 'c_ye',
+          WEI: 'c_xuchang',
+          SHU: state.factionTeams && state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_pingyuan',
+          WU: state.factionTeams && state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_henei'
+        };
+        const guanduStartCityId = scenarioId === 'guandu' ? guanduStartCityByFaction[key] : null;
+        const baseCity = (guanduStartCityId && state.cities.find(city => city.id === guanduStartCityId))
+          || state.cities.find(city => city.owner === key && city.isCapital)
           || state.cities.find(city => city.owner === key);
         let startIndex = null;
         if (['warlords','guandu'].includes(scenarioId) && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
