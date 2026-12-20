@@ -158,7 +158,7 @@ function createGuandu200MapDefinition(tiles, cities, scenarioId) {
 
 const WORLD_MAP_SCENARIO_REGISTRY = {
   warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
-  guandu: { mapId: 'map-guandu-200-v1', build: createGuandu200MapDefinition },
+  guandu: { mapId: 'map-guandu-200-v2', build: createGuandu200MapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
 };
