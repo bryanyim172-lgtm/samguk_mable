@@ -126,14 +126,18 @@
         `;
       }
 
-      // 원소: 원본 4x4 시트 중 현재 프레임 40x40만 강제로 클리핑한다.
+      // 원소: 4x4 원본 시트에서 32x32 프레임 하나만 잘라 표시한다.
       if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
         const frameColumn = frameIdx % 4;
         const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
-        const offsetX = -(frameColumn * 40);
-        const offsetY = -(frameRow * 40);
+        const offsetX = -(frameColumn * 32);
+        const offsetY = -(frameRow * 32);
         return `
-          <div class="pointer-events-none z-20" role="img" aria-label="원소" style="width:40px;height:40px;flex:none;transform:translateY(-100%);background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-repeat:no-repeat;background-size:160px 160px;background-position:${offsetX}px ${offsetY}px;image-rendering:pixelated;" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})"></div>
+          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
+            <div style="position:relative;width:40px;height:40px;overflow:hidden;flex:none;">
+              <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;display:block;width:128px;height:128px;max-width:none;left:${offsetX}px;top:${offsetY}px;object-fit:fill;image-rendering:pixelated;">
+            </div>
+          </div>
         `;
       }
       const customSrc = CUSTOM_3D_PIXEL_ASSETS[fKey];
