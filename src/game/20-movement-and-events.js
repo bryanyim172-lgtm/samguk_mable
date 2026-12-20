@@ -583,7 +583,13 @@
 
       const activeFactionKeys = state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
       const aliveFactions = activeFactionKeys.filter(k => state.factions[k] && !state.factions[k].eliminated);
-      if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
+      if (state.scenarioId === 'guandu') {
+        const hostileAlive = aliveFactions.filter(k => !areFactionsAllied(state.playerFaction, k));
+        if (hostileAlive.length === 0) {
+          showGameOver(true, `${state.day}일 만에 동맹 진영과 함께 적 진영을 모두 평정하고 관도대전의 승리를 거두었습니다!`);
+          return true;
+        }
+      } else if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
         showGameOver(true, `${state.day}일 만에 위·촉·오 삼국을 평정하고 천하통일의 대업을 달성했습니다!`);
         return true;
       }
