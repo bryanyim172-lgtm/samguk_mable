@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v142 · 천하쟁패 v142</title>
+  <title>삼국지 천하쟁패 261219 v143 · 천하쟁패 v143</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1299,7 +1299,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v142 · 천하쟁패 v142</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v143 · 천하쟁패 v143</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -10711,14 +10711,18 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         `;
       }
 
-      // 원소: 원본 4x4 시트 중 현재 프레임 40x40만 강제로 클리핑한다.
+      // 원소: 4x4 원본 시트에서 32x32 프레임 하나만 잘라 표시한다.
       if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
         const frameColumn = frameIdx % 4;
         const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
-        const offsetX = -(frameColumn * 40);
-        const offsetY = -(frameRow * 40);
+        const offsetX = -(frameColumn * 32);
+        const offsetY = -(frameRow * 32);
         return `
-          <div class="pointer-events-none z-20" role="img" aria-label="원소" style="width:40px;height:40px;flex:none;transform:translateY(-100%);background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-repeat:no-repeat;background-size:160px 160px;background-position:${offsetX}px ${offsetY}px;image-rendering:pixelated;" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})"></div>
+          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
+            <div style="position:relative;width:40px;height:40px;overflow:hidden;flex:none;">
+              <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;display:block;width:128px;height:128px;max-width:none;left:${offsetX}px;top:${offsetY}px;object-fit:fill;image-rendering:pixelated;">
+            </div>
+          </div>
         `;
       }
       const customSrc = CUSTOM_3D_PIXEL_ASSETS[fKey];
@@ -11016,7 +11020,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v142</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v143</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11081,7 +11085,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v142', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v143', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
