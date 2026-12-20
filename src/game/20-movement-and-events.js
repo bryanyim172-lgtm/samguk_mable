@@ -620,6 +620,12 @@
       } else if (city.owner === factionKey) {
         if (isPlayer) openFriendlyCityModal(city, tile);
         else handleAIFriendlyCity(factionKey, city);
+      } else if (areFactionsAllied(factionKey, city.owner)) {
+        if (isPlayer) openAlliedCityTransitModal(city, tile);
+        else {
+          addLog(`🤝 <b>[동맹 통행]</b> ${FACTIONS_META[factionKey].name}가 동맹군 ${FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
+          setTimeout(() => endTurn(), getStepDelay(450));
+        }
       } else {
         if (isPlayer) openEnemyCityModal(city, tile);
         else handleAIEnemyCity(factionKey, city);
@@ -642,7 +648,7 @@
           f.gold += supplyGold;
           spawnFloatingEffect(tileIdx, `연도 보급 +${supplyGold.toLocaleString()}냥`, 'gold');
           addLog(`🚩 <b>[아군 연도 보급]</b> ${meta.name} 영토 회랑(${tileIdx + 1}번)에서 현지 군량 보급 <b>+${supplyGold.toLocaleString()}냥</b>을 지원받았습니다!`, `${meta.text} font-bold`, factionKey);
-        } else if (tile.roadOwner && tile.roadOwner !== factionKey) {
+        } else if (tile.roadOwner && tile.roadOwner !== factionKey && !areFactionsAllied(factionKey, tile.roadOwner)) {
           const ownerMeta = FACTIONS_META[tile.roadOwner];
           const hasOrigHuyan = Array.isArray(f.treasures) && f.treasures.includes('t_huyan');
           const hasRepHuyan = Array.isArray(f.replicas) && f.replicas.includes('r_huyan');
