@@ -628,6 +628,35 @@
       text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85);
     }
     #board-grid .worldmap-road-cell .road-connectivity-art { display: none; }
+    /* 관도대전 전용 전략 거점은 일반 가도와 구분되는 작은 표식으로 표시한다. */
+    #board-grid .worldmap-road-cell[data-strategic-type]::after {
+      content: "";
+      position: absolute;
+      right: 1px;
+      top: 1px;
+      z-index: 4;
+      width: clamp(11px, 34%, 19px);
+      height: clamp(11px, 34%, 19px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(70,48,29,.78);
+      border-radius: 50%;
+      background: #f7e8bd;
+      color: #55351d;
+      font-family: "Noto Serif KR",serif;
+      font-size: clamp(7px, 2.2vw, 10px);
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 0 1px 2px rgba(35,25,15,.45);
+      pointer-events: none;
+    }
+    #board-grid .worldmap-road-cell[data-strategic-type="gate"]::after { content: "關"; background:#f5d7a2; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="port"]::after { content: "津"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    #board-grid .worldmap-road-cell[data-strategic-type="supply-depot"]::after { content: "糧"; background:#e8d8b5; color:#713f12; border-color:#713f12; }
+    #board-grid .worldmap-road-cell[data-strategic-type="battlefield"]::after { content: "戰"; background:#f2d2c9; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="river-crossing"]::after { content: "橋"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.28) saturate(.82) brightness(.9); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
    개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
     #board-grid .worldmap-road-cell.tile-reach-glow,
