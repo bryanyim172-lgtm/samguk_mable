@@ -100,7 +100,7 @@
       // 시나리오에 등장하는 중립 군주만 생성하며, 턴 순서에는 넣지 않아 독자 행동을 하지 않습니다.
       // 이전 시나리오의 중립 세력 상태가 남지 않도록 현재 시나리오에 선언된 세력만 재생성한다.
       Object.keys(state.factions).forEach(key => {
-        if (NEUTRAL_FACTION_META[key]) delete state.factions[key];
+        if (NEUTRAL_FACTION_META[key] && !(scenarioId === 'guandu' && key === 'YUANSHAO')) delete state.factions[key];
       });
       scenario.neutrals.forEach(key => {
         const city = state.cities.find(c => c.owner === key);
@@ -129,13 +129,14 @@
           if (gen) { gen.faction = key; gen.loyalty = 88; }
         });
       });
+      if (scenarioId === 'guandu') ['g_yuanshao','g_yanliang','g_wenchou'].forEach(id => { const gen = state.generals.find(g => g.id === id); if (gen) { gen.faction = 'YUANSHAO'; gen.loyalty = 88; } });
       if (state.turnOrder.some(key => isNeutralLordFaction(key))) {
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
       // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
       // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
-      ['SHU','WEI','WU'].forEach(key => {
+      (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
         const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
@@ -345,7 +346,20 @@
       } catch (e) {}
 
       state.playerFaction = chosenFaction;
-      state.turnOrder = [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
+      const selectedScenario = window.selectedScenarioId || 'warlords';
+      state.turnOrder = selectedScenario === 'guandu' ? [chosenFaction, ...['YUANSHAO','WEI','SHU','WU'].filter(f => f !== chosenFaction)] : [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
+      state.factionTeams = {};
+      if (selectedScenario === 'guandu') {
+        let shuSide, wuSide;
+        if (chosenFaction === 'SHU' || chosenFaction === 'WU') {
+          const choice = String(window.prompt('유비·손권이 합류할 진영을 선택하세요. 원소 또는 조조를 입력하면 됩니다.', '조조') || '').trim();
+          if (!choice) return;
+          const side = choice.includes('원소') || choice.toUpperCase() === 'YUANSHAO' ? 'YUANSHAO' : choice.includes('조조') || choice.toUpperCase() === 'WEI' ? 'WEI' : null;
+          if (!side) { window.alert('진영은 원소 또는 조조 중에서 선택해야 합니다.'); return; }
+          if (chosenFaction === 'SHU') { shuSide=side; wuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; } else { wuSide=side; shuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; }
+        } else { shuSide=Math.random()<0.5?'YUANSHAO':'WEI'; wuSide=shuSide==='YUANSHAO'?'WEI':'YUANSHAO'; }
+        state.factionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
+      }
       state.turnIndex = 0;
       state.roundCompletedFactions = new Set();
       state.day = 1;
@@ -356,7 +370,6 @@
       state.activeToggles = createDefaultActiveToggles();
       state.logHistory = [];
 
-      const selectedScenario = window.selectedScenarioId || 'warlords';
       const world = createInitialWorld(selectedScenario);
       state.tiles = world.tiles;
       state.cities = world.cities;
@@ -368,7 +381,8 @@
       state.factions = {
         SHU: { id: 'SHU', gold: 10000, troops: 10000, pos: 60, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
         WEI: { id: 'WEI', gold: 10000, troops: 10000, pos: 0, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
-        WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] }
+        WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
+        YUANSHAO: { id:'YUANSHAO', gold:10000, troops:10000, pos:0, prevPos:null, facing:'left', walkFrame:0, isWalking:false, lossStreak:0, illDays:0, moraleBuff:false, lordAbilityUsedDay:-999,lordAttackBuff:0,lordDefenseBuff:0,eliminated:false,stratagems:[],weapons:[],treasures:[],replicas:[] }
       };
       applyScenarioSetup(selectedScenario);
 
@@ -412,7 +426,7 @@
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU', 'WEI', 'WU', 'YUANSHAO'] : ['SHU', 'WEI', 'WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (!f) return;
         const card = document.getElementById(`sum-card-${fKey}`);

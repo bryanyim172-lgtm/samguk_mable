@@ -902,6 +902,7 @@
         playerFaction: state.playerFaction,
         scenarioId: state.scenarioId || 'three',
         turnOrder: [...state.turnOrder],
+        factionTeams: JSON.parse(JSON.stringify(state.factionTeams || {})),
         turnIndex: state.turnIndex,
         roundCompletedFactions: Array.from(state.roundCompletedFactions || []),
         cameraFollow: Boolean(state.cameraFollow),
@@ -942,7 +943,7 @@
 
     function isValidSavePayload(saved) {
       if (!saved || typeof saved !== 'object') return false;
-      const validFactions = ['SHU', 'WEI', 'WU'];
+      const validFactions = saved.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
       const expectedTileCount = saved.scenarioId === 'warlords' ? WARLORDS_190_MAP.nodes.length : TRACK_COORDS.length;
       const playerKey = String(saved.playerFaction || '').toUpperCase();
       if (!validFactions.includes(playerKey)) return false;
@@ -961,10 +962,9 @@
         }
       }
       if (saved.day !== undefined && (!Number.isFinite(Number(saved.day)) || Number(saved.day) < 1)) return false;
-      if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) > 2)) return false;
-      if (saved.turnOrder !== undefined) {
-        if (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== 3 || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== 3 || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase()))) return false;
-      }
+      const expectedTurnCount = saved.scenarioId === 'guandu' ? 4 : 3;
+      if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) >= expectedTurnCount)) return false;
+      if (saved.turnOrder !== undefined && (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== expectedTurnCount || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== expectedTurnCount || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase())))) return false;
       return true;
     }
 
@@ -989,9 +989,10 @@
       state.playerFaction = FACTIONS_META[pKey] ? pKey : 'SHU';
       state.scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
       window.selectedScenarioId = state.scenarioId;
-      state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === 3
+      state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === (state.scenarioId === 'guandu' ? 4 : 3)
         ? saved.turnOrder.map(k => String(k).toUpperCase())
-        : [state.playerFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== state.playerFaction)];
+        : [state.playerFaction, ...(state.scenarioId === 'guandu' ? ['YUANSHAO','WEI','SHU','WU'] : ['SHU','WEI','WU']).filter(f => f !== state.playerFaction)];
+      state.factionTeams = saved.factionTeams && typeof saved.factionTeams === 'object' ? saved.factionTeams : {};
       state.turnIndex = typeof saved.turnIndex === 'number' ? saved.turnIndex : 0;
       state.roundCompletedFactions = new Set(Array.isArray(saved.roundCompletedFactions) ? saved.roundCompletedFactions.map(k => String(k).toUpperCase()) : []);
       state.day = saved.day || 1;
@@ -1004,13 +1005,13 @@
 
       const rawFactions = JSON.parse(JSON.stringify(saved.factions));
       state.factions = {};
-      ['SHU', 'WEI', 'WU'].forEach(k => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(k => {
         const src = rawFactions[k] || {};
         state.factions[k] = {
           id: k,
           gold: src.gold ?? 10000,
           troops: src.troops ?? 10000,
-          pos: src.pos ?? (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30),
+          pos: src.pos ?? (k === 'SHU' ? 60 : k === 'WEI' ? 0 : k === 'YUANSHAO' ? 10 : 30),
           prevPos: src.prevPos !== undefined ? src.prevPos : null,
           lossStreak: src.lossStreak ?? 0,
           illDays: src.illDays ?? 0,
@@ -1041,7 +1042,7 @@
           owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
           isCapital:Array.isArray(scenarioDefinition.capitals) && scenarioDefinition.capitals.includes(bc.id)
         }));
-        ['SHU', 'WEI', 'WU'].forEach(k => {
+        (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(k => {
           if (state.factions[k].pos >= expectedTileCount) {
             const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
             state.factions[k].pos = scenarioStarts[k] !== undefined ? scenarioStarts[k] : (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30);
@@ -1315,11 +1316,11 @@
       // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
       const baseLabels = {
         warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
-        guandu:{SHU:'영안',WEI:'허창',WU:'건업'},
+        guandu:{SHU:'서주',WEI:'허창',WU:'하비',YUANSHAO:'업'},
         redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
         three:{SHU:'성도',WEI:'허창',WU:'건업'}
       };
-      ['SHU','WEI','WU'].forEach(key => {
+      ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
       });
@@ -1331,17 +1332,19 @@
       selectedStartFaction = faction;
       SoundFX.click();
 
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       const styles = {
         SHU: { border: 'border-[#166534]', ring: 'ring-[#166534]/35', dimBorder: 'border-[#166534]/45' },
         WEI: { border: 'border-[#1e40af]', ring: 'ring-[#1e40af]/35', dimBorder: 'border-[#1e40af]/45' },
-        WU:  { border: 'border-[#991b1b]', ring: 'ring-[#991b1b]/35', dimBorder: 'border-[#991b1b]/45' }
+        WU: { border: 'border-[#991b1b]', ring: 'ring-[#991b1b]/35', dimBorder: 'border-[#991b1b]/45' },
+        YUANSHAO: { border: 'border-[#7e22ce]', ring: 'ring-[#7e22ce]/35', dimBorder: 'border-[#7e22ce]/45' }
       };
 
-      ['SHU', 'WEI', 'WU'].forEach(key => {
+      ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const btn = document.getElementById(`btn-pick-${key}`);
         if (!btn) return;
         const st = styles[key];
-        btn.classList.remove('border-[#166534]', 'border-[#1e40af]', 'border-[#991b1b]', 'border-[#166534]/45', 'border-[#1e40af]/45', 'border-[#991b1b]/45', 'ring-2', 'ring-[#166534]/35', 'ring-[#1e40af]/35', 'ring-[#991b1b]/35', 'opacity-80');
+        btn.classList.remove('border-[#166534]', 'border-[#1e40af]', 'border-[#991b1b]', 'border-[#7e22ce]', 'border-[#166534]/45', 'border-[#1e40af]/45', 'border-[#991b1b]/45', 'border-[#7e22ce]/45', 'ring-2', 'ring-[#166534]/35', 'ring-[#1e40af]/35', 'ring-[#991b1b]/35', 'ring-[#7e22ce]/35', 'opacity-80');
         if (key === faction) {
           btn.classList.add(st.border, 'ring-2', st.ring);
         } else {
@@ -1357,6 +1360,7 @@
     }
 
     function confirmStartSelectedFaction() {
+      if (selectedStartFaction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       startGame(selectedStartFaction || 'SHU');
     }
 
