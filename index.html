@@ -1032,7 +1032,7 @@
     <!-- 시나리오별 월드맵: 도시/전략 거점/도로망의 독립 지도 데이터 -->
     <section class="flex-[2] flex flex-col min-h-0 relative hanji-scroll">
       <!-- 위·촉·오 3국 요약 바 -->
-      <div id="faction-summary-bar" class="grid grid-cols-3 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
+      <div id="faction-summary-bar" class="grid grid-cols-4 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
         <div id="sum-card-SHU" class="px-1.5 py-1 flex flex-col justify-center bg-[#f0fdf4]/70">
           <div class="flex items-center justify-between font-black text-[#166534]">
             <span class="truncate">촉 · 유비</span>
@@ -1072,6 +1072,19 @@
             </span>
           </div>
         </div>
+        <div id="sum-card-YUANSHAO" class="hidden px-1.5 py-1 flex flex-col justify-center bg-[#faf5ff]/80">
+          <div class="flex items-center justify-between font-black text-[#6b21a8]">
+            <span class="truncate">원소 · 원소</span>
+            <span id="sum-ill-YUANSHAO" class="text-[9px] text-[#991b1b] font-extrabold hidden"></span>
+          </div>
+          <div class="flex justify-between items-center text-[10px] text-[#4a3f35] mt-0.5 leading-tight">
+            <span>성 <b id="sum-cities-YUANSHAO" class="text-[#2d2218]">1</b> · 장 <b id="sum-gens-YUANSHAO" class="text-[#6b21a8]">3</b></span>
+            <span class="text-right">
+              <span class="block text-[#b8862d] font-bold">금 <b id="sum-gold-YUANSHAO">1.0만</b></span>
+              <span class="block">병 <b id="sum-troops-YUANSHAO" class="text-[#2d2218]">1.0만</b></span>
+            </span>
+          </div>
+        </div>
       </div>
 
       <!-- 3국 천하 영토 점유율 가로 게이지 바 -->
@@ -1081,6 +1094,7 @@
           <div id="dom-bar-SHU" style="width: 4.5%" class="bg-[#166534] transition-all duration-300"></div>
           <div id="dom-bar-WEI" style="width: 4.5%" class="bg-[#1e40af] transition-all duration-300"></div>
           <div id="dom-bar-WU" style="width: 4.5%" class="bg-[#991b1b] transition-all duration-300"></div>
+          <div id="dom-bar-YUANSHAO" style="width: 0%" class="bg-[#7e22ce] transition-all duration-300"></div>
           <div id="dom-bar-NEU" style="width: 86.5%" class="bg-[#cbb99b] transition-all duration-300"></div>
         </div>
         <span id="dom-label-summary" class="text-[9px] font-bold text-[#4a3f35] whitespace-nowrap">촉1 · 위1 · 오1 · 중립19</span>
@@ -4817,6 +4831,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const f = state.factions[fKey];
         if (!f) return;
         const card = document.getElementById(`sum-card-${fKey}`);
+        if (!card) return;
+        card.classList.toggle('hidden', fKey === 'YUANSHAO' && state.scenarioId !== 'guandu');
         const illEl = document.getElementById(`sum-ill-${fKey}`);
         const cityCount = state.cities.filter(c => c.owner === fKey).length;
         const gens = state.generals.filter(g => g.faction === fKey && g.hp > 0).length;
@@ -5457,7 +5473,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function processGeneralLoyalty() {
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const faction = state.factions[fKey];
         if (!faction || faction.eliminated) return;
         const members = state.generals.filter(g => g.faction === fKey && g.hp > 0 && !g.isLord);
@@ -5466,7 +5482,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const change = (faction.gold < 2500 || faction.troops < 2500) ? -2 : 1;
           gen.loyalty = Math.max(0, Math.min(100, old + change));
           if (gen.loyalty <= 12 && (faction.gold < 1500 || faction.troops < 1500) && Math.random() < 0.06) {
-            const target = ['SHU', 'WEI', 'WU'].filter(k => k !== fKey && state.factions[k] && !state.factions[k].eliminated)
+            const target = (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).filter(k => k !== fKey && state.factions[k] && !state.factions[k].eliminated)
               .sort((a, b) => (state.factions[b].gold + state.factions[b].troops) - (state.factions[a].gold + state.factions[a].troops))[0];
             if (target) {
               gen.faction = target;
@@ -6068,7 +6084,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ['SHU', 'WEI', 'WU'].forEach(key => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const faction = state.factions[key];
         if (!faction || faction.eliminated) return;
         if (activeRoadMarch && activeRoadMarch.factionKey === key) return;
@@ -6505,7 +6521,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         dividendByFaction[city.owner] += dividend;
       });
 
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
           addLog(`💰 <b>[결산 배당]</b> ${FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
@@ -6515,7 +6531,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function checkVictoryOrElimination() {
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
         const aliveGens = state.generals.filter(g => g.faction === fKey && g.hp > 0);
@@ -6535,7 +6551,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         return true;
       }
 
-      const aliveFactions = ['SHU', 'WEI', 'WU'].filter(k => state.factions[k] && !state.factions[k].eliminated);
+      const activeFactionKeys = state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
+      const aliveFactions = activeFactionKeys.filter(k => state.factions[k] && !state.factions[k].eliminated);
       if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
         showGameOver(true, `${state.day}일 만에 위·촉·오 삼국을 평정하고 천하통일의 대업을 달성했습니다!`);
         return true;
