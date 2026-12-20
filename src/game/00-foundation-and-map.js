@@ -2005,10 +2005,10 @@
         });
 
         const material = node.cityApproach ? 'marble' : 'dirt';
+        if (node.routeType) tileEl.dataset.routeType = node.routeType;
         if (node.strategicType) {
           tileEl.dataset.strategicType = node.strategicType;
           if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
-          if (node.routeType) tileEl.dataset.routeType = node.routeType;
         }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
