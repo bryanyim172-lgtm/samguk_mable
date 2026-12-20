@@ -967,6 +967,7 @@
         }
       }
       if (saved.day !== undefined && (!Number.isFinite(Number(saved.day)) || Number(saved.day) < 1)) return false;
+      if (saved.scenarioId === 'guandu' && !isValidGuanduTeamAssignment(saved.factionTeams)) return false;
       const expectedTurnCount = saved.scenarioId === 'guandu' ? 4 : 3;
       if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) >= expectedTurnCount)) return false;
       if (saved.turnOrder !== undefined && (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== expectedTurnCount || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== expectedTurnCount || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase())))) return false;
