@@ -126,6 +126,19 @@
         `;
       }
 
+      // 원소: 기존 군주와 같은 8프레임 보행 / 좌우 방향별 스프라이트 시트
+      if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
+        const frameColumn = frameIdx % 4;
+        const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
+        const backgroundX = -(frameColumn * 40);
+        const backgroundY = -(frameRow * 40);
+        return `
+          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
+            <div role="img" aria-label="원소" class="w-10 h-10" style="background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-size:160px 160px;background-position:${backgroundX}px ${backgroundY}px;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(29,22,16,0.95));"></div>
+          </div>
+        `;
+      }
+
       const customSrc = CUSTOM_3D_PIXEL_ASSETS[fKey];
       if (customSrc) {
         const flipStyle = facing === 'left' ? 'transform:scaleX(-1);' : 'transform:none;';
