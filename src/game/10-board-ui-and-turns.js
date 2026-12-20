@@ -482,12 +482,25 @@
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
-      (state.scenarioId === 'guandu' ? ['SHU', 'WEI', 'WU', 'YUANSHAO'] : ['SHU', 'WEI', 'WU']).forEach(fKey => {
-        const f = state.factions[fKey];
-        if (!f) return;
+      const summaryFactionKeys = state.scenarioId === 'guandu'
+        ? ['SHU', 'WEI', 'WU', 'YUANSHAO']
+        : ['SHU', 'WEI', 'WU'];
+      const summaryBar = document.getElementById('faction-summary-bar');
+      if (summaryBar) summaryBar.style.gridTemplateColumns = `repeat(${summaryFactionKeys.length}, minmax(0, 1fr))`;
+
+      // 모든 카드의 표시 상태를 매 렌더마다 동기화해 시나리오 전환 후 숨김 상태가 남지 않도록 한다.
+      ['SHU', 'WEI', 'WU', 'YUANSHAO'].forEach(fKey => {
         const card = document.getElementById(`sum-card-${fKey}`);
         if (!card) return;
-        card.classList.toggle('hidden', fKey === 'YUANSHAO' && state.scenarioId !== 'guandu');
+        const isActive = summaryFactionKeys.includes(fKey);
+        card.classList.toggle('hidden', !isActive);
+        if (!isActive) return;
+
+        const f = state.factions[fKey];
+        if (!f) {
+          card.classList.add('hidden');
+          return;
+        }
         const illEl = document.getElementById(`sum-ill-${fKey}`);
         const cityCount = state.cities.filter(c => c.owner === fKey).length;
         const gens = state.generals.filter(g => g.faction === fKey && g.hp > 0).length;
