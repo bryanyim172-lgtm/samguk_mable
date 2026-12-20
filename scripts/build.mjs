@@ -19,6 +19,7 @@ const gameParts = await Promise.all([
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const game = gameParts.join('');
 const diagnosticsSource = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
+const backgroundMusicBase64 = (await readFile(new URL('../src/assets/Gate_of_the_Eternal_Empire.mp3', import.meta.url))).toString('base64');
 const diagnostics = diagnosticsSource.replaceAll('__APP_VERSION__', String(version.version));
 const lordSprites = await readFile(new URL('../src/assets/lord-walk-sprites.js', import.meta.url), 'utf8');
 
@@ -26,6 +27,7 @@ const expandedGame = game.replace('    /* BUILD:EMBEDDED_LORD_SPRITES */\n', lor
 
 const replacements = [
   ['<!-- BUILD:STYLES -->', '<style>' + styles + '</style>'],
+  ['<!-- BUILD:BACKGROUND_MUSIC_BASE64 -->', backgroundMusicBase64],
   ['<!-- BUILD:GAME_SCRIPT -->', '<script>' + expandedGame + '</script>'],
   ['<!-- BUILD:DIAGNOSTICS_SCRIPT -->', '<script>' + diagnostics + '</script>'],
 ];
