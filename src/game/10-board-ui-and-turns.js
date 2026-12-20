@@ -62,6 +62,14 @@
       return team === 'YUANSHAO' || team === 'WEI' ? team : null;
     }
 
+    function isValidGuanduTeamAssignment(teams) {
+      if (!teams || typeof teams !== 'object') return false;
+      if (teams.YUANSHAO !== 'YUANSHAO' || teams.WEI !== 'WEI') return false;
+      const shu = teams.SHU;
+      const wu = teams.WU;
+      return (shu === 'YUANSHAO' || shu === 'WEI') && (wu === 'YUANSHAO' || wu === 'WEI') && shu !== wu;
+    }
+
     function areFactionsAllied(leftKey, rightKey) {
       if (!leftKey || !rightKey) return false;
       if (leftKey === rightKey) return true;
@@ -363,8 +371,9 @@
       state.playerFaction = chosenFaction;
       const selectedScenario = window.selectedScenarioId || 'warlords';
       state.turnOrder = selectedScenario === 'guandu' ? [chosenFaction, ...['YUANSHAO','WEI','SHU','WU'].filter(f => f !== chosenFaction)] : [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
+      const pendingTeams = window.pendingGuanduFactionTeams;
       state.factionTeams = selectedScenario === 'guandu'
-        ? (window.pendingGuanduFactionTeams || (() => {
+        ? (isValidGuanduTeamAssignment(pendingTeams) ? { ...pendingTeams } : (() => {
             const shuSide = Math.random() < 0.5 ? 'YUANSHAO' : 'WEI';
             return { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO' };
           })())
