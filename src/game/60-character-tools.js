@@ -126,20 +126,18 @@
         `;
       }
 
-      // 원소: 4x4 시트에서 현재 40x40 프레임만 잘라 보이도록 클리핑한다.
-      // img 자체는 전체 시트로 유지해 Canvas 렌더러도 동일한 원본을 사용할 수 있다.
+      // 원소: 원본 4x4 시트 중 현재 프레임 40x40만 강제로 클리핑한다.
       if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
         const frameColumn = frameIdx % 4;
         const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
         const offsetX = -(frameColumn * 40);
         const offsetY = -(frameRow * 40);
         return `
-          <div class="relative w-10 h-10 overflow-hidden pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;left:${offsetX}px;top:${offsetY}px;width:160px;height:160px;max-width:none;image-rendering:pixelated;">
+          <div class="pointer-events-none z-20" style="position:relative;width:40px;height:40px;overflow:hidden;clip-path:inset(0);transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
+            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;display:block;left:${offsetX}px;top:${offsetY}px;width:160px!important;height:160px!important;max-width:none!important;object-fit:fill;image-rendering:pixelated;">
           </div>
         `;
       }
-
       const customSrc = CUSTOM_3D_PIXEL_ASSETS[fKey];
       if (customSrc) {
         const flipStyle = facing === 'left' ? 'transform:scaleX(-1);' : 'transform:none;';
