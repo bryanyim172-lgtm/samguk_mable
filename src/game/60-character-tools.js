@@ -126,17 +126,13 @@
         `;
       }
 
-      // 원소: 4x4 원본 시트에서 32x32 프레임 하나만 잘라 표시한다.
-      if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
-        const frameColumn = frameIdx % 4;
-        const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
-        const offsetX = -(frameColumn * 32);
-        const offsetY = -(frameRow * 32);
+      // 원소: 원본 시트에서 분리해 둔 단일 프레임을 다른 군주와 같은 방식으로 표시한다.
+      if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO && window.YUANSHAO_WALK_SPRITES_READY) {
+        const frames = window.YUANSHAO_WALK_SPRITES[facing] || window.YUANSHAO_WALK_SPRITES.right;
+        const src = frames[frameIdx] || frames[0];
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <div style="position:relative;width:40px;height:40px;overflow:hidden;flex:none;">
-              <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;display:block;width:128px;height:128px;max-width:none;left:${offsetX}px;top:${offsetY}px;object-fit:fill;image-rendering:pixelated;">
-            </div>
+            <img src="${src}" alt="원소" onload="repairLordSpriteOpacity(this)" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated;">
           </div>
         `;
       }
