@@ -234,14 +234,21 @@
       const enabled = isBackgroundMusicEnabled();
       const playing = !!(audio && !audio.paused);
       if (button) {
-        button.textContent = enabled ? '끄기' : '켜기';
-        button.classList.toggle('bg-[#2d4b36]', enabled);
-        button.classList.toggle('bg-[#7f1d1d]', !enabled);
+        // 재생 실패 후에도 사용자가 버튼을 눌러 즉시 다시 시도할 수 있도록
+        // 설정값이 아니라 실제 재생 상태를 버튼 문구에 반영한다.
+        button.textContent = playing ? '끄기' : '재생';
+        button.classList.toggle('bg-[#2d4b36]', playing);
+        button.classList.toggle('bg-[#7f1d1d]', !playing);
       }
       if (volumeInput && audio) volumeInput.value = String(Math.round(audio.volume * 100));
       if (valueLabel && audio) valueLabel.textContent = Math.round(audio.volume * 100) + '%';
       const status = document.getElementById('music-status');
-      if (status) status.textContent = playing ? '재생 중 · 반복 재생' : (enabled ? '게임 시작 시 자동 재생' : '배경음악 꺼짐');
+      if (status) {
+        if (playing) status.textContent = '재생 중 · 반복 재생';
+        else if (!enabled) status.textContent = '배경음악 꺼짐';
+        else if (audio && audio.error) status.textContent = '음악 파일을 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
+        else status.textContent = '재생 버튼을 눌러 음악을 시작하세요';
+      }
       const panelButton = document.getElementById('btn-music-panel');
       if (panelButton) panelButton.textContent = playing ? '♫' : '♪';
     }
@@ -268,7 +275,9 @@
     function toggleBackgroundMusic() {
       const audio = document.getElementById('bgm-audio');
       if (!audio) return;
-      if (isBackgroundMusicEnabled()) {
+      // 실제 재생 상태를 기준으로 토글한다. 자동 재생이 차단된 경우에도
+      // 첫 사용자 터치로 재생을 다시 시도할 수 있다.
+      if (!audio.paused) {
         try { localStorage.setItem(BACKGROUND_MUSIC_PREF_KEY, 'false'); } catch (e) {}
         audio.pause();
       } else {
@@ -292,6 +301,13 @@
         const savedVolume = Number(localStorage.getItem(BACKGROUND_MUSIC_VOLUME_KEY));
         if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 100) audio.volume = savedVolume / 100;
       } catch (e) {}
+      audio.addEventListener('playing', syncBackgroundMusicControls);
+      audio.addEventListener('pause', syncBackgroundMusicControls);
+      audio.addEventListener('error', () => {
+        const status = document.getElementById('music-status');
+        if (status) status.textContent = '음악 파일을 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
+        syncBackgroundMusicControls();
+      });
       syncBackgroundMusicControls();
     }
 
