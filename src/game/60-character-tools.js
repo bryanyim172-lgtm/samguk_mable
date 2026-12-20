@@ -126,15 +126,16 @@
         `;
       }
 
-      // 원소: 기존 군주와 같은 8프레임 보행 / 좌우 방향별 스프라이트 시트
+      // 원소: 4x4 시트에서 현재 40x40 프레임만 잘라 보이도록 클리핑한다.
+      // img 자체는 전체 시트로 유지해 Canvas 렌더러도 동일한 원본을 사용할 수 있다.
       if (fKey === 'YUANSHAO' && !CUSTOM_3D_PIXEL_ASSETS.YUANSHAO) {
         const frameColumn = frameIdx % 4;
         const frameRow = (facing === 'left' ? 2 : 0) + Math.floor(frameIdx / 4);
-        const backgroundX = -(frameColumn * 40);
-        const backgroundY = -(frameRow * 40);
+        const offsetX = -(frameColumn * 40);
+        const offsetY = -(frameRow * 40);
         return `
-          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" class="w-10 h-10 object-contain" style="image-rendering:pixelated;">
+          <div class="relative w-10 h-10 overflow-hidden pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
+            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" draggable="false" style="position:absolute;left:${offsetX}px;top:${offsetY}px;width:160px;height:160px;max-width:none;image-rendering:pixelated;">
           </div>
         `;
       }
