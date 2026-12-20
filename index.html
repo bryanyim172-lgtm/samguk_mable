@@ -1323,6 +1323,13 @@
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 주유, 감녕, 여몽, 황개, 정보 (최상급 책략가 보유)</p>
           </button>
+          <button type="button" id="btn-pick-YUANSHAO" data-faction="YUANSHAO" onclick="selectStartFaction('YUANSHAO')" class="faction-select-btn w-full p-3 rounded-xl bg-[#faf5ff] hover:bg-[#f3e8ff] border-2 border-[#7e22ce]/45 opacity-80 text-left transition-all cursor-pointer">
+            <div class="flex justify-between items-center pointer-events-none">
+              <span class="font-royal text-base font-black text-[#6b21a8]">원소군 · 원소</span>
+              <span id="start-base-YUANSHAO" class="text-[11px] bg-[#7e22ce] text-white px-2 py-0.5 rounded font-bold">본진: 업</span>
+            </div>
+            <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 안량, 문추 (관도대전 전용 군주)</p>
+          </button>
         </div>
 
         <button type="button" id="btn-confirm-start" onclick="confirmStartSelectedFaction()" class="w-full py-3.5 px-4 rounded-xl imperial-seal-btn font-royal font-black text-base tracking-wide shadow-lg active:scale-98 cursor-pointer">
@@ -2476,6 +2483,7 @@ const GUANDU_200_MAP = (() => {
       LIUDAI: { id:'LIUDAI', name:'유대군', short:'유', lord:'유대', text:'text-[#1d4ed8]', bg:'bg-[#dbeafe]', subBg:'bg-[#eff6ff]', border:'border-[#2563eb]', badge:'bg-[#2563eb]' }
     };
     Object.assign(FACTIONS_META, NEUTRAL_FACTION_META);
+    FACTIONS_META.YUANSHAO = { id:'YUANSHAO', name:'원소군', short:'원소', lord:'원소', text:'text-[#6b21a8]', bg:'bg-[#f3e8ff]', subBg:'bg-[#faf5ff]', border:'border-[#7e22ce]', badge:'bg-[#7e22ce]' };
 
     const SCENARIO_META = {
       warlords: {
@@ -2487,7 +2495,7 @@ const GUANDU_200_MAP = (() => {
       guandu: {
         name:'관도대전', period:'서기 200년', desc:'황하를 사이에 두고 조조군과 원소군이 맞서는 중원 북부 전장. 관도·백마·연진과 업·허창을 잇는 보급로가 핵심입니다.',
         owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'YUANSHAO', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'SHU', c_xiapi:'WU' },
-        neutrals:['YUANSHAO'], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
+        neutrals:[], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
       },
       redcliffs: {
         name:'적벽대전', period:'서기 208년', desc:'조조의 남하와 손권·유비 연합의 대치. 북부 위군, 형주 일대의 촉군, 강동의 오군이 강과 요충지를 두고 맞섭니다.',
@@ -4479,7 +4487,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       // 시나리오에 등장하는 중립 군주만 생성하며, 턴 순서에는 넣지 않아 독자 행동을 하지 않습니다.
       // 이전 시나리오의 중립 세력 상태가 남지 않도록 현재 시나리오에 선언된 세력만 재생성한다.
       Object.keys(state.factions).forEach(key => {
-        if (NEUTRAL_FACTION_META[key]) delete state.factions[key];
+        if (NEUTRAL_FACTION_META[key] && !(scenarioId === 'guandu' && key === 'YUANSHAO')) delete state.factions[key];
       });
       scenario.neutrals.forEach(key => {
         const city = state.cities.find(c => c.owner === key);
@@ -4508,13 +4516,14 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           if (gen) { gen.faction = key; gen.loyalty = 88; }
         });
       });
+      if (scenarioId === 'guandu') ['g_yuanshao','g_yanliang','g_wenchou'].forEach(id => { const gen = state.generals.find(g => g.id === id); if (gen) { gen.faction = 'YUANSHAO'; gen.loyalty = 88; } });
       if (state.turnOrder.some(key => isNeutralLordFaction(key))) {
         throw new Error('Neutral lords must never be included in the active turn order.');
       }
 
       // 플레이 군주는 성곽 내부가 아니라 성 바로 앞의 전용 접근 가도에서 출발한다.
       // 독립 지도에서는 city-{cityId} 노드가 성 접근 가도이며, 이 인덱스를 시작·행군에 공통 사용한다.
-      ['SHU','WEI','WU'].forEach(key => {
+      (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
         const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
@@ -4724,7 +4733,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       } catch (e) {}
 
       state.playerFaction = chosenFaction;
-      state.turnOrder = [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
+      const selectedScenario = window.selectedScenarioId || 'warlords';
+      state.turnOrder = selectedScenario === 'guandu' ? [chosenFaction, ...['YUANSHAO','WEI','SHU','WU'].filter(f => f !== chosenFaction)] : [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
+      state.factionTeams = {};
+      if (selectedScenario === 'guandu') {
+        let shuSide, wuSide;
+        if (chosenFaction === 'SHU' || chosenFaction === 'WU') {
+          const choice = String(window.prompt('유비·손권이 합류할 진영을 선택하세요. 원소 또는 조조를 입력하면 됩니다.', '조조') || '').trim();
+          if (!choice) return;
+          const side = choice.includes('원소') || choice.toUpperCase() === 'YUANSHAO' ? 'YUANSHAO' : choice.includes('조조') || choice.toUpperCase() === 'WEI' ? 'WEI' : null;
+          if (!side) { window.alert('진영은 원소 또는 조조 중에서 선택해야 합니다.'); return; }
+          if (chosenFaction === 'SHU') { shuSide=side; wuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; } else { wuSide=side; shuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; }
+        } else { shuSide=Math.random()<0.5?'YUANSHAO':'WEI'; wuSide=shuSide==='YUANSHAO'?'WEI':'YUANSHAO'; }
+        state.factionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
+      }
       state.turnIndex = 0;
       state.roundCompletedFactions = new Set();
       state.day = 1;
@@ -4735,7 +4757,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.activeToggles = createDefaultActiveToggles();
       state.logHistory = [];
 
-      const selectedScenario = window.selectedScenarioId || 'warlords';
       const world = createInitialWorld(selectedScenario);
       state.tiles = world.tiles;
       state.cities = world.cities;
@@ -4747,7 +4768,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.factions = {
         SHU: { id: 'SHU', gold: 10000, troops: 10000, pos: 60, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
         WEI: { id: 'WEI', gold: 10000, troops: 10000, pos: 0, prevPos: null, facing: 'right', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
-        WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] }
+        WU:  { id: 'WU',  gold: 10000, troops: 10000, pos: 30, prevPos: null, facing: 'left', walkFrame: 0, isWalking: false, lossStreak: 0, illDays: 0, moraleBuff: false, lordAbilityUsedDay: -999, lordAttackBuff: 0, lordDefenseBuff: 0, eliminated: false, stratagems: [], weapons: [], treasures: [], replicas: [] },
+        YUANSHAO: { id:'YUANSHAO', gold:10000, troops:10000, pos:0, prevPos:null, facing:'left', walkFrame:0, isWalking:false, lossStreak:0, illDays:0, moraleBuff:false, lordAbilityUsedDay:-999,lordAttackBuff:0,lordDefenseBuff:0,eliminated:false,stratagems:[],weapons:[],treasures:[],replicas:[] }
       };
       applyScenarioSetup(selectedScenario);
 
@@ -4791,7 +4813,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU', 'WEI', 'WU', 'YUANSHAO'] : ['SHU', 'WEI', 'WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (!f) return;
         const card = document.getElementById(`sum-card-${fKey}`);
@@ -9952,6 +9974,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         playerFaction: state.playerFaction,
         scenarioId: state.scenarioId || 'three',
         turnOrder: [...state.turnOrder],
+        factionTeams: JSON.parse(JSON.stringify(state.factionTeams || {})),
         turnIndex: state.turnIndex,
         roundCompletedFactions: Array.from(state.roundCompletedFactions || []),
         cameraFollow: Boolean(state.cameraFollow),
@@ -9992,7 +10015,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function isValidSavePayload(saved) {
       if (!saved || typeof saved !== 'object') return false;
-      const validFactions = ['SHU', 'WEI', 'WU'];
+      const validFactions = saved.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
       const expectedTileCount = saved.scenarioId === 'warlords' ? WARLORDS_190_MAP.nodes.length : TRACK_COORDS.length;
       const playerKey = String(saved.playerFaction || '').toUpperCase();
       if (!validFactions.includes(playerKey)) return false;
@@ -10011,10 +10034,9 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         }
       }
       if (saved.day !== undefined && (!Number.isFinite(Number(saved.day)) || Number(saved.day) < 1)) return false;
-      if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) > 2)) return false;
-      if (saved.turnOrder !== undefined) {
-        if (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== 3 || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== 3 || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase()))) return false;
-      }
+      const expectedTurnCount = saved.scenarioId === 'guandu' ? 4 : 3;
+      if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) >= expectedTurnCount)) return false;
+      if (saved.turnOrder !== undefined && (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== expectedTurnCount || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== expectedTurnCount || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase())))) return false;
       return true;
     }
 
@@ -10039,9 +10061,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.playerFaction = FACTIONS_META[pKey] ? pKey : 'SHU';
       state.scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
       window.selectedScenarioId = state.scenarioId;
-      state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === 3
+      state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === (state.scenarioId === 'guandu' ? 4 : 3)
         ? saved.turnOrder.map(k => String(k).toUpperCase())
-        : [state.playerFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== state.playerFaction)];
+        : [state.playerFaction, ...(state.scenarioId === 'guandu' ? ['YUANSHAO','WEI','SHU','WU'] : ['SHU','WEI','WU']).filter(f => f !== state.playerFaction)];
+      state.factionTeams = saved.factionTeams && typeof saved.factionTeams === 'object' ? saved.factionTeams : {};
       state.turnIndex = typeof saved.turnIndex === 'number' ? saved.turnIndex : 0;
       state.roundCompletedFactions = new Set(Array.isArray(saved.roundCompletedFactions) ? saved.roundCompletedFactions.map(k => String(k).toUpperCase()) : []);
       state.day = saved.day || 1;
@@ -10054,13 +10077,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
       const rawFactions = JSON.parse(JSON.stringify(saved.factions));
       state.factions = {};
-      ['SHU', 'WEI', 'WU'].forEach(k => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(k => {
         const src = rawFactions[k] || {};
         state.factions[k] = {
           id: k,
           gold: src.gold ?? 10000,
           troops: src.troops ?? 10000,
-          pos: src.pos ?? (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30),
+          pos: src.pos ?? (k === 'SHU' ? 60 : k === 'WEI' ? 0 : k === 'YUANSHAO' ? 10 : 30),
           prevPos: src.prevPos !== undefined ? src.prevPos : null,
           lossStreak: src.lossStreak ?? 0,
           illDays: src.illDays ?? 0,
@@ -10091,7 +10114,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
           isCapital:Array.isArray(scenarioDefinition.capitals) && scenarioDefinition.capitals.includes(bc.id)
         }));
-        ['SHU', 'WEI', 'WU'].forEach(k => {
+        (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(k => {
           if (state.factions[k].pos >= expectedTileCount) {
             const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
             state.factions[k].pos = scenarioStarts[k] !== undefined ? scenarioStarts[k] : (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30);
@@ -10365,11 +10388,11 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
       const baseLabels = {
         warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
-        guandu:{SHU:'영안',WEI:'허창',WU:'건업'},
+        guandu:{SHU:'서주',WEI:'허창',WU:'하비',YUANSHAO:'업'},
         redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
         three:{SHU:'성도',WEI:'허창',WU:'건업'}
       };
-      ['SHU','WEI','WU'].forEach(key => {
+      ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
       });
@@ -10381,17 +10404,19 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       selectedStartFaction = faction;
       SoundFX.click();
 
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       const styles = {
         SHU: { border: 'border-[#166534]', ring: 'ring-[#166534]/35', dimBorder: 'border-[#166534]/45' },
         WEI: { border: 'border-[#1e40af]', ring: 'ring-[#1e40af]/35', dimBorder: 'border-[#1e40af]/45' },
-        WU:  { border: 'border-[#991b1b]', ring: 'ring-[#991b1b]/35', dimBorder: 'border-[#991b1b]/45' }
+        WU: { border: 'border-[#991b1b]', ring: 'ring-[#991b1b]/35', dimBorder: 'border-[#991b1b]/45' },
+        YUANSHAO: { border: 'border-[#7e22ce]', ring: 'ring-[#7e22ce]/35', dimBorder: 'border-[#7e22ce]/45' }
       };
 
-      ['SHU', 'WEI', 'WU'].forEach(key => {
+      ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const btn = document.getElementById(`btn-pick-${key}`);
         if (!btn) return;
         const st = styles[key];
-        btn.classList.remove('border-[#166534]', 'border-[#1e40af]', 'border-[#991b1b]', 'border-[#166534]/45', 'border-[#1e40af]/45', 'border-[#991b1b]/45', 'ring-2', 'ring-[#166534]/35', 'ring-[#1e40af]/35', 'ring-[#991b1b]/35', 'opacity-80');
+        btn.classList.remove('border-[#166534]', 'border-[#1e40af]', 'border-[#991b1b]', 'border-[#7e22ce]', 'border-[#166534]/45', 'border-[#1e40af]/45', 'border-[#991b1b]/45', 'border-[#7e22ce]/45', 'ring-2', 'ring-[#166534]/35', 'ring-[#1e40af]/35', 'ring-[#991b1b]/35', 'ring-[#7e22ce]/35', 'opacity-80');
         if (key === faction) {
           btn.classList.add(st.border, 'ring-2', st.ring);
         } else {
@@ -10407,6 +10432,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function confirmStartSelectedFaction() {
+      if (selectedStartFaction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       startGame(selectedStartFaction || 'SHU');
     }
 
