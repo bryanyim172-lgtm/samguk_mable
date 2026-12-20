@@ -673,7 +673,7 @@
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
-        if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') {
+        if (state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id)) {
           if (tile.type === 'road' && tile.cityApproach) {
             const approachCity = getCityByTile(tile);
             const roadColor = approachCity && approachCity.owner
