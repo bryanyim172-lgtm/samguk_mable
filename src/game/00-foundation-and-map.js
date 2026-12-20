@@ -309,7 +309,7 @@
       const tile = tileOrSubtype && typeof tileOrSubtype === 'object' ? tileOrSubtype : null;
       const subtype = tile ? tile.subtype : tileOrSubtype;
       if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
-          subtype !== 'fortune' && tile.eventId && tile.facilityPart) {
+          tile.eventId && tile.facilityPart) {
         const mapNodes = state.worldMap.nodes || [];
         const members = state.tiles.filter(item => item.type === 'facility' && item.eventId === tile.eventId);
         const memberNodes = members.map(item => mapNodes.find(node => node.id === item.mapNodeId)).filter(Boolean);
@@ -322,7 +322,7 @@
           const isFullRectangle = memberNodes.length === width * height;
           const layoutRows = {'1x1':0,'2x1':1,'1x2':2,'3x1':3,'1x3':4};
           const atlasRow = layoutRows[width + 'x' + height];
-          const columns = {armory:0,barracks:1,blackmarket:2,strategy:3,tavern:4};
+          const columns = {armory:0,barracks:1,blackmarket:2,strategy:3,tavern:4,fortune:5};
           const column = columns[subtype];
           const node = mapNodes.find(item => item.id === tile.mapNodeId);
           const rect = atlasRow === undefined || column === undefined ? null : WARLORDS_FACILITY_ATLAS_RECTS[atlasRow][column];
