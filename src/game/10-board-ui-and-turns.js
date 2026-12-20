@@ -55,6 +55,21 @@
     }
 
     // 중립 군주는 독립 턴/행군을 수행하지 않는다. 전투가 발생하면 기존 수성 로직만 사용한다.
+    // 관도대전에서는 같은 진영의 군주끼리 동맹 관계이며 서로 공격하거나 통행료를 징수하지 않습니다.
+    function getFactionTeamKey(factionKey) {
+      if (state.scenarioId !== 'guandu' || !state.factionTeams) return null;
+      const team = state.factionTeams[factionKey];
+      return team === 'YUANSHAO' || team === 'WEI' ? team : null;
+    }
+
+    function areFactionsAllied(leftKey, rightKey) {
+      if (!leftKey || !rightKey) return false;
+      if (leftKey === rightKey) return true;
+      const leftTeam = getFactionTeamKey(leftKey);
+      const rightTeam = getFactionTeamKey(rightKey);
+      return Boolean(leftTeam && rightTeam && leftTeam === rightTeam);
+    }
+
     function isNeutralLordFaction(factionKey) {
       const faction = state.factions && state.factions[factionKey];
       return Boolean(faction && faction.isNeutralLord);
