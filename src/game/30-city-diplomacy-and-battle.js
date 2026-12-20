@@ -186,6 +186,26 @@
     /* ----------------------------------------------------------------------------
        9-4. 적군 성지 도착
        ---------------------------------------------------------------------------- */
+    function openAlliedCityTransitModal(city, tile) {
+      state.phase = 'MODAL';
+      const ownerKey = city.owner;
+      const ownerMeta = FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
+      const zoneLabel = getZonePartLabel(tile);
+      openModal(
+        `동맹 영지 · ${city.name} (★${city.level})`,
+        `${ownerMeta.name}의 ${zoneLabel}을(를) 통과합니다.`,
+        `
+          <div class="p-3 rounded-xl bg-[#eff6ff] border border-[#1e40af]/40 space-y-2">
+            <div class="font-black text-[#1e40af]">🤝 동맹 진영 통행</div>
+            <div class="text-[11px] text-[#3a2e23]">같은 진영의 군주가 보유한 성입니다. 통행료 없이 자유롭게 통과하며, 동맹군의 성과 병력은 공격하거나 가져갈 수 없습니다.</div>
+            <div class="flex justify-between text-[11px]"><span>성주</span><b>${ownerMeta.name} (${ownerMeta.lord || '군주'})</b></div>
+            <div class="flex justify-between text-[11px]"><span>주둔 병력</span><b>${city.troops.toLocaleString()}명</b></div>
+          </div>
+        `,
+        [{ label:'🤝 무료 통행', cls:'imperial-seal-btn font-black', action:() => endTurn() }]
+      );
+    }
+
     function openEnemyCityModal(city, tile) {
       state.phase = 'MODAL';
       const pKey = state.playerFaction;
