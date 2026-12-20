@@ -948,8 +948,15 @@
 
     function isValidSavePayload(saved) {
       if (!saved || typeof saved !== 'object') return false;
-      const validFactions = saved.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
-      const expectedTileCount = saved.scenarioId === 'warlords' ? WARLORDS_190_MAP.nodes.length : TRACK_COORDS.length;
+      // 저장 당시 시나리오 기준으로 검증해야 한다. 관도대전은 군웅할거와 별도 월드맵 노드를 사용한다.
+      // 이전 버전 저장 파일처럼 scenarioId가 없거나 알 수 없는 경우에만 삼국정립 지도로 호환 처리한다.
+      const scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
+      const validFactions = scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
+      const expectedTileCount = scenarioId === 'warlords'
+        ? WARLORDS_190_MAP.nodes.length
+        : scenarioId === 'guandu'
+          ? GUANDU_200_MAP.nodes.length
+          : TRACK_COORDS.length;
       const playerKey = String(saved.playerFaction || '').toUpperCase();
       if (!validFactions.includes(playerKey)) return false;
       if (!saved.factions || typeof saved.factions !== 'object') return false;
@@ -967,8 +974,8 @@
         }
       }
       if (saved.day !== undefined && (!Number.isFinite(Number(saved.day)) || Number(saved.day) < 1)) return false;
-      if (saved.scenarioId === 'guandu' && !isValidGuanduTeamAssignment(saved.factionTeams)) return false;
-      const expectedTurnCount = saved.scenarioId === 'guandu' ? 4 : 3;
+      if (scenarioId === 'guandu' && !isValidGuanduTeamAssignment(saved.factionTeams)) return false;
+      const expectedTurnCount = scenarioId === 'guandu' ? 4 : 3;
       if (saved.turnIndex !== undefined && (!Number.isInteger(Number(saved.turnIndex)) || Number(saved.turnIndex) < 0 || Number(saved.turnIndex) >= expectedTurnCount)) return false;
       if (saved.turnOrder !== undefined && (!Array.isArray(saved.turnOrder) || saved.turnOrder.length !== expectedTurnCount || new Set(saved.turnOrder.map(k => String(k).toUpperCase())).size !== expectedTurnCount || !saved.turnOrder.every(k => validFactions.includes(String(k).toUpperCase())))) return false;
       return true;
