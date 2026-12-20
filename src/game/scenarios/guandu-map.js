@@ -112,6 +112,9 @@ const GUANDU_200_MAP = (() => {
       if(isCore)core=part;
     });
     const approach=addRoadNode(spec.approach[0],spec.approach[1],'main','city-approach-'+spec.id);
+    delete nodeById[approach.id];
+    approach.id='city-'+spec.id;
+    nodeById[approach.id]=approach;
     approach.name=spec.name+' 성 접근로';approach.cityApproach=true;approach.cityId=spec.id;
     approach.zonePart='approach';approach.eventOwner={type:'city',id:spec.id};approach.eventId='city:'+spec.id;
     approaches[spec.id]=approach;
