@@ -167,8 +167,8 @@
         const guanduStartCityByFaction = {
           YUANSHAO: 'c_ye',
           WEI: 'c_xuchang',
-          SHU: state.factionTeams && state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_pingyuan',
-          WU: state.factionTeams && state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_henei'
+          SHU: state.factionTeams && state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_henei',
+          WU: state.factionTeams && state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_shangdang'
         };
         const guanduStartCityId = scenarioId === 'guandu' ? guanduStartCityByFaction[key] : null;
         const baseCity = (guanduStartCityId && state.cities.find(city => city.id === guanduStartCityId))
@@ -182,7 +182,7 @@
             startIndex = approachIndex;
           }
         }
-        if (!Number.isInteger(startIndex) && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
+        if (!Number.isInteger(startIndex) && scenarioId !== 'guandu' && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
         if (!Number.isInteger(startIndex) && baseCity && Number.isInteger(baseCity.centerIdx)) startIndex = baseCity.centerIdx;
         if (Number.isInteger(startIndex)) {
           f.pos = startIndex;
