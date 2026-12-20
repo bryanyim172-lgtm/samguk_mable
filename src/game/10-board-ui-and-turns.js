@@ -99,22 +99,30 @@
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
 
-      // 관도대전은 진영 배정에 따라 SHU/WU의 본성 소유권과 수도 표시를 함께 재배치한다.
-      // 시작 위치만 옮기면 기존 본성(서주/하비/평원)이 그대로 남으므로 소유권까지 같은 규칙으로 갱신한다.
+      // 관도대전은 진영 배정에 따라 평원·서주·하비의 소유권과 본성 지정을 재편한다.
+      // 유비/손권의 본성은 두 도시만 배정하고, 남은 한 도시는 조조/원소 진영의 영토로 둔다.
       const scenarioOwners = { ...scenario.owners };
       const scenarioCapitals = new Set(scenario.capitals || []);
       let guanduHomeCityByFaction = null;
       if (scenarioId === 'guandu' && isValidGuanduTeamAssignment(state.factionTeams)) {
+        const liuBeiOnYuanShaoSide = state.factionTeams.SHU === 'YUANSHAO';
         guanduHomeCityByFaction = {
           YUANSHAO: 'c_ye',
           WEI: 'c_xuchang',
-          SHU: state.factionTeams.SHU === 'WEI' ? 'c_wancheng' : 'c_henei',
-          WU: state.factionTeams.WU === 'WEI' ? 'c_puyang' : 'c_shangdang'
+          SHU: liuBeiOnYuanShaoSide ? 'c_pingyuan' : 'c_xuzhou',
+          WU: liuBeiOnYuanShaoSide ? 'c_xiapi' : 'c_pingyuan'
         };
-        // 양 진영의 대표 본성은 원소의 업, 조조의 허창으로 고정한다.
-        // 유비/손권은 선택한 동맹 진영 안에서 각자 별도의 본성을 가진다.
-        scenarioCapitals.delete('c_pingyuan');
-        scenarioCapitals.delete('c_xiapi');
+
+        // 세 도시의 기존 고정 소유권을 모두 초기화한 뒤, 이번 진영 배정에 맞춰 다시 지정한다.
+        // 유비가 원소 진영이면 서주는 조조 소유, 조조 진영이면 하비는 원소 소유로 배분한다.
+        scenarioOwners.c_pingyuan = guanduHomeCityByFaction.SHU === 'c_pingyuan'
+          ? 'SHU' : 'WU';
+        scenarioOwners.c_xuzhou = guanduHomeCityByFaction.SHU === 'c_xuzhou'
+          ? 'SHU' : (liuBeiOnYuanShaoSide ? 'WEI' : scenarioOwners.c_xuzhou);
+        scenarioOwners.c_xiapi = guanduHomeCityByFaction.WU === 'c_xiapi'
+          ? 'WU' : (liuBeiOnYuanShaoSide ? scenarioOwners.c_xiapi : 'YUANSHAO');
+
+        ['c_pingyuan','c_xuzhou','c_xiapi'].forEach(cityId => scenarioCapitals.delete(cityId));
         ['SHU','WU'].forEach(factionKey => {
           const homeCityId = guanduHomeCityByFaction[factionKey];
           scenarioOwners[homeCityId] = factionKey;
