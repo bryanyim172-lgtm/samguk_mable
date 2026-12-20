@@ -99,7 +99,7 @@
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
 
-      // 관도대전은 진영 배정에 따라 평원·서주·하비의 소유권과 본성 지정을 재편한다.
+      // v155: 관도대전은 진영 배정에 따라 평원·서주·하비의 소유권과 본성 지정을 재편한다.
       // 유비/손권의 본성은 두 도시만 배정하고, 남은 한 도시는 조조/원소 진영의 영토로 둔다.
       const scenarioOwners = { ...scenario.owners };
       const scenarioCapitals = new Set(scenario.capitals || []);
