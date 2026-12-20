@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout development branch
@@ -31,6 +32,18 @@ jobs:
 
       - name: Build single-file game
         run: node scripts/build.mjs
+
+      - name: Commit generated standalone HTML
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "Standalone HTML is already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "build: refresh standalone HTML [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Verify JavaScript syntax
         run: |
