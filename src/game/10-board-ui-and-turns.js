@@ -246,7 +246,7 @@
       if (status) {
         if (playing) status.textContent = '재생 중 · 반복 재생';
         else if (!enabled) status.textContent = '배경음악 꺼짐';
-        else if (audio && audio.error) status.textContent = '음악 파일을 불러오지 못했습니다. 인터넷 연결을 확인해주세요.';
+        else if (audio && audio.error) status.textContent = '음악 파일을 불러오지 못했습니다. 파일이 손상되었는지 확인해주세요.';
         else status.textContent = '재생 버튼을 눌러 음악을 시작하세요';
       }
       const panelButton = document.getElementById('btn-music-panel');
