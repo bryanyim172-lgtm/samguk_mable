@@ -141,7 +141,7 @@
       const tile = tileOrZonePart && typeof tileOrZonePart === 'object' ? tileOrZonePart : null;
       const zonePart = tile ? tile.zonePart : tileOrZonePart;
       const wallPart = tile ? tile.wallPart : legacyWallPart;
-      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+      if (tile && state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id) &&
           city && Number(city.width) > 0 && Number(city.height) > 0) {
         const mapNodes = state.worldMap.nodes || [];
         const parts = mapNodes.filter(node => node.cityId === city.id &&
@@ -308,7 +308,7 @@
     function getFacilityArtworkHtml(tileOrSubtype) {
       const tile = tileOrSubtype && typeof tileOrSubtype === 'object' ? tileOrSubtype : null;
       const subtype = tile ? tile.subtype : tileOrSubtype;
-      if (tile && state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
+      if (tile && state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id) &&
           tile.eventId && tile.facilityPart) {
         const mapNodes = state.worldMap.nodes || [];
         const members = state.tiles.filter(item => item.type === 'facility' && item.eventId === tile.eventId);
@@ -436,7 +436,7 @@
     // 이동 그래프/갈림길 규칙은 변경하지 않고 지도 타일의 시각 표현에만 적용한다.
     function getRoadConnectivityArtworkHtml(idx) {
       const coords = getActiveTrackCoords();
-      if (state.worldMap && state.worldMap.id === 'map-warlords-190-v1') return '';
+      if (state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id)) return '';
       const here = coords[idx];
       if (!here) return '';
       const dirs = [
