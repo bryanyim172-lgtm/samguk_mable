@@ -520,9 +520,9 @@
         capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
-        name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
-        owners:{ c_xuchang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_beiping:'YUANSHAO', c_xuzhou:'YUANSHAO', c_chengdu:'SHU', c_yongan:'SHU', c_jianye:'WU', c_changan:null, c_luoyang:null, c_shouchun:null },
-        neutrals:['YUANSHAO'], capitals:['c_xuchang','c_ye','c_yongan','c_jianye'], starts:{ SHU:70, WEI:0, WU:30 }
+        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 두고 조조군과 원소군이 맞서는 중원 북부 전장. 관도·백마·연진과 업·허창을 잇는 보급로가 핵심입니다.',
+        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'YUANSHAO', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'SHU', c_xiapi:'WU' },
+        neutrals:['YUANSHAO'], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
       },
       redcliffs: {
         name:'적벽대전', period:'서기 208년', desc:'조조의 남하와 손권·유비 연합의 대치. 북부 위군, 형주 일대의 촉군, 강동의 오군이 강과 요충지를 두고 맞섭니다.',
@@ -951,6 +951,17 @@
     }
 
     function createInitialWorld(scenarioId = 'three') {
+      if (scenarioId === 'guandu') {
+        const cities = GUANDU_200_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
+        cities.forEach(recalcCityGrade);
+        const tiles = GUANDU_200_MAP.nodes.map((node, index) => ({
+          id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null,
+          eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null,
+          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+        }));
+        return { tiles, cities };
+      }
       if (scenarioId === 'warlords') {
         const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
         cities.forEach(recalcCityGrade);
