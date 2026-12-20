@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v139 · BUILD</title>
+  <title>삼국지 천하쟁패 261219 v140 · 천하쟁패 v140</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1285,7 +1285,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v139 · BUILD</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v140 · 천하쟁패 v140</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1905,6 +1905,64 @@ const WARLORDS_190_MAP = (() => {
   facilities:nodes.filter(node=>node.facilityType).map(node=>({id:'facility-'+node.id,nodeId:node.id,type:node.facilityType,name:node.name})),
   metadata:{period:'서기 190년 전후',region:'관중·하내·기주·연주·서주·남양·회수 북안'}};
 })();
+/* ============================================================================
+   관도대전 전용 월드맵 (서기 200년)
+   군웅할거 지도의 원본 지형/노드 자산을 기반으로 별도 시나리오 데이터로 분리.
+   ============================================================================
+*/
+const GUANDU_200_MAP = (() => {
+  const source = WARLORDS_190_MAP;
+  const nodes = source.nodes.map(node => ({ ...node }));
+  const edges = source.edges.map(edge => ({
+    ...edge,
+    geometry: {
+      ...edge.geometry,
+      start:{...edge.geometry.start},
+      control:{...edge.geometry.control},
+      end:{...edge.geometry.end}
+    }
+  }));
+  const terrainCells = source.terrain.cells.map(cell => {
+    const x=cell.x, y=cell.y;
+    // 황하 중류의 물길을 북방 전장의 핵심 지형으로 강조한다.
+    const riverCenter = 8 + Math.round(Math.sin((x-5)/6)*1.4);
+    const isHuanghe = x>=5 && x<=42 && Math.abs(y-riverCenter)<=1;
+    const type = isHuanghe ? 'river' : cell.type;
+    return {
+      ...cell,
+      type,
+      animationTags:type==='river'?['water-flow']:(cell.animationTags||[]).slice()
+    };
+  });
+  const decor = source.decor
+    .filter(item => !['yangtze','huai','han-river','xiang-river','south-forest'].includes(item.id))
+    .map(item => ({...item}));
+  decor.push(
+    {id:'guandu-battlefield-label',kind:'label',label:'官渡',x:760,y:555},
+    {id:'baima-ferry-label',kind:'label',label:'白馬津',x:820,y:440},
+    {id:'yanjin-ferry-label',kind:'label',label:'延津',x:745,y:425},
+    {id:'wuchao-supply-label',kind:'label',label:'烏巢',x:900,y:520}
+  );
+  const nodeIndex = Object.create(null);
+  nodes.forEach(node => { nodeIndex[node.id]=node.legacyIndex; });
+  return {
+    ...source,
+    id:'map-guandu-200-v1',
+    nodes, edges,
+    terrain:{...source.terrain,cells:terrainCells},
+    decor,
+    starts:{
+      SHU:nodeIndex['city-c_xuzhou'],
+      WEI:nodeIndex['city-c_xuchang'],
+      WU:nodeIndex['city-c_xiapi']
+    },
+    metadata:{
+      period:'서기 200년',
+      region:'황하 중류·관도 평야·기주 남부·연주·서주',
+      strategicSites:['관도','백마진','연진','오소']
+    }
+  };
+})();
 
     /* ============================================================================
        1. 사운드 이펙트 (Web Audio API - 외부 URL 없음)
@@ -2427,9 +2485,9 @@ const WARLORDS_190_MAP = (() => {
         capitals:['c_changan','c_ye','c_wancheng','c_beiping','c_xuzhou','c_henei','c_puyang','c_chenliu','c_pingyuan','c_xiapi'], starts:WARLORDS_190_MAP.starts
       },
       guandu: {
-        name:'관도대전', period:'서기 200년', desc:'관도에서 조조와 원소가 천하의 주도권을 놓고 대치합니다. 원소군은 업·북평·서주를 지키는 수비 세력입니다.',
-        owners:{ c_xuchang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_beiping:'YUANSHAO', c_xuzhou:'YUANSHAO', c_chengdu:'SHU', c_yongan:'SHU', c_jianye:'WU', c_changan:null, c_luoyang:null, c_shouchun:null },
-        neutrals:['YUANSHAO'], capitals:['c_xuchang','c_ye','c_yongan','c_jianye'], starts:{ SHU:70, WEI:0, WU:30 }
+        name:'관도대전', period:'서기 200년', desc:'황하를 사이에 두고 조조군과 원소군이 맞서는 중원 북부 전장. 관도·백마·연진과 업·허창을 잇는 보급로가 핵심입니다.',
+        owners:{ c_xuchang:'WEI', c_chenliu:'WEI', c_puyang:'WEI', c_wancheng:'WEI', c_ye:'YUANSHAO', c_nanpi:'YUANSHAO', c_beiping:'YUANSHAO', c_pingyuan:'YUANSHAO', c_henei:'YUANSHAO', c_shangdang:'YUANSHAO', c_taiyuan:'YUANSHAO', c_xuzhou:'SHU', c_xiapi:'WU' },
+        neutrals:['YUANSHAO'], capitals:['c_xuchang','c_ye','c_xuzhou','c_xiapi'], starts:GUANDU_200_MAP.starts
       },
       redcliffs: {
         name:'적벽대전', period:'서기 208년', desc:'조조의 남하와 손권·유비 연합의 대치. 북부 위군, 형주 일대의 촉군, 강동의 오군이 강과 요충지를 두고 맞섭니다.',
@@ -2858,6 +2916,17 @@ const WARLORDS_190_MAP = (() => {
     }
 
     function createInitialWorld(scenarioId = 'three') {
+      if (scenarioId === 'guandu') {
+        const cities = GUANDU_200_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
+        cities.forEach(recalcCityGrade);
+        const tiles = GUANDU_200_MAP.nodes.map((node, index) => ({
+          id:index, type:node.tileType || (node.cityId ? 'city' : (node.facilityType ? 'facility' : 'road')), name:node.name,
+          cityId:node.cityId || null, cityApproach:Boolean(node.cityApproach), eventOwner:node.eventOwner ? {...node.eventOwner} : null,
+          eventId:node.eventId || null, subtype:node.facilityType || null, facilityPart:node.facilityPart || null,
+          zonePart:node.zonePart || (node.cityId ? 'core' : null), wallPart:node.wallPart || null, mapNodeId:node.id
+        }));
+        return { tiles, cities };
+      }
       if (scenarioId === 'warlords') {
         const cities = WARLORDS_190_MAP.cities.map(city => ({ ...city, owner:null, isCapital:false }));
         cities.forEach(recalcCityGrade);
@@ -4086,9 +4155,36 @@ function createWarlords190MapDefinition(tiles, cities, scenarioId) {
   };
 }
 
+function createGuandu200MapDefinition(tiles, cities, scenarioId) {
+  const source = GUANDU_200_MAP;
+  if (!Array.isArray(tiles) || tiles.length !== source.nodes.length) {
+    throw new Error('Guandu 200 map tile count does not match its independent node graph.');
+  }
+  const indexToNodeId = {}, nodeIdToIndex = {};
+  const nodes = source.nodes.map((node, index) => {
+    indexToNodeId[index] = node.id;
+    nodeIdToIndex[node.id] = index;
+    return { ...node, legacyIndex:index };
+  });
+  const cityEntities = cities.map(city => ({
+    id:city.id, nodeId:indexToNodeId[city.centerIdx], name:city.name,
+    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1,
+    width:Number(city.width)||null, height:Number(city.height)||null, span:Number(city.span)||null
+  }));
+  return {
+    schemaVersion:1, id:source.id, scenarioId, size:{...source.size},
+    terrain:{...source.terrain,cells:source.terrain.cells.map(cell=>({...cell,animationTags:(cell.animationTags||[]).slice()}))},
+    nodes,
+    edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
+    cities:cityEntities, facilities:(source.facilities||[]).map(facility=>({...facility})),
+    decor:source.decor.map(item=>({...item})), artDataUri:source.artDataUri||'', artUrl:source.artUrl||'',
+    legacy:{indexToNodeId,nodeIdToIndex}
+  };
+}
+
 const WORLD_MAP_SCENARIO_REGISTRY = {
   warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
-  guandu: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
+  guandu: { mapId: 'map-guandu-200-v1', build: createGuandu200MapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
 };
@@ -4424,7 +4520,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
           || state.cities.find(city => city.owner === key);
         let startIndex = null;
-        if (scenarioId === 'warlords' && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+        if (['warlords','guandu'].includes(scenarioId) && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
           const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
@@ -10818,7 +10914,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v139</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v140</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10883,7 +10979,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v139', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v140', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
