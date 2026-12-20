@@ -139,10 +139,10 @@ const GUANDU_200_MAP = (() => {
   addPath([[26,6],[31,6],[34,7],[37,4]],'ye-nanpi','main',1);
   addPath([[37,4],[40,4],[41,3]],'nanpi-beiping','main',1);
   addPath([[26,6],[29,8],[33,10]],'ye-pingyuan','main',1);
-  addPath([[33,10],[35,14],[36,18],[34,22]],'pingyuan-puyang','main',1);
+  addPath([[33,10],[32,12],[33,15],[36,18],[34,22]],'pingyuan-puyang','main',1);
 
   // 태항산맥 서측 산악 우회로. 중앙 관문을 건너뛰지만 길고 이동 부담이 크다.
-  addPath([[16,11],[13,13],[10,16],[9,20],[10,24],[12,27],[12,30]],'taihang-mountain-bypass','mountain',1.3);
+  addPath([[16,11],[18,12],[18,15],[15,18],[12,21],[10,24],[12,27],[12,30]],'taihang-mountain-bypass','mountain',1.3);
 
   // 백마진·연진 도하 항구. 양쪽 항구는 한 쌍이며 소유권을 동기화하는 전략 거점이다.
   const baima=addRoadNode(18,16,'port','baima-port');baima.name='백마진';baima.strategicType='port';baima.strategicSiteId='baima';baima.pairedSiteId='yanjin';baima.side='north';
@@ -157,7 +157,7 @@ const GUANDU_200_MAP = (() => {
   addPath([[18,16],[22,15],[26,14],[30,13],[33,13]],'baima-wuchao-exclusive','supply',1.05);
   addPath([[18,19],[16,21],[14,23],[12,25]],'yanjin-dige-exclusive','supply',1.05);
   // 오소는 원소 측 후방 평원과, 저각은 조조 측 서남 보급권과 이어진다.
-  addPath([[33,13],[35,11],[36,9],[33,10]],'wuchao-pingyuan-link','supply',1.05);
+  addPath([[33,13],[37,13],[40,9],[41,3]],'wuchao-beiping-link','supply',1.05);
   addPath([[12,25],[12,27],[12,30]],'dige-wancheng-link','supply',1.05);
 
   // 전장 및 전략 표식. 가도 자체는 기존 도로 타일을 유지하고 의미만 명시한다.
