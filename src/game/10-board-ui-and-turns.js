@@ -430,6 +430,8 @@
         const f = state.factions[fKey];
         if (!f) return;
         const card = document.getElementById(`sum-card-${fKey}`);
+        if (!card) return;
+        card.classList.toggle('hidden', fKey === 'YUANSHAO' && state.scenarioId !== 'guandu');
         const illEl = document.getElementById(`sum-ill-${fKey}`);
         const cityCount = state.cities.filter(c => c.owner === fKey).length;
         const gens = state.generals.filter(g => g.faction === fKey && g.hp > 0).length;
@@ -1070,7 +1072,7 @@
     }
 
     function processGeneralLoyalty() {
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const faction = state.factions[fKey];
         if (!faction || faction.eliminated) return;
         const members = state.generals.filter(g => g.faction === fKey && g.hp > 0 && !g.isLord);
@@ -1079,7 +1081,7 @@
           const change = (faction.gold < 2500 || faction.troops < 2500) ? -2 : 1;
           gen.loyalty = Math.max(0, Math.min(100, old + change));
           if (gen.loyalty <= 12 && (faction.gold < 1500 || faction.troops < 1500) && Math.random() < 0.06) {
-            const target = ['SHU', 'WEI', 'WU'].filter(k => k !== fKey && state.factions[k] && !state.factions[k].eliminated)
+            const target = (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).filter(k => k !== fKey && state.factions[k] && !state.factions[k].eliminated)
               .sort((a, b) => (state.factions[b].gold + state.factions[b].troops) - (state.factions[a].gold + state.factions[a].troops))[0];
             if (target) {
               gen.faction = target;

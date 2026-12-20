@@ -110,7 +110,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ['SHU', 'WEI', 'WU'].forEach(key => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const faction = state.factions[key];
         if (!faction || faction.eliminated) return;
         if (activeRoadMarch && activeRoadMarch.factionKey === key) return;
@@ -547,7 +547,7 @@
         dividendByFaction[city.owner] += dividend;
       });
 
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
           addLog(`💰 <b>[결산 배당]</b> ${FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
@@ -557,7 +557,7 @@
     }
 
     function checkVictoryOrElimination() {
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
         const aliveGens = state.generals.filter(g => g.faction === fKey && g.hp > 0);
@@ -577,7 +577,8 @@
         return true;
       }
 
-      const aliveFactions = ['SHU', 'WEI', 'WU'].filter(k => state.factions[k] && !state.factions[k].eliminated);
+      const activeFactionKeys = state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
+      const aliveFactions = activeFactionKeys.filter(k => state.factions[k] && !state.factions[k].eliminated);
       if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
         showGameOver(true, `${state.day}일 만에 위·촉·오 삼국을 평정하고 천하통일의 대업을 달성했습니다!`);
         return true;
