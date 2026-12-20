@@ -990,10 +990,10 @@
     <header class="h-[42px] bg-[#2d2218] border-b-2 border-[#c5a059] px-2.5 flex items-center justify-between shrink-0 z-30 shadow-sm gap-1">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="font-royal text-[#f3d08a] font-black text-xs sm:text-sm tracking-tight whitespace-nowrap flex items-center gap-1">
-          ⚔️ 삼국지 천하쟁패
+          ⚔️ 천하쟁패
         </span>
-        <span id="header-day-badge" class="bg-[#3f3124] text-[#fce7b2] border border-[#c5a059]/70 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">
-          제 1 일 · 결산 D-15
+        <span id="header-day-badge" class="bg-[#3f3124] text-[#fce7b2] border border-[#c5a059]/70 px-1 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold whitespace-nowrap">
+          제1일 · D-15
         </span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -1001,13 +1001,13 @@
         <button type="button" id="btn-speed-toggle" onclick="toggleGameSpeed()" title="행군 및 연출 속도 전환" class="px-1.5 py-1 rounded text-[10px] font-black bg-[#b45309] hover:bg-[#92400e] text-[#fff7e6] border border-[#fcd34d]/70 whitespace-nowrap active:scale-95">
           2x
         </button>
-        <button type="button" onclick="openSaveLoadModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#1e3a8a] hover:bg-[#1e40af] text-[#dbeafe] border border-[#93c5fd]/60 whitespace-nowrap active:scale-95">
-          저장/불러오기
+        <button type="button" onclick="openSaveLoadModal()" title="저장/불러오기" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#1e3a8a] hover:bg-[#1e40af] text-[#dbeafe] border border-[#93c5fd]/60 whitespace-nowrap active:scale-95">
+          저장
         </button>
-        <button type="button" onclick="openRulesModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#3f3124] hover:bg-[#524030] text-[#fce7b2] border border-[#c5a059]/60 whitespace-nowrap active:scale-95">
+        <button type="button" onclick="openRulesModal()" title="규칙" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#3f3124] hover:bg-[#524030] text-[#fce7b2] border border-[#c5a059]/60 whitespace-nowrap active:scale-95">
           규칙
         </button>
-        <button type="button" onclick="openStartModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#7f1d1d] hover:bg-[#991b1b] text-[#fff7e6] border border-[#e5b96b]/60 whitespace-nowrap active:scale-95">
+        <button type="button" onclick="openStartModal()" title="새게임" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#7f1d1d] hover:bg-[#991b1b] text-[#fff7e6] border border-[#e5b96b]/60 whitespace-nowrap active:scale-95">
           새게임
         </button>
       </div>
@@ -1272,7 +1272,7 @@
           <span id="hud-lord-ability-state" class="text-[9px] font-bold">준비 완료</span>
         </button>
 
-        <button type="button" id="btn-roll" onclick="onRollDiceClick()" class="flex-1 h-12 rounded-xl imperial-seal-btn active:scale-95 font-royal font-black text-base flex items-center justify-center gap-1.5 transition-all">
+        <button type="button" id="btn-roll" onclick="onRollDiceClick()" class="flex-1 min-w-0 h-12 px-1 overflow-hidden rounded-xl imperial-seal-btn active:scale-95 font-royal font-black text-sm flex items-center justify-center gap-1 transition-all">
           <span>🎲 주사위 2개 굴리기</span>
         </button>
       </div>
@@ -4677,7 +4677,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function renderAll() {
       const daysLeft = 15 - ((state.day - 1) % 15);
-      document.getElementById('header-day-badge').innerText = `제 ${state.day} 일 · 결산 D-${daysLeft}`;
+      document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
 
       ['SHU', 'WEI', 'WU'].forEach(fKey => {
         const f = state.factions[fKey];
@@ -4774,8 +4774,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (isPlayerIdle) {
         rollBtn.classList.remove('opacity-45', 'cursor-not-allowed');
         rollBtn.innerHTML = state.consecutiveDoubles > 0
-          ? `<span>🎲 더블 보너스 굴리기 (${state.consecutiveDoubles}연속)</span>`
-          : `<span>🎲 주사위 2개 굴리기</span>`;
+          ? `<span class="block w-full px-1 text-center text-[12px] leading-tight whitespace-normal break-keep">🎲 추가 행군<br><small class="text-[9px]">${state.consecutiveDoubles}회 연속 더블</small></span>`
+          : `<span class="block w-full px-1 text-center text-[12px] leading-tight whitespace-normal break-keep">🎲 주사위 굴리기</span>`;
       } else {
         rollBtn.classList.add('opacity-45', 'cursor-not-allowed');
         rollBtn.innerHTML = `<span>🎲 주사위 2개 굴리기</span>`;
@@ -4971,7 +4971,21 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       }
     }
 
+    function shouldKeepChronicleEntry(htmlMsg) {
+      const plain = String(htmlMsg).replace(/<[^>]*>/g, ' ');
+      const importantPatterns = [
+        /\[가도 돌발\s*[·]/, /\[가도 미니게임/,
+        /\[(?:방어 )?일기토 (?:승리|패배)/, /\[공성 (?:승리|패배)/,
+        /\[(?:중립 군주 멸망|중립 군주 수성|세력 멸망)/,
+        /\[(?:장수 전사|장수 전향|장수 이탈|장수 승급)/, /\[배신 발생/,
+        /\[(?:점술소 ·|점술소 특훈|점술소 영약)/,
+        /\[(?:군량 사다리타기|행운의 룰렛|가도 미니게임|가도 돌발)/
+      ];
+      return importantPatterns.some(pattern => pattern.test(plain));
+    }
+
     function addLog(htmlMsg, colorCls = 'text-[#2d2218]', factionTag = null) {
+      if (!shouldKeepChronicleEntry(htmlMsg)) return;
       let dotHtml = '';
       if (factionTag === 'SHU') {
         dotHtml = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[#166534] mr-1 align-middle"></span>';
@@ -10781,7 +10795,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v135</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v136</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -10846,7 +10860,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v135', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v136', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {

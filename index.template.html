@@ -28,10 +28,10 @@
     <header class="h-[42px] bg-[#2d2218] border-b-2 border-[#c5a059] px-2.5 flex items-center justify-between shrink-0 z-30 shadow-sm gap-1">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="font-royal text-[#f3d08a] font-black text-xs sm:text-sm tracking-tight whitespace-nowrap flex items-center gap-1">
-          ⚔️ 삼국지 천하쟁패
+          ⚔️ 천하쟁패
         </span>
-        <span id="header-day-badge" class="bg-[#3f3124] text-[#fce7b2] border border-[#c5a059]/70 px-1.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">
-          제 1 일 · 결산 D-15
+        <span id="header-day-badge" class="bg-[#3f3124] text-[#fce7b2] border border-[#c5a059]/70 px-1 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold whitespace-nowrap">
+          제1일 · D-15
         </span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -39,13 +39,13 @@
         <button type="button" id="btn-speed-toggle" onclick="toggleGameSpeed()" title="행군 및 연출 속도 전환" class="px-1.5 py-1 rounded text-[10px] font-black bg-[#b45309] hover:bg-[#92400e] text-[#fff7e6] border border-[#fcd34d]/70 whitespace-nowrap active:scale-95">
           2x
         </button>
-        <button type="button" onclick="openSaveLoadModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#1e3a8a] hover:bg-[#1e40af] text-[#dbeafe] border border-[#93c5fd]/60 whitespace-nowrap active:scale-95">
+        <button type="button" onclick="openSaveLoadModal()" title="저장" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#1e3a8a] hover:bg-[#1e40af] text-[#dbeafe] border border-[#93c5fd]/60 whitespace-nowrap active:scale-95">
           저장/불러오기
         </button>
-        <button type="button" onclick="openRulesModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#3f3124] hover:bg-[#524030] text-[#fce7b2] border border-[#c5a059]/60 whitespace-nowrap active:scale-95">
+        <button type="button" onclick="openRulesModal()" title="규칙" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#3f3124] hover:bg-[#524030] text-[#fce7b2] border border-[#c5a059]/60 whitespace-nowrap active:scale-95">
           규칙
         </button>
-        <button type="button" onclick="openStartModal()" class="px-2 py-1 rounded text-[10px] font-bold bg-[#7f1d1d] hover:bg-[#991b1b] text-[#fff7e6] border border-[#e5b96b]/60 whitespace-nowrap active:scale-95">
+        <button type="button" onclick="openStartModal()" title="새게임" class="px-1.5 sm:px-2 py-1 rounded text-[9px] sm:text-[10px] font-bold bg-[#7f1d1d] hover:bg-[#991b1b] text-[#fff7e6] border border-[#e5b96b]/60 whitespace-nowrap active:scale-95">
           새게임
         </button>
       </div>
@@ -310,7 +310,7 @@
           <span id="hud-lord-ability-state" class="text-[9px] font-bold">준비 완료</span>
         </button>
 
-        <button type="button" id="btn-roll" onclick="onRollDiceClick()" class="flex-1 h-12 rounded-xl imperial-seal-btn active:scale-95 font-royal font-black text-base flex items-center justify-center gap-1.5 transition-all">
+        <button type="button" id="btn-roll" onclick="onRollDiceClick()" class="flex-1 min-w-0 h-12 px-1 overflow-hidden rounded-xl imperial-seal-btn active:scale-95 font-royal font-black text-sm flex items-center justify-center gap-1 transition-all">
           <span>🎲 주사위 2개 굴리기</span>
         </button>
       </div>
