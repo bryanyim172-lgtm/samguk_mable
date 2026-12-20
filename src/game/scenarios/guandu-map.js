@@ -197,6 +197,33 @@ const GUANDU_200_MAP = (() => {
     road.name=road.name+' · '+(citySpecs.find(city=>city.id===cityId)?.name||'성')+' 성 접근로';
   }
 
+  // 군웅할거에서 검증된 방식으로 기존 가도 노드를 상점 시설로 전환한다.
+  // 도로 그래프와 이동 간격은 그대로 유지하고, 시설은 2x1 아틀라스 프레임을 사용한다.
+  const shopFacilityPlans=[
+    {site:'guandu-armory-north',type:'armory',name:'무기점',cells:[[29,6],[30,6]]},
+    {site:'guandu-barracks-north',type:'barracks',name:'병영',cells:[[31,8],[32,8]]},
+    {site:'guandu-strategy-center',type:'strategy',name:'지략실',cells:[[28,24],[29,24]]},
+    {site:'guandu-blackmarket-south',type:'blackmarket',name:'암시장',cells:[[23,26],[23,27]]},
+    {site:'guandu-fortune-east',type:'fortune',name:'점술소',cells:[[38,4],[39,4]]}
+  ];
+  const reservedFacilityNodes=new Set();
+  shopFacilityPlans.forEach(plan=>{
+    const picked=plan.cells.map(([x,y])=>nodeByCoord[coordKey(x,y)]);
+    if(picked.some(node=>!node||node.tileType!=='road'||node.eventOwner||node.strategicType||reservedFacilityNodes.has(node.id))){
+      throw new Error('Invalid Guandu facility placement: '+plan.site);
+    }
+    if(Math.max(...picked.map(node=>node.x))-Math.min(...picked.map(node=>node.x))+1!==2||
+       Math.max(...picked.map(node=>node.y))-Math.min(...picked.map(node=>node.y))+1!==1){
+      throw new Error('Guandu facility must occupy a contiguous 2x1 footprint: '+plan.site);
+    }
+    picked.forEach((node,index)=>{
+      node.kind='facility';node.tileType='facility';node.facilityType=plan.type;node.name=plan.name;
+      node.facilityPart=index===0?'core':'extension';node.eventId='facility-event:'+plan.site;
+      node.eventOwner={type:'facility',id:'facility-'+node.id};
+      reservedFacilityNodes.add(node.id);
+    });
+  });
+
   // 지형은 관도 전역을 새로 생성한다. 황하는 북중부를 가로지르고 태항산맥은 서쪽 우회로를 감싼다.
   const terrainCells=[];
   const riverY=x=>17+Math.round(Math.sin((x-5)/7)*1.15);
@@ -246,7 +273,7 @@ const GUANDU_200_MAP = (() => {
     WU:indexOf('city-core-c_xiapi'),
     YUANSHAO:indexOf('city-core-c_ye')
   };
-  const facilities=[];
+  const facilities=nodes.filter(node=>node.tileType==='facility'&&node.facilityType).map(node=>({id:'facility-'+node.id,nodeId:node.id,type:node.facilityType,name:node.name}));
   const strategicSites=[
     {id:'guandu-gate',type:'gate',name:'관도 관문',nodeId:gate.id,side:'contested'},
     {id:'baima',type:'port',name:'백마진',nodeId:baima.id,pairedSiteId:'yanjin',side:'north'},
