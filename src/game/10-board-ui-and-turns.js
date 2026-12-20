@@ -141,7 +141,7 @@
         const baseCity = state.cities.find(city => city.owner === key && city.isCapital)
           || state.cities.find(city => city.owner === key);
         let startIndex = null;
-        if (scenarioId === 'warlords' && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
+        if (['warlords','guandu'].includes(scenarioId) && baseCity && state.worldMap && typeof state.worldMap.getLegacyIndex === 'function') {
           const approachIndex = state.worldMap.getLegacyIndex('city-' + baseCity.id);
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
