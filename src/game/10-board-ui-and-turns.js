@@ -348,18 +348,13 @@
       state.playerFaction = chosenFaction;
       const selectedScenario = window.selectedScenarioId || 'warlords';
       state.turnOrder = selectedScenario === 'guandu' ? [chosenFaction, ...['YUANSHAO','WEI','SHU','WU'].filter(f => f !== chosenFaction)] : [chosenFaction, ...['SHU', 'WEI', 'WU'].filter(f => f !== chosenFaction)];
-      state.factionTeams = {};
-      if (selectedScenario === 'guandu') {
-        let shuSide, wuSide;
-        if (chosenFaction === 'SHU' || chosenFaction === 'WU') {
-          const choice = String(window.prompt('유비·손권이 합류할 진영을 선택하세요. 원소 또는 조조를 입력하면 됩니다.', '조조') || '').trim();
-          if (!choice) return;
-          const side = choice.includes('원소') || choice.toUpperCase() === 'YUANSHAO' ? 'YUANSHAO' : choice.includes('조조') || choice.toUpperCase() === 'WEI' ? 'WEI' : null;
-          if (!side) { window.alert('진영은 원소 또는 조조 중에서 선택해야 합니다.'); return; }
-          if (chosenFaction === 'SHU') { shuSide=side; wuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; } else { wuSide=side; shuSide=side==='YUANSHAO'?'WEI':'YUANSHAO'; }
-        } else { shuSide=Math.random()<0.5?'YUANSHAO':'WEI'; wuSide=shuSide==='YUANSHAO'?'WEI':'YUANSHAO'; }
-        state.factionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
-      }
+      state.factionTeams = selectedScenario === 'guandu'
+        ? (window.pendingGuanduFactionTeams || (() => {
+            const shuSide = Math.random() < 0.5 ? 'YUANSHAO' : 'WEI';
+            return { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO' };
+          })())
+        : {};
+      window.pendingGuanduFactionTeams = null;
       state.turnIndex = 0;
       state.roundCompletedFactions = new Set();
       state.day = 1;

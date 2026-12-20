@@ -134,7 +134,7 @@
         const backgroundY = -(frameRow * 40);
         return `
           <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="원소군 · 원소 (${facing === 'left' ? '좌측 행군' : '우측 행군'})">
-            <div role="img" aria-label="원소" class="w-10 h-10" style="background-image:url('${YUANSHAO_WALK_SPRITE_SHEET}');background-size:160px 160px;background-position:${backgroundX}px ${backgroundY}px;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 1px rgba(29,22,16,0.95));"></div>
+            <img src="${YUANSHAO_WALK_SPRITE_SHEET}" alt="원소" class="w-10 h-10 object-contain" style="image-rendering:pixelated;">
           </div>
         `;
       }

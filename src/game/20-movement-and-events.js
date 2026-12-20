@@ -90,7 +90,11 @@
         ctx.shadowOffsetX = 1;
         ctx.shadowOffsetY = 1;
       }
-      if (flip) {
+      if (factionKey === 'YUANSHAO' && img.naturalWidth >= 160 && img.naturalHeight >= 160) {
+        const column = frame % 4;
+        const row = (facing === 'left' ? 2 : 0) + Math.floor(frame / 4);
+        ctx.drawImage(img, column * 40, row * 40, 40, 40, left, top, drawWidth, drawHeight);
+      } else if (flip) {
         ctx.translate(x, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(img, -drawWidth / 2, top, drawWidth, drawHeight);

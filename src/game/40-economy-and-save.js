@@ -1320,6 +1320,12 @@
         redcliffs:{SHU:'형주',WEI:'허창',WU:'건업'},
         three:{SHU:'성도',WEI:'허창',WU:'건업'}
       };
+      const yuanPick = document.getElementById('btn-pick-YUANSHAO');
+      if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu');
+      if (scenarioId !== 'guandu' && selectedStartFaction === 'YUANSHAO') {
+        selectedStartFaction = 'SHU';
+        selectStartFaction('SHU');
+      }
       ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
@@ -1329,6 +1335,7 @@
 
     function selectStartFaction(faction) {
       if (!FACTIONS_META[faction]) return;
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
       selectedStartFaction = faction;
       SoundFX.click();
 
@@ -1360,12 +1367,42 @@
     }
 
     function confirmStartSelectedFaction() {
-      if (selectedStartFaction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
-      startGame(selectedStartFaction || 'SHU');
+      const chosen = selectedStartFaction || 'SHU';
+      const scenario = window.selectedScenarioId || 'warlords';
+      if (chosen === 'YUANSHAO' && scenario !== 'guandu') return;
+      if (scenario === 'guandu' && (chosen === 'SHU' || chosen === 'WU')) {
+        const picker = document.getElementById('guandu-side-picker');
+        if (picker) picker.classList.remove('hidden');
+        return;
+      }
+      if (scenario === 'guandu') {
+        const shuSide = Math.random() < 0.5 ? 'YUANSHAO' : 'WEI';
+        window.pendingGuanduFactionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO' };
+      } else { window.pendingGuanduFactionTeams = null; }
+      startGame(chosen);
+    }
+
+    function chooseGuanduSide(side) {
+      if (side !== 'YUANSHAO' && side !== 'WEI') return;
+      const chosen = selectedStartFaction || 'SHU';
+      if (chosen !== 'SHU' && chosen !== 'WU') return;
+      const shuSide = chosen === 'SHU' ? side : (side === 'YUANSHAO' ? 'WEI' : 'YUANSHAO');
+      const wuSide = shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO';
+      window.pendingGuanduFactionTeams = { YUANSHAO:'YUANSHAO', WEI:'WEI', SHU:shuSide, WU:wuSide };
+      const picker = document.getElementById('guandu-side-picker');
+      if (picker) picker.classList.add('hidden');
+      startGame(chosen);
+    }
+
+    function cancelGuanduSidePicker() {
+      const picker = document.getElementById('guandu-side-picker');
+      if (picker) picker.classList.add('hidden');
     }
 
     window.selectStartFaction = selectStartFaction;
     window.confirmStartSelectedFaction = confirmStartSelectedFaction;
+    window.chooseGuanduSide = chooseGuanduSide;
+    window.cancelGuanduSidePicker = cancelGuanduSidePicker;
 
     (function ensureStartFlowSafe() {
       const origStart = window.startGame;
