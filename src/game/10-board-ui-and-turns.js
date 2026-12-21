@@ -645,15 +645,15 @@
         const terrainInfo = tile.type === 'road' ? getTerrainTileInfo(idx) : null;
         // 가도는 배경 지형과 도로 선형만으로 표현한다. 번호·지형명·지형 아이콘은 표시하지 않는다.
         let topLabel = '';
-        let midLabel = getRoadConnectivityArtworkHtml(idx);
-        if (tile.type === 'road') { const strategicArt = getGuanduStrategicPointArtworkHtml(idx); if (strategicArt) midLabel = strategicArt; }
+        const strategicArt = tile.type === 'road' ? getGuanduStrategicPointArtworkHtml(idx) : '';
+        let midLabel = strategicArt || getRoadConnectivityArtworkHtml(idx);
         let botLabel = '';
 
         if (tile.cityApproach) {
-          // 성 주변 접근 가도에는 도시명을 중복 표기하지 않는다.
+          // 성 접근 가도 표현을 유지하되, 같은 칸에 전략 거점 아트가 있으면 이미지 출력을 우선 보존한다.
           borderCls = 'worldmap-castle-road';
           topLabel = '';
-          midLabel = getRoadConnectivityArtworkHtml(idx);
+          midLabel = strategicArt || getRoadConnectivityArtworkHtml(idx);
           botLabel = '';
         } else if (tile.type === 'city') {
           const city = getCityByTile(tile);
@@ -749,6 +749,11 @@
         const terrainTileClass = terrainInfo ? `terrain-${terrainInfo.key}` : '';
         const worldRoadClass = tile.type === 'road' ? 'worldmap-road-cell' : '';
         el.className = `map-tile rounded-md border flex flex-col items-center justify-between p-0.5 text-center relative cursor-pointer transition-colors ${borderCls} ${terrainTileClass} ${worldRoadClass} ${reachCls}`;
+        if (strategicArt) {
+          // 전략 거점의 큰 이미지는 인접 타일과 도로 SVG 위에 표시한다.
+          el.style.zIndex = '40';
+          el.style.overflow = 'visible';
+        }
         if (state.worldMap && ['map-warlords-190-v1','map-guandu-200-v2'].includes(state.worldMap.id)) {
           if (tile.type === 'road' && tile.cityApproach) {
             const approachCity = getCityByTile(tile);
