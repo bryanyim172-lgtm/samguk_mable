@@ -177,7 +177,7 @@ const WARLORDS_190_MAP = (() => {
  ];
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
  const addedCitySpecs=[
-  {id:'c_mengjin',name:'맹진',x:21,y:14,gold:1250,troops:3100},
+  {id:'c_mengjin',name:'맹진',x:20,y:14,gold:1250,troops:3100},
   {id:'c_guangzong',name:'광종',x:36,y:11,gold:1300,troops:3200},
   {id:'c_dongjun',name:'동군',x:31,y:18,gold:1350,troops:3300},
   {id:'c_jibei',name:'제북',x:40,y:17,gold:1250,troops:3100},
@@ -333,7 +333,7 @@ const WARLORDS_190_MAP = (() => {
   return tuple;
  });
  const addedCityRoadLinks=[
-  {cityId:'c_mengjin',x:22,y:14,label:'맹진 남쪽 연결로'},
+  {cityId:'c_mengjin',x:21,y:14,label:'맹진 남쪽 연결로'},
   {cityId:'c_guangzong',x:36,y:12,label:'광종 남쪽 연결로'},
   {cityId:'c_dongjun',x:32,y:18,label:'동군 동쪽 연결로'},
   {cityId:'c_jibei',x:40,y:18,label:'제북 남쪽 연결로'},
