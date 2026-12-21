@@ -2004,6 +2004,8 @@
           if (other.tileType === 'city' && other.cityId) cityDirection = direction;
         });
 
+        // CSS의 가도 스프라이트/전략 거점 표시 규칙이 적용되도록 렌더링 타일에 클래스 부여
+        tileEl.classList.add('worldmap-road-cell');
         const material = node.cityApproach ? 'marble' : 'dirt';
         if (node.routeType) tileEl.dataset.routeType = node.routeType;
         if (node.strategicType) {
