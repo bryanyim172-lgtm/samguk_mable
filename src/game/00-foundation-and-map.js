@@ -2009,6 +2009,23 @@
         if (node.strategicType) {
           tileEl.dataset.strategicType = node.strategicType;
           if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+          // Issue #7 거점 원화를 기존 이동 노드 위에 1x1 오브젝트로 표시한다.
+          // 관문/보급소/항구는 가도 진행 방향에 맞는 가로형 또는 세로형 원화를 고른다.
+          const pointRow = node.strategicType === 'gate' ? 0
+            : node.strategicType === 'supply-depot' ? 1
+            : node.strategicType === 'port' ? 2 : -1;
+          if (pointRow >= 0 && typeof GUANDU_STRATEGIC_POINT_ATLAS_URL !== 'undefined') {
+            const horizontal = connections.has('E') && connections.has('W');
+            const pointCol = horizontal ? 0 : 2;
+            const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
+            const scale = 62 / atlas.cellWidth;
+            tileEl.dataset.strategicArt = node.strategicType;
+            tileEl.style.setProperty('--strategic-point-atlas-url', 'url("' + GUANDU_STRATEGIC_POINT_ATLAS_URL + '")');
+            tileEl.style.setProperty('--strategic-point-background-size',
+              (atlas.width * scale).toFixed(2) + 'px ' + (atlas.height * scale).toFixed(2) + 'px');
+            tileEl.style.setProperty('--strategic-point-background-position',
+              (-atlas.x[pointCol] * scale).toFixed(2) + 'px ' + (-atlas.y[pointRow] * scale).toFixed(2) + 'px');
+          }
         }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
