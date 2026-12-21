@@ -2020,13 +2020,22 @@
             const pointCol = horizontal ? 2 : 0;
             const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
             tileEl.dataset.strategicArt = node.strategicType;
-            // 성 에셋과 동일하게 SVG viewBox로 원본 아틀라스를 직접 잘라 표시한다.
-            // CSS 축소 배경을 거치지 않아 지도 확대 시 원본 해상도를 최대한 유지한다.
+            // 성 렌더러와 동일한 중첩 SVG 구조로 원본 아틀라스 셀을 잘라낸다.
+            // 바깥 SVG는 타일 표시 크기, 안쪽 SVG viewBox는 원본 픽셀 좌표를 담당한다.
             const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            pointSvg.setAttribute('viewBox', atlas.x[pointCol] + ' ' + atlas.y[pointRow] + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+            pointSvg.setAttribute('viewBox', '0 0 390 378');
+            pointSvg.setAttribute('width', '62');
+            pointSvg.setAttribute('height', '60');
             pointSvg.setAttribute('preserveAspectRatio', 'none');
             pointSvg.setAttribute('aria-hidden', 'true');
             pointSvg.classList.add('strategic-point-art');
+            const pointCrop = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            pointCrop.setAttribute('x', '0');
+            pointCrop.setAttribute('y', '0');
+            pointCrop.setAttribute('width', '390');
+            pointCrop.setAttribute('height', '378');
+            pointCrop.setAttribute('viewBox', atlas.x[pointCol] + ' ' + atlas.y[pointRow] + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+            pointCrop.setAttribute('preserveAspectRatio', 'none');
             const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
             pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
             pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
@@ -2035,7 +2044,8 @@
             pointImage.setAttribute('width', atlas.width);
             pointImage.setAttribute('height', atlas.height);
             pointImage.setAttribute('preserveAspectRatio', 'none');
-            pointSvg.appendChild(pointImage);
+            pointCrop.appendChild(pointImage);
+            pointSvg.appendChild(pointCrop);
             // 재렌더링 시 같은 타일에 SVG가 중복되지 않도록 기존 표시를 교체한다.
             const previousPointArt = tileEl.querySelector('.strategic-point-art');
             if (previousPointArt) previousPointArt.remove();

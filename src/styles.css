@@ -660,10 +660,11 @@
     #board-grid .worldmap-road-cell[data-strategic-art]::before { display:none !important; }
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
     #board-grid .worldmap-road-cell .strategic-point-art {
-      position:absolute; left:50%; top:50%; width:62px; height:60.1px;
-      margin:-30.05px 0 0 -31px; z-index:7; overflow:visible;
-      transform:rotate(var(--strategic-point-rotation, 0deg)); transform-origin:center center;
-      pointer-events:none; display:block;
+      position:absolute !important; left:50% !important; top:50% !important;
+      width:62px !important; height:60px !important; margin:-30px 0 0 -31px !important;
+      z-index:20 !important; overflow:visible !important;
+      transform:rotate(var(--strategic-point-rotation, 0deg)) !important;
+      transform-origin:center center; pointer-events:none; display:block !important;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
