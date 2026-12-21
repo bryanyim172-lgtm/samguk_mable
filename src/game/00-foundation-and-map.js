@@ -2027,6 +2027,9 @@
             tileEl.style.setProperty('--strategic-point-source-x', (-atlas.x[pointCol]) + 'px');
             tileEl.style.setProperty('--strategic-point-source-y', (-atlas.y[pointRow]) + 'px');
             tileEl.style.setProperty('--strategic-point-scale', scale.toFixed(5));
+            // 강 남쪽 연진 항구는 강물이 북쪽을 향하도록 원화를 180도 회전한다.
+            const pointRotation = node.strategicType === 'port' && node.side === 'south' ? 180 : 0;
+            tileEl.style.setProperty('--strategic-point-rotation', pointRotation + 'deg');
           }
         }
         const sprite = spriteFor(connections, node, material, cityDirection);

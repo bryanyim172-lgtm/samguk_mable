@@ -664,7 +664,7 @@
       background-color:transparent; background-image:var(--strategic-point-atlas-url);
       background-repeat:no-repeat; background-size:var(--strategic-point-source-width) var(--strategic-point-source-height);
       background-position:var(--strategic-point-source-x) var(--strategic-point-source-y);
-      transform:scale(var(--strategic-point-scale)); transform-origin:center center;
+      transform:rotate(var(--strategic-point-rotation, 0deg)) scale(var(--strategic-point-scale)); transform-origin:center center;
       box-shadow:none; pointer-events:none; image-rendering:auto;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
