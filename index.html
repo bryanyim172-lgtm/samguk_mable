@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v162 · 천하쟁패 v162</title>
+  <title>삼국지 천하쟁패 261219 v163 · 천하쟁패 v163</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -667,10 +667,11 @@
     #board-grid .worldmap-road-cell[data-strategic-art]::before { display:none !important; }
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
     #board-grid .worldmap-road-cell .strategic-point-art {
-      position:absolute; left:50%; top:50%; width:62px; height:60.1px;
-      margin:-30.05px 0 0 -31px; z-index:7; overflow:visible;
-      transform:rotate(var(--strategic-point-rotation, 0deg)); transform-origin:center center;
-      pointer-events:none; display:block;
+      position:absolute !important; left:50% !important; top:50% !important;
+      width:62px !important; height:60px !important; margin:-30px 0 0 -31px !important;
+      z-index:20 !important; overflow:visible !important;
+      transform:rotate(var(--strategic-point-rotation, 0deg)) !important;
+      transform-origin:center center; pointer-events:none; display:block !important;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
@@ -1337,7 +1338,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v162 · 천하쟁패 v162</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v163 · 천하쟁패 v163</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -4302,13 +4303,22 @@ const GUANDU_200_MAP = (() => {
             const pointCol = horizontal ? 2 : 0;
             const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
             tileEl.dataset.strategicArt = node.strategicType;
-            // 성 에셋과 동일하게 SVG viewBox로 원본 아틀라스를 직접 잘라 표시한다.
-            // CSS 축소 배경을 거치지 않아 지도 확대 시 원본 해상도를 최대한 유지한다.
+            // 성 렌더러와 동일한 중첩 SVG 구조로 원본 아틀라스 셀을 잘라낸다.
+            // 바깥 SVG는 타일 표시 크기, 안쪽 SVG viewBox는 원본 픽셀 좌표를 담당한다.
             const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            pointSvg.setAttribute('viewBox', atlas.x[pointCol] + ' ' + atlas.y[pointRow] + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+            pointSvg.setAttribute('viewBox', '0 0 390 378');
+            pointSvg.setAttribute('width', '62');
+            pointSvg.setAttribute('height', '60');
             pointSvg.setAttribute('preserveAspectRatio', 'none');
             pointSvg.setAttribute('aria-hidden', 'true');
             pointSvg.classList.add('strategic-point-art');
+            const pointCrop = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            pointCrop.setAttribute('x', '0');
+            pointCrop.setAttribute('y', '0');
+            pointCrop.setAttribute('width', '390');
+            pointCrop.setAttribute('height', '378');
+            pointCrop.setAttribute('viewBox', atlas.x[pointCol] + ' ' + atlas.y[pointRow] + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+            pointCrop.setAttribute('preserveAspectRatio', 'none');
             const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
             pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
             pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
@@ -4317,7 +4327,8 @@ const GUANDU_200_MAP = (() => {
             pointImage.setAttribute('width', atlas.width);
             pointImage.setAttribute('height', atlas.height);
             pointImage.setAttribute('preserveAspectRatio', 'none');
-            pointSvg.appendChild(pointImage);
+            pointCrop.appendChild(pointImage);
+            pointSvg.appendChild(pointCrop);
             // 재렌더링 시 같은 타일에 SVG가 중복되지 않도록 기존 표시를 교체한다.
             const previousPointArt = tileEl.querySelector('.strategic-point-art');
             if (previousPointArt) previousPointArt.remove();
@@ -11511,7 +11522,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v162</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v163</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11576,7 +11587,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v162', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v163', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
