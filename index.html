@@ -663,6 +663,16 @@
     #board-grid .worldmap-road-cell[data-strategic-type="supply-depot"]::after { content: "糧"; background:#e8d8b5; color:#713f12; border-color:#713f12; }
     #board-grid .worldmap-road-cell[data-strategic-type="battlefield"]::after { content: "戰"; background:#f2d2c9; color:#7f1d1d; border-color:#7f1d1d; }
     #board-grid .worldmap-road-cell[data-strategic-type="river-crossing"]::after { content: "橋"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    /* 관도대전 관문·보급소·항구: Issue #7 원화를 이동 노드 위에 그대로 얹는다. */
+    #board-grid .worldmap-road-cell[data-strategic-art]::before { display:none !important; }
+    #board-grid .worldmap-road-cell[data-strategic-art]::after {
+      content:""; position:absolute; left:50%; top:50%; right:auto; width:62px; height:60px;
+      margin:-30px 0 0 -31px; z-index:7; display:block; border:0; border-radius:2px;
+      background-color:transparent; background-image:var(--strategic-point-atlas-url);
+      background-repeat:no-repeat; background-size:var(--strategic-point-background-size);
+      background-position:var(--strategic-point-background-position);
+      box-shadow:none; pointer-events:none; image-rendering:auto;
+    }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
    개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
@@ -1459,6 +1469,10 @@ const WARLORDS_CASTLE_ATLAS_RECTS = [
   [[205,866,306,207],[705,875,309,201],[1198,869,325,210],[1700,864,324,216],[2190,850,346,242]],
   [[204,1157,308,308],[704,1169,310,298],[1198,1166,325,305],[1700,1166,325,305],[2193,1144,345,344]]
 ];
+
+/* 관도대전 전략 거점 원화: 관문·보급소·항구 1x1 타일 4종 변형. */
+const GUANDU_STRATEGIC_POINT_ATLAS_URL = 'https://github.com/user-attachments/assets/528259de-1ae1-4082-9703-fd4c5d1a7147';
+const GUANDU_STRATEGIC_POINT_ATLAS_SOURCE = { width:2688, height:1512, cellWidth:390, cellHeight:378, x:[565,1135,1704,2272], y:[50,552,1060] };
 // Issue #7 · 1×1 도로 스프라이트 아틀라스
 // 원본 PNG는 276×208, 타일은 64×64이며 외곽 여백 4px, 타일 간격 4px.
 const WORLD_ROAD_DIRT_ATLAS_URL = 'https://github.com/user-attachments/assets/b82fbfe5-85d8-4463-b5ac-f8e6de3f7b2c';
@@ -4278,6 +4292,23 @@ const GUANDU_200_MAP = (() => {
         if (node.strategicType) {
           tileEl.dataset.strategicType = node.strategicType;
           if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+          // Issue #7 거점 원화를 기존 이동 노드 위에 1x1 오브젝트로 표시한다.
+          // 관문/보급소/항구는 가도 진행 방향에 맞는 가로형 또는 세로형 원화를 고른다.
+          const pointRow = node.strategicType === 'gate' ? 0
+            : node.strategicType === 'supply-depot' ? 1
+            : node.strategicType === 'port' ? 2 : -1;
+          if (pointRow >= 0 && typeof GUANDU_STRATEGIC_POINT_ATLAS_URL !== 'undefined') {
+            const horizontal = connections.has('E') && connections.has('W');
+            const pointCol = horizontal ? 0 : 2;
+            const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
+            const scale = 62 / atlas.cellWidth;
+            tileEl.dataset.strategicArt = node.strategicType;
+            tileEl.style.setProperty('--strategic-point-atlas-url', 'url("' + GUANDU_STRATEGIC_POINT_ATLAS_URL + '")');
+            tileEl.style.setProperty('--strategic-point-background-size',
+              (atlas.width * scale).toFixed(2) + 'px ' + (atlas.height * scale).toFixed(2) + 'px');
+            tileEl.style.setProperty('--strategic-point-background-position',
+              (-atlas.x[pointCol] * scale).toFixed(2) + 'px ' + (-atlas.y[pointRow] * scale).toFixed(2) + 'px');
+          }
         }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);
@@ -4889,17 +4920,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
-        // 진영에 합류한 플레이어는 해당 진영의 본거지에서 출발한다.
-        // 소유권/본성 배정표(guanduHomeCityByFaction)는 그대로 유지하고,
-        // 플레이어의 출발 위치만 선택 진영의 수장 본거지로 별도 계산한다.
-        const playerJoinedSideCapital = scenarioId === 'guandu'
-          && key === state.playerFaction
-          && (key === 'SHU' || key === 'WU')
-          && (state.factionTeams[key] === 'WEI' || state.factionTeams[key] === 'YUANSHAO');
+        // 관도대전은 진영 수장이 아닌 각 군주에게 배정된 본성에서 출발한다.
+        // v157에서 검증한 본성 배정표(유비: 서주/평원, 손권: 평원/하비)를 그대로 따른다.
         const guanduStartCityId = scenarioId === 'guandu' && guanduHomeCityByFaction
-          ? (playerJoinedSideCapital
-              ? (state.factionTeams[key] === 'WEI' ? 'c_xuchang' : 'c_ye')
-              : guanduHomeCityByFaction[key])
+          ? guanduHomeCityByFaction[key]
           : null;
         const baseCity = guanduStartCityId
           ? state.cities.find(city => city.id === guanduStartCityId)
@@ -4911,17 +4935,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
             startIndex = approachIndex;
-            // 선택 플레이어가 진영 수장과 같은 접근 가도에 겹치지 않도록
-            // 기존 가도 그래프에서 바로 연결된 빈 일반 가도 칸을 사용한다.
-            if (playerJoinedSideCapital) {
-              const alternateRoad = getAllNeighbors(approachIndex)
-                .map(edge => edge.to)
-                .find(index => {
-                  const tile = state.tiles[index];
-                  return Number.isInteger(index) && tile && tile.type === 'road' && !tile.cityApproach;
-                });
-              if (Number.isInteger(alternateRoad)) startIndex = alternateRoad;
-            }
           }
         }
         if (!Number.isInteger(startIndex) && scenarioId !== 'guandu' && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
