@@ -18,7 +18,21 @@ const gameParts = await Promise.all([
   '50-character-assets.js',
   '60-character-tools.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
-const game = gameParts.join('');
+const strategicPointFiles = {
+  'gate-horizontal': '../assets/guandu-strategic-points/gate-horizontal.png',
+  'gate-vertical': '../assets/guandu-strategic-points/gate-vertical.png',
+  'supply-depot-horizontal': '../assets/guandu-strategic-points/supply-depot-horizontal.png',
+  'supply-depot-vertical': '../assets/guandu-strategic-points/supply-depot-vertical.png',
+  'port-horizontal': '../assets/guandu-strategic-points/port-horizontal.png',
+  'port-vertical': '../assets/guandu-strategic-points/port-vertical.png',
+};
+const strategicPointImages = {};
+for (const [key, relativePath] of Object.entries(strategicPointFiles)) {
+  const png = await readFile(new URL(relativePath, import.meta.url));
+  if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('Invalid strategic point PNG: ' + relativePath);
+  strategicPointImages[key] = 'data:image/png;base64,' + png.toString('base64');
+}
+const game = 'const GUANDU_STRATEGIC_POINT_IMAGES = ' + JSON.stringify(strategicPointImages) + ';\\n' + gameParts.join('');
 const diagnosticsSource = await readFile(new URL('../src/mobile-diagnostics.js', import.meta.url), 'utf8');
 const backgroundMusicBase64 = (await readFile(new URL('../src/assets/Gate_of_the_Eternal_Empire.mp3', import.meta.url))).toString('base64');
 const diagnostics = diagnosticsSource.replaceAll('__APP_VERSION__', String(version.version));

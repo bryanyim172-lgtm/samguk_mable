@@ -1,3 +1,11 @@
+## v167 작업 기준 · 거점 에셋은 실분할 PNG만 사용
+- v144 원소 스프라이트 해결 사례처럼 원본 아틀라스에서 실제 개별 PNG를 생성한 뒤 일반 img 요소로 출력한다.
+- `scripts/split_guandu_strategic_atlas.py`가 Issue #7 원본의 크기를 확인하고 6개 거점 이미지를 각각 390×378 PNG로 저장한다.
+- GitHub Actions가 Pillow로 분할 파일을 생성/검증한 뒤 `scripts/build.mjs`가 PNG 바이트를 data URL로 단일 HTML에 내장한다. 모바일 실행 파일은 외부 이미지 파일에 의존하지 않는다.
+- 거점 렌더러에서 원본 아틀라스 URL, SVG image, viewBox crop을 사용하지 않는다. `GUANDU_STRATEGIC_POINT_IMAGES`에 저장된 개별 PNG만 img.src로 사용한다.
+- 원소 스프라이트 v144의 런타임 Canvas 방식은 원본이 base64 내장 데이터였기 때문에 가능했다. GitHub user-attachment는 CORS 변수가 있으므로 이번 거점은 Actions 빌드 시점에 Pillow로 crop한다.
+- v162~v166의 SVG 구현은 제거한다. 원본 전체 시트 노출을 재발시키는 CSS/SVG crop을 다시 시도하지 않는다.
+
 ## 이미지 아틀라스·스프라이트 시트 재발 방지 규칙 (필독)
 
 - 원본 아틀라스 URL을 그대로 `img` 또는 SVG `image`에 넣고 화면 크기만 줄이는 방식은 금지한다. 이 방식은 시트 전체가 노출되는 문제를 재현할 수 있다.

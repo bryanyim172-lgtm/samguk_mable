@@ -2011,44 +2011,6 @@
         if (node.strategicType) {
           tileEl.dataset.strategicType = node.strategicType;
           if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
-          // Issue #7 거점 원화를 기존 이동 노드 위에 1x1 오브젝트로 표시한다.
-          // 관문/보급소/항구는 가도 진행 방향에 맞는 가로형 또는 세로형 원화를 고른다.
-          const pointRow = node.strategicType === 'gate' ? 0
-            : node.strategicType === 'supply-depot' ? 1
-            : node.strategicType === 'port' ? 2 : -1;
-          if (pointRow >= 0 && typeof GUANDU_STRATEGIC_POINT_ATLAS_URL !== 'undefined') {
-            const horizontal = connections.has('E') && connections.has('W');
-            // 세로 가도에는 가로형 원화(0), 가로 가도에는 세로형 원화(2)를 배치한다.
-            const pointCol = horizontal ? 2 : 0;
-            const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
-            tileEl.dataset.strategicArt = node.strategicType;
-            // 검증된 특수 시설 렌더러와 동일한 단일 SVG viewBox 방식으로 원본 아틀라스를 자른다.
-            // 중첩 SVG를 제거해 모바일 브라우저별 nested viewport 렌더링 차이를 피한다.
-            const [sourceX, sourceY] = [atlas.x[pointCol], atlas.y[pointRow]];
-            const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            pointSvg.setAttribute('viewBox', sourceX + ' ' + sourceY + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
-            pointSvg.setAttribute('width', '72');
-            pointSvg.setAttribute('height', '70');
-            pointSvg.setAttribute('preserveAspectRatio', 'none');
-            pointSvg.setAttribute('aria-hidden', 'true');
-            pointSvg.classList.add('strategic-point-art');
-            const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-            pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
-            pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
-            pointImage.setAttribute('x', '0');
-            pointImage.setAttribute('y', '0');
-            pointImage.setAttribute('width', atlas.width);
-            pointImage.setAttribute('height', atlas.height);
-            pointImage.setAttribute('preserveAspectRatio', 'none');
-            pointSvg.appendChild(pointImage);
-            // 재렌더링 시 같은 타일에 SVG가 중복되지 않도록 기존 표시를 교체한다.
-            const previousPointArt = tileEl.querySelector('.strategic-point-art');
-            if (previousPointArt) previousPointArt.remove();
-            tileEl.appendChild(pointSvg);
-            // 강 남쪽 연진 항구는 강물이 북쪽을 향하도록 원화를 180도 회전한다.
-            const pointRotation = node.strategicType === 'port' && node.side === 'south' ? 180 : 0;
-            tileEl.style.setProperty('--strategic-point-rotation', pointRotation + 'deg');
-          }
         }
         const sprite = spriteFor(connections, node, material, cityDirection);
         const x = WORLD_ROAD_ATLAS_LAYOUT.padding + sprite.col * (WORLD_ROAD_ATLAS_LAYOUT.tileSize + WORLD_ROAD_ATLAS_LAYOUT.gap);

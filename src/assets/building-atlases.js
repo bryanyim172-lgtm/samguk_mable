@@ -18,7 +18,3 @@ const WARLORDS_CASTLE_ATLAS_RECTS = [
   [[205,866,306,207],[705,875,309,201],[1198,869,325,210],[1700,864,324,216],[2190,850,346,242]],
   [[204,1157,308,308],[704,1169,310,298],[1198,1166,325,305],[1700,1166,325,305],[2193,1144,345,344]]
 ];
-
-/* 관도대전 전략 거점 원화: 관문·보급소·항구 1x1 타일 4종 변형. */
-const GUANDU_STRATEGIC_POINT_ATLAS_URL = 'https://github.com/user-attachments/assets/528259de-1ae1-4082-9703-fd4c5d1a7147';
-const GUANDU_STRATEGIC_POINT_ATLAS_SOURCE = { width:2688, height:1512, cellWidth:390, cellHeight:378, x:[565,1135,1704,2272], y:[50,552,1060] };

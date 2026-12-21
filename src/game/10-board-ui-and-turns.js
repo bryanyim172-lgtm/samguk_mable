@@ -488,33 +488,26 @@
     function renderGuanduStrategicPointArtwork() {
       const map = state.worldMap;
       if (!map || map.id !== 'map-guandu-200-v2') return;
+      const images = GUANDU_STRATEGIC_POINT_IMAGES;
+      if (!images) return;
       const nodes = map.nodes || [];
       const nodeById = new Map(nodes.map(node => [node.id, node]));
       const neighbors = new Map(nodes.map(node => [node.id, []]));
       (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from);
-        const to = nodeById.get(edge.to);
+        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
         if (from && to) neighbors.get(from.id).push(to);
       });
       const directionBetween = (from, to) => {
-        const dx = Number(to.x) - Number(from.x);
-        const dy = Number(to.y) - Number(from.y);
+        const dx = Number(to.x) - Number(from.x), dy = Number(to.y) - Number(from.y);
         if (dx === 0 && dy < 0) return 'N';
         if (dx > 0 && dy === 0) return 'E';
         if (dx === 0 && dy > 0) return 'S';
         if (dx < 0 && dy === 0) return 'W';
         return null;
       };
-      const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
-      if (!atlas || !GUANDU_STRATEGIC_POINT_ATLAS_URL) return;
       nodes.forEach(node => {
-        if (!node || node.tileType !== 'road') return;
-        const pointRow = node.strategicType === 'gate' ? 0
-          : node.strategicType === 'supply-depot' ? 1
-          : node.strategicType === 'port' ? 2 : -1;
-        if (pointRow < 0) return;
-        const tileIndex = Number.isInteger(node.legacyIndex)
-          ? node.legacyIndex
+        if (!node || node.tileType !== 'road' || !['gate','supply-depot','port'].includes(node.strategicType)) return;
+        const tileIndex = Number.isInteger(node.legacyIndex) ? node.legacyIndex
           : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
         if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
         const tileEl = document.getElementById('tile-el-' + tileIndex);
@@ -524,31 +517,23 @@
           const direction = directionBetween(node, other);
           if (direction) connections.add(direction);
         });
-        const horizontal = connections.has('E') && connections.has('W');
-        const pointCol = horizontal ? 2 : 0;
-        const sourceX = atlas.x[pointCol], sourceY = atlas.y[pointRow];
-        const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        pointSvg.setAttribute('viewBox', sourceX + ' ' + sourceY + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
-        pointSvg.setAttribute('width', '72');
-        pointSvg.setAttribute('height', '70');
-        pointSvg.setAttribute('preserveAspectRatio', 'none');
-        pointSvg.setAttribute('aria-hidden', 'true');
-        pointSvg.classList.add('strategic-point-art');
-        const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-        pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
-        pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
-        pointImage.setAttribute('x', '0');
-        pointImage.setAttribute('y', '0');
-        pointImage.setAttribute('width', atlas.width);
-        pointImage.setAttribute('height', atlas.height);
-        pointImage.setAttribute('preserveAspectRatio', 'none');
-        pointSvg.appendChild(pointImage);
+        const horizontalRoad = connections.has('E') && connections.has('W');
+        const orientation = horizontalRoad ? 'vertical' : 'horizontal';
+        const imageSrc = images[node.strategicType + '-' + orientation];
+        if (!imageSrc) return;
+        const imageEl = document.createElement('img');
+        imageEl.className = 'strategic-point-art';
+        imageEl.src = imageSrc;
+        imageEl.alt = '';
+        imageEl.setAttribute('aria-hidden', 'true');
+        imageEl.draggable = false;
+        imageEl.decoding = 'async';
         const previous = tileEl.querySelector('.strategic-point-art');
         if (previous) previous.remove();
         tileEl.dataset.strategicArt = node.strategicType;
         tileEl.dataset.strategicType = node.strategicType;
         if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
-        tileEl.appendChild(pointSvg);
+        tileEl.appendChild(imageEl);
         tileEl.style.setProperty('--strategic-point-rotation',
           node.strategicType === 'port' && node.side === 'south' ? '180deg' : '0deg');
       });
