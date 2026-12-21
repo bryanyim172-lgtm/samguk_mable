@@ -661,7 +661,7 @@
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
     #board-grid .worldmap-road-cell .strategic-point-art {
       position:absolute !important; left:50% !important; top:50% !important;
-      width:62px !important; height:60px !important; margin:-30px 0 0 -31px !important;
+      width:72px !important; height:70px !important; margin:-35px 0 0 -36px !important;
       z-index:20 !important; overflow:visible !important;
       transform:rotate(var(--strategic-point-rotation, 0deg)) !important;
       transform-origin:center center; pointer-events:none; display:block !important;
