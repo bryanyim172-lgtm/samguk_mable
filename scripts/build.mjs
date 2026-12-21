@@ -19,12 +19,12 @@ const gameParts = await Promise.all([
   '60-character-tools.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const strategicPointFiles = {
-  'gate-horizontal': '../assets/guandu-strategic-points/gate-horizontal.png',
-  'gate-vertical': '../assets/guandu-strategic-points/gate-vertical.png',
-  'supply-depot-horizontal': '../assets/guandu-strategic-points/supply-depot-horizontal.png',
-  'supply-depot-vertical': '../assets/guandu-strategic-points/supply-depot-vertical.png',
-  'port-horizontal': '../assets/guandu-strategic-points/port-horizontal.png',
-  'port-vertical': '../assets/guandu-strategic-points/port-vertical.png',
+  'gate-horizontal': '../src/assets/guandu-strategic-points/gate-horizontal.png',
+  'gate-vertical': '../src/assets/guandu-strategic-points/gate-vertical.png',
+  'supply-depot-horizontal': '../src/assets/guandu-strategic-points/supply-depot-horizontal.png',
+  'supply-depot-vertical': '../src/assets/guandu-strategic-points/supply-depot-vertical.png',
+  'port-horizontal': '../src/assets/guandu-strategic-points/port-horizontal.png',
+  'port-vertical': '../src/assets/guandu-strategic-points/port-vertical.png',
 };
 const strategicPointImages = {};
 for (const [key, relativePath] of Object.entries(strategicPointFiles)) {
