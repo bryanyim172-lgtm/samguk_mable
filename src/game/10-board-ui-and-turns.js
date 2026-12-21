@@ -197,17 +197,10 @@
       (scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const f = state.factions[key];
         if (!f) return;
-        // 진영에 합류한 플레이어는 해당 진영의 본거지에서 출발한다.
-        // 소유권/본성 배정표(guanduHomeCityByFaction)는 그대로 유지하고,
-        // 플레이어의 출발 위치만 선택 진영의 수장 본거지로 별도 계산한다.
-        const playerJoinedSideCapital = scenarioId === 'guandu'
-          && key === state.playerFaction
-          && (key === 'SHU' || key === 'WU')
-          && (state.factionTeams[key] === 'WEI' || state.factionTeams[key] === 'YUANSHAO');
+        // 관도대전은 진영 수장이 아닌 각 군주에게 배정된 본성에서 출발한다.
+        // v157에서 검증한 본성 배정표(유비: 서주/평원, 손권: 평원/하비)를 그대로 따른다.
         const guanduStartCityId = scenarioId === 'guandu' && guanduHomeCityByFaction
-          ? (playerJoinedSideCapital
-              ? (state.factionTeams[key] === 'WEI' ? 'c_xuchang' : 'c_ye')
-              : guanduHomeCityByFaction[key])
+          ? guanduHomeCityByFaction[key]
           : null;
         const baseCity = guanduStartCityId
           ? state.cities.find(city => city.id === guanduStartCityId)
@@ -219,17 +212,6 @@
           const approachTile = Number.isInteger(approachIndex) ? state.tiles[approachIndex] : null;
           if (approachTile && approachTile.type === 'road' && approachTile.cityApproach && approachTile.cityId === baseCity.id) {
             startIndex = approachIndex;
-            // 선택 플레이어가 진영 수장과 같은 접근 가도에 겹치지 않도록
-            // 기존 가도 그래프에서 바로 연결된 빈 일반 가도 칸을 사용한다.
-            if (playerJoinedSideCapital) {
-              const alternateRoad = getAllNeighbors(approachIndex)
-                .map(edge => edge.to)
-                .find(index => {
-                  const tile = state.tiles[index];
-                  return Number.isInteger(index) && tile && tile.type === 'road' && !tile.cityApproach;
-                });
-              if (Number.isInteger(alternateRoad)) startIndex = alternateRoad;
-            }
           }
         }
         if (!Number.isInteger(startIndex) && scenarioId !== 'guandu' && scenario.starts[key] !== undefined) startIndex = scenario.starts[key];
