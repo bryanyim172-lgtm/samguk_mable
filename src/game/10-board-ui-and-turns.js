@@ -99,8 +99,9 @@
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
 
-      // v155: 관도대전은 진영 배정에 따라 평원·서주·하비의 소유권과 본성 지정을 재편한다.
-      // 유비/손권의 본성은 두 도시만 배정하고, 남은 한 도시는 조조/원소 진영의 영토로 둔다.
+      // v157: 관도대전 시작 소유권은 진영 배정과 무관하게 군주별 2·3·1·1개로 고정한다.
+      // 진영 배정에 따라 유비/손권의 본성만 평원·서주·하비 사이에서 교환하고,
+      // 그 외 도시는 모두 중립으로 시작한다.
       const scenarioOwners = { ...scenario.owners };
       const scenarioCapitals = new Set(scenario.capitals || []);
       let guanduHomeCityByFaction = null;
@@ -113,23 +114,24 @@
           WU: liuBeiOnYuanShaoSide ? 'c_xiapi' : 'c_pingyuan'
         };
 
-        // 세 도시의 기존 고정 소유권을 모두 초기화한 뒤, 이번 진영 배정에 맞춰 다시 지정한다.
-        // 유비가 원소 진영이면 서주는 조조 소유, 조조 진영이면 하비는 원소 소유로 배분한다.
-        scenarioOwners.c_pingyuan = guanduHomeCityByFaction.SHU === 'c_pingyuan'
-          ? 'SHU' : 'WU';
-        scenarioOwners.c_xuzhou = guanduHomeCityByFaction.SHU === 'c_xuzhou'
-          ? 'SHU' : (liuBeiOnYuanShaoSide ? 'WEI' : scenarioOwners.c_xuzhou);
-        scenarioOwners.c_xiapi = guanduHomeCityByFaction.WU === 'c_xiapi'
-          ? 'WU' : (liuBeiOnYuanShaoSide ? scenarioOwners.c_xiapi : 'YUANSHAO');
+        // 먼저 관도대전의 모든 도시를 중립으로 초기화한다.
+        Object.keys(scenarioOwners).forEach(cityId => { scenarioOwners[cityId] = null; });
 
-        ['c_pingyuan','c_xuzhou','c_xiapi'].forEach(cityId => scenarioCapitals.delete(cityId));
-        ['SHU','WU'].forEach(factionKey => {
-          const homeCityId = guanduHomeCityByFaction[factionKey];
-          scenarioOwners[homeCityId] = factionKey;
-          scenarioCapitals.add(homeCityId);
-        });
+        // 시작 소유권 7개: 조조 2개, 원소 3개, 손권 1개, 유비 1개.
+        // 조조: 허창·진류 / 원소: 업·남피·북평.
+        // 유비·손권은 팀 배정에 따라 서주·평원 또는 평원·하비를 각각 보유한다.
+        scenarioOwners.c_xuchang = 'WEI';
+        scenarioOwners.c_chenliu = 'WEI';
+        scenarioOwners.c_ye = 'YUANSHAO';
+        scenarioOwners.c_nanpi = 'YUANSHAO';
+        scenarioOwners.c_beiping = 'YUANSHAO';
+        scenarioOwners[guanduHomeCityByFaction.SHU] = 'SHU';
+        scenarioOwners[guanduHomeCityByFaction.WU] = 'WU';
+
+        // 본성만 수도로 지정하고, 나머지 모든 성은 중립·비수도로 시작한다.
+        scenarioCapitals.clear();
+        Object.values(guanduHomeCityByFaction).forEach(cityId => scenarioCapitals.add(cityId));
       }
-
       state.cities.forEach(city => {
         city.owner = Object.prototype.hasOwnProperty.call(scenarioOwners, city.id) ? scenarioOwners[city.id] : null;
         city.isCapital = scenarioCapitals.has(city.id);
