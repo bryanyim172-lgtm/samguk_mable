@@ -483,6 +483,77 @@
       return num.toLocaleString();
     }
 
+    // 타일의 innerHTML을 다시 그린 뒤 전략 거점 아틀라스를 최종 DOM에 부착한다.
+    // buildBoardDOM 단계에서 먼저 부착하면 renderAll의 innerHTML 교체로 제거되므로 반드시 후처리한다.
+    function renderGuanduStrategicPointArtwork() {
+      const map = state.worldMap;
+      if (!map || map.id !== 'map-guandu-200-v2') return;
+      const nodes = map.nodes || [];
+      const nodeById = new Map(nodes.map(node => [node.id, node]));
+      const neighbors = new Map(nodes.map(node => [node.id, []]));
+      (map.edges || []).forEach(edge => {
+        const from = nodeById.get(edge.from);
+        const to = nodeById.get(edge.to);
+        if (from && to) neighbors.get(from.id).push(to);
+      });
+      const directionBetween = (from, to) => {
+        const dx = Number(to.x) - Number(from.x);
+        const dy = Number(to.y) - Number(from.y);
+        if (dx === 0 && dy < 0) return 'N';
+        if (dx > 0 && dy === 0) return 'E';
+        if (dx === 0 && dy > 0) return 'S';
+        if (dx < 0 && dy === 0) return 'W';
+        return null;
+      };
+      const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
+      if (!atlas || !GUANDU_STRATEGIC_POINT_ATLAS_URL) return;
+      nodes.forEach(node => {
+        if (!node || node.tileType !== 'road') return;
+        const pointRow = node.strategicType === 'gate' ? 0
+          : node.strategicType === 'supply-depot' ? 1
+          : node.strategicType === 'port' ? 2 : -1;
+        if (pointRow < 0) return;
+        const tileIndex = Number.isInteger(node.legacyIndex)
+          ? node.legacyIndex
+          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
+        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
+        const tileEl = document.getElementById('tile-el-' + tileIndex);
+        if (!tileEl) return;
+        const connections = new Set();
+        (neighbors.get(node.id) || []).forEach(other => {
+          const direction = directionBetween(node, other);
+          if (direction) connections.add(direction);
+        });
+        const horizontal = connections.has('E') && connections.has('W');
+        const pointCol = horizontal ? 2 : 0;
+        const sourceX = atlas.x[pointCol], sourceY = atlas.y[pointRow];
+        const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        pointSvg.setAttribute('viewBox', sourceX + ' ' + sourceY + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+        pointSvg.setAttribute('width', '72');
+        pointSvg.setAttribute('height', '70');
+        pointSvg.setAttribute('preserveAspectRatio', 'none');
+        pointSvg.setAttribute('aria-hidden', 'true');
+        pointSvg.classList.add('strategic-point-art');
+        const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+        pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+        pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+        pointImage.setAttribute('x', '0');
+        pointImage.setAttribute('y', '0');
+        pointImage.setAttribute('width', atlas.width);
+        pointImage.setAttribute('height', atlas.height);
+        pointImage.setAttribute('preserveAspectRatio', 'none');
+        pointSvg.appendChild(pointImage);
+        const previous = tileEl.querySelector('.strategic-point-art');
+        if (previous) previous.remove();
+        tileEl.dataset.strategicArt = node.strategicType;
+        tileEl.dataset.strategicType = node.strategicType;
+        if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+        tileEl.appendChild(pointSvg);
+        tileEl.style.setProperty('--strategic-point-rotation',
+          node.strategicType === 'port' && node.side === 'south' ? '180deg' : '0deg');
+      });
+    }
+
     function renderAll() {
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
@@ -759,6 +830,8 @@
           ${botLabel}
         `;
       });
+      // renderAll이 타일 innerHTML을 교체한 뒤 거점 아트워크를 다시 부착한다.
+      renderGuanduStrategicPointArtwork();
       renderMinimap();
       renderCharacterCanvas();
       // 모바일 브라우저의 첫 레이아웃/타일 배치가 끝난 뒤 앵커를 한 번 더 측정한다.
