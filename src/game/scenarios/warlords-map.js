@@ -186,11 +186,7 @@ const WARLORDS_190_MAP = (() => {
   {id:'c_xinye',name:'신야',x:18,y:23,gold:1250,troops:3100},
   {id:'c_xinfeng',name:'신풍',x:11,y:22,gold:1150,troops:2800}
  ];
- addedCitySpecs.forEach(spec=>{
-  addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
-  // cityData 생성부와 기존 초기화 경로를 재사용한다. x/y는 이 단계에서 사용하지 않는 호환용 좌표다.
-  cities.push([spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops]);
- });
+ // 신규 성 노드는 기존 노드의 legacyIndex를 보존하기 위해 기존 성곽 생성이 끝난 뒤 추가한다.
  const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
  [
  ['r_tongguan','관중 동쪽 가도',5,12],['r_hangu','함곡관',8,10],['r_hulao','낙양 동쪽 가도',11,9],['r_henei_pass','하내 북쪽 가도',11,8],
@@ -259,22 +255,6 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_taiyuan','city-c_ye','태원·업 동부 산록로'],
   ['city-c_wancheng','city-c_luoyang','완성·낙양 서남 우회로']
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
- // 신규 성은 기존 가도에 1칸 연결로로 접속한다. 기존 간선의 경로와 이동 비용은 유지한다.
- const addedCityRoadLinks=[
-  ['c_mengjin',21,15,'맹진 남쪽 연결로'],
-  ['c_guangzong',35,11,'광종 서쪽 연결로'],
-  ['c_dongjun',31,19,'동군 북쪽 연결로'],
-  ['c_jibei',39,17,'제북 서쪽 연결로'],
-  ['c_xiaopei',41,21,'소패 서쪽 연결로'],
-  ['c_runan',22,23,'여남 북쪽 연결로'],
-  ['c_xinye',19,23,'신야 동쪽 연결로'],
-  ['c_xinfeng',11,23,'신풍 남쪽 연결로']
- ];
- addedCityRoadLinks.forEach(([cityId,x,y,label])=>{
-  const road=nodeByCoord[coordKey(x,y)];
-  if(!road||road.tileType!=='road')throw new Error('Missing road for added city link: '+cityId);
-  addUnitEdge(nodeById['city-'+cityId],road,label);
- });
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
  const cityFootprints={
   c_changan:[3,3],c_luoyang:[3,3],
@@ -287,12 +267,12 @@ const WARLORDS_190_MAP = (() => {
  };
  // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
  const supportedCastleFootprints=new Set(['1x1','2x1','2x2','3x2','3x3']);
- const unsupportedCities=cities.filter(([id])=>{
+ const unsupportedCities=[...cities.map(([id])=>id),...addedCitySpecs.map(spec=>spec.id)].filter(id=>{
   const size=cityFootprints[id];
   return !size || !supportedCastleFootprints.has(size[0]+'x'+size[1]);
  });
  if(unsupportedCities.length)throw new Error('Unsupported castle atlas footprint: '+unsupportedCities.map(([id])=>id).join(', '));
- const cityData=cities.map(([id,name,x,y,gold,troops])=>{
+ const createCityData=([id,name,x,y,gold,troops])=>{
   const approach=nodeById['city-'+id];
   approach.kind='road';approach.tileType='road';approach.cityApproach=true;approach.zonePart='approach';approach.name=name+' 성 소속 가도';
   approach.eventOwner={type:'city',id};approach.eventId='city:'+id;approach.cityId=id;
@@ -342,7 +322,32 @@ const WARLORDS_190_MAP = (() => {
    nodes.push(wall);nodeById[wall.id]=wall;nodeByCoord[coordKey(wall.x,wall.y)]=wall;
   });
   return {id,name,centerIdx:core.legacyIndex,width,height,span:width*height,isCapital:id==='c_changan'||id==='c_luoyang',level:1,gold,troops,buyCost:Math.round(gold*1.15),lastTaxDay:-30};
+ };
+ const cityData=cities.map(createCityData);
+
+ // 신규 성 노드/연결로/성곽은 기존 지도 노드와 기존 성곽의 legacyIndex를 모두 보존한 뒤 추가한다.
+ const addedCityTuples=addedCitySpecs.map(spec=>{
+  addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
+  const tuple=[spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops];
+  cities.push(tuple);
+  return tuple;
  });
+ const addedCityRoadLinks=[
+  ['c_mengjin',21,15,'맹진 남쪽 연결로'],
+  ['c_guangzong',35,11,'광종 서쪽 연결로'],
+  ['c_dongjun',31,19,'동군 북쪽 연결로'],
+  ['c_jibei',39,17,'제북 서쪽 연결로'],
+  ['c_xiaopei',41,21,'소패 서쪽 연결로'],
+  ['c_runan',22,23,'여남 북쪽 연결로'],
+  ['c_xinye',19,23,'신야 동쪽 연결로'],
+  ['c_xinfeng',11,23,'신풍 남쪽 연결로']
+ ];
+ addedCityRoadLinks.forEach(([cityId,x,y,label])=>{
+  const road=nodeByCoord[coordKey(x,y)];
+  if(!road||road.tileType!=='road')throw new Error('Missing road for added city link: '+cityId);
+  addUnitEdge(nodeById['city-'+cityId],road,label);
+ });
+ addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
 
  // 성에 실제로 접한 일반 가도도 같은 성 이벤트에 귀속한다.
  // 성 접근 가도끼리 겹치거나 시설 노드를 덮어쓰지 않도록 단일 eventOwner만 허용한다.
