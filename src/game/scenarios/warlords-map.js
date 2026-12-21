@@ -162,6 +162,12 @@ const WARLORDS_190_MAP = (() => {
  const columns=47,rows=39,nodes=[],nodeById=Object.create(null),nodeByCoord=Object.create(null);
  const coordKey=(x,y)=>x+':'+y;
  const addNode=n=>{const v={...n,x:n.x*2-1,y:n.y*2-1,legacyIndex:nodes.length};nodes.push(v);nodeById[v.id]=v;nodeByCoord[coordKey(v.x,v.y)]=v;return v;};
+ const addWorldNode=n=>{
+  const key=coordKey(n.x,n.y);
+  if(nodeByCoord[key])throw new Error('Duplicate Warlords map coordinate: '+key);
+  const v={...n,legacyIndex:nodes.length};
+  nodes.push(v);nodeById[v.id]=v;nodeByCoord[key]=v;return v;
+ };
  const cities=[
  ['c_changan','장안',4,12,1800,5200],['c_hongnong','홍농',7,11,1450,3600],['c_luoyang','낙양',10,10,2400,7200],
  ['c_henei','하내',12,7,1500,3800],['c_shangdang','상당',12,4,1350,3200],['c_taiyuan','태원',10,2,1400,3400],
@@ -170,6 +176,21 @@ const WARLORDS_190_MAP = (() => {
  ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300]
  ];
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
+ const addedCitySpecs=[
+  {id:'c_mengjin',name:'맹진',x:21,y:14,gold:1250,troops:3100},
+  {id:'c_guangzong',name:'광종',x:36,y:11,gold:1300,troops:3200},
+  {id:'c_dongjun',name:'동군',x:31,y:18,gold:1350,troops:3300},
+  {id:'c_jibei',name:'제북',x:40,y:17,gold:1250,troops:3100},
+  {id:'c_xiaopei',name:'소패',x:42,y:21,gold:1300,troops:3300},
+  {id:'c_runan',name:'여남',x:22,y:22,gold:1400,troops:3500},
+  {id:'c_xinye',name:'신야',x:18,y:23,gold:1250,troops:3100},
+  {id:'c_xinfeng',name:'신풍',x:11,y:22,gold:1150,troops:2800}
+ ];
+ addedCitySpecs.forEach(spec=>{
+  addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
+  // cityData 생성부와 기존 초기화 경로를 재사용한다. x/y는 이 단계에서 사용하지 않는 호환용 좌표다.
+  cities.push([spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops]);
+ });
  const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
  [
  ['r_tongguan','관중 동쪽 가도',5,12],['r_hangu','함곡관',8,10],['r_hulao','낙양 동쪽 가도',11,9],['r_henei_pass','하내 북쪽 가도',11,8],
@@ -238,13 +259,31 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_taiyuan','city-c_ye','태원·업 동부 산록로'],
   ['city-c_wancheng','city-c_luoyang','완성·낙양 서남 우회로']
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
+ // 신규 성은 기존 가도에 1칸 연결로로 접속한다. 기존 간선의 경로와 이동 비용은 유지한다.
+ const addedCityRoadLinks=[
+  ['c_mengjin',21,15,'맹진 남쪽 연결로'],
+  ['c_guangzong',35,11,'광종 서쪽 연결로'],
+  ['c_dongjun',31,19,'동군 북쪽 연결로'],
+  ['c_jibei',39,17,'제북 서쪽 연결로'],
+  ['c_xiaopei',41,21,'소패 서쪽 연결로'],
+  ['c_runan',22,23,'여남 북쪽 연결로'],
+  ['c_xinye',19,23,'신야 동쪽 연결로'],
+  ['c_xinfeng',11,23,'신풍 남쪽 연결로']
+ ];
+ addedCityRoadLinks.forEach(([cityId,x,y,label])=>{
+  const road=nodeByCoord[coordKey(x,y)];
+  if(!road||road.tileType!=='road')throw new Error('Missing road for added city link: '+cityId);
+  addUnitEdge(nodeById['city-'+cityId],road,label);
+ });
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
  const cityFootprints={
   c_changan:[3,3],c_luoyang:[3,3],
   c_ye:[3,2],c_chenliu:[3,2],c_xuchang:[3,2],c_xuzhou:[3,2],
   c_henei:[2,2],
   c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
-  c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2]
+  c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
+  c_mengjin:[2,1],c_guangzong:[2,1],c_dongjun:[2,1],c_jibei:[2,1],
+  c_xiaopei:[2,1],c_runan:[2,1],c_xinye:[2,1],c_xinfeng:[2,1]
  };
  // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
  const supportedCastleFootprints=new Set(['1x1','2x1','2x2','3x2','3x3']);
