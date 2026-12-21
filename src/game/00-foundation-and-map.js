@@ -2019,14 +2019,27 @@
             // 세로 가도에는 가로형 원화(0), 가로 가도에는 세로형 원화(2)를 배치한다.
             const pointCol = horizontal ? 2 : 0;
             const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
-            const scale = 62 / atlas.cellWidth;
             tileEl.dataset.strategicArt = node.strategicType;
-            tileEl.style.setProperty('--strategic-point-atlas-url', 'url("' + GUANDU_STRATEGIC_POINT_ATLAS_URL + '")');
-            tileEl.style.setProperty('--strategic-point-source-width', atlas.width + 'px');
-            tileEl.style.setProperty('--strategic-point-source-height', atlas.height + 'px');
-            tileEl.style.setProperty('--strategic-point-source-x', (-atlas.x[pointCol]) + 'px');
-            tileEl.style.setProperty('--strategic-point-source-y', (-atlas.y[pointRow]) + 'px');
-            tileEl.style.setProperty('--strategic-point-scale', scale.toFixed(5));
+            // 성 에셋과 동일하게 SVG viewBox로 원본 아틀라스를 직접 잘라 표시한다.
+            // CSS 축소 배경을 거치지 않아 지도 확대 시 원본 해상도를 최대한 유지한다.
+            const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            pointSvg.setAttribute('viewBox', atlas.x[pointCol] + ' ' + atlas.y[pointRow] + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+            pointSvg.setAttribute('preserveAspectRatio', 'none');
+            pointSvg.setAttribute('aria-hidden', 'true');
+            pointSvg.classList.add('strategic-point-art');
+            const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+            pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+            pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+            pointImage.setAttribute('x', '0');
+            pointImage.setAttribute('y', '0');
+            pointImage.setAttribute('width', atlas.width);
+            pointImage.setAttribute('height', atlas.height);
+            pointImage.setAttribute('preserveAspectRatio', 'none');
+            pointSvg.appendChild(pointImage);
+            // 재렌더링 시 같은 타일에 SVG가 중복되지 않도록 기존 표시를 교체한다.
+            const previousPointArt = tileEl.querySelector('.strategic-point-art');
+            if (previousPointArt) previousPointArt.remove();
+            tileEl.appendChild(pointSvg);
             // 강 남쪽 연진 항구는 강물이 북쪽을 향하도록 원화를 180도 회전한다.
             const pointRotation = node.strategicType === 'port' && node.side === 'south' ? 180 : 0;
             tileEl.style.setProperty('--strategic-point-rotation', pointRotation + 'deg');
