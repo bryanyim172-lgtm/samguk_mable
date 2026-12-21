@@ -661,10 +661,13 @@
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
     #board-grid .worldmap-road-cell .strategic-point-art {
       position:absolute !important; left:50% !important; top:50% !important;
-      width:72px !important; height:70px !important; margin:-35px 0 0 -36px !important;
+      /* 원본 390×378px로 래스터링한 뒤 기본 표시 크기(72×70px)로 축소한다.
+         부모 지도 레이어가 확대될 때 72px로 먼저 래스터화된 이미지를 키우지 않도록 한다. */
+      width:390px !important; height:378px !important; margin:0 !important;
       object-fit:contain !important; object-position:center center;
+      image-rendering:auto !important;
       z-index:20 !important; pointer-events:none; display:block !important;
-      transform:rotate(var(--strategic-point-rotation, 0deg)) !important;
+      transform:translate(-50%, -50%) scale(0.184615) rotate(var(--strategic-point-rotation, 0deg)) !important;
       transform-origin:center center;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
