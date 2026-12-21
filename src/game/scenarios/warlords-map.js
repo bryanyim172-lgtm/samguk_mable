@@ -333,18 +333,18 @@ const WARLORDS_190_MAP = (() => {
   return tuple;
  });
  const addedCityRoadLinks=[
-  ['c_mengjin',21,15,'맹진 남쪽 연결로'],
-  ['c_guangzong',35,11,'광종 서쪽 연결로'],
-  ['c_dongjun',31,19,'동군 북쪽 연결로'],
-  ['c_jibei',39,17,'제북 서쪽 연결로'],
-  ['c_xiaopei',41,21,'소패 서쪽 연결로'],
-  ['c_runan',22,23,'여남 북쪽 연결로'],
-  ['c_xinye',19,23,'신야 동쪽 연결로'],
-  ['c_xinfeng',11,23,'신풍 남쪽 연결로']
+  {cityId:'c_mengjin',x:22,y:14,label:'맹진 남쪽 연결로'},
+  {cityId:'c_guangzong',x:36,y:12,label:'광종 남쪽 연결로'},
+  {cityId:'c_dongjun',x:32,y:18,label:'동군 동쪽 연결로'},
+  {cityId:'c_jibei',x:40,y:18,label:'제북 남쪽 연결로'},
+  {cityId:'c_xiaopei',x:42,y:22,label:'소패 남쪽 연결로'},
+  {cityId:'c_runan',x:22,y:24,label:'여남 남쪽 연결로'},
+  {cityId:'c_xinye',x:18,y:24,label:'신야 남쪽 연결로'},
+  {cityId:'c_xinfeng',x:12,y:22,label:'신풍 동쪽 연결로'}
  ];
- addedCityRoadLinks.forEach(([cityId,x,y,label])=>{
-  const road=nodeByCoord[coordKey(x,y)];
-  if(!road||road.tileType!=='road')throw new Error('Missing road for added city link: '+cityId);
+ addedCityRoadLinks.forEach(({cityId,x,y,label})=>{
+  // 기존 노드는 홀수 좌표 변환 체계를 사용하므로 신규 성 연결로는 충돌하지 않는 짝수 좌표로 명시 생성한다.
+  const road=addWorldNode({id:'road-added-'+cityId,name:label,x,y,kind:'road',tileType:'road',cityId:null});
   addUnitEdge(nodeById['city-'+cityId],road,label);
  });
  addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
