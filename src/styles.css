@@ -1,5 +1,6 @@
 
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+    :root { --game-art-frame-size: 96px; }
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -659,11 +660,19 @@
     /* 관도대전 거점은 빌드 시 원본에서 실분할한 PNG만 출력한다. */
     #board-grid .worldmap-road-cell[data-strategic-art]::before { display:none !important; }
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
+    /* 공통 게임 아트 표시 규격: 96×96 CSS px(논리 dp), 원본 비율 유지 */
+    .game-art-frame {
+      width:var(--game-art-frame-size) !important;
+      height:var(--game-art-frame-size) !important;
+      object-fit:contain !important;
+      object-position:center center;
+      image-rendering:auto !important;
+    }
     #board-grid .worldmap-road-cell .strategic-point-art {
       position:absolute !important; left:50% !important; top:50% !important;
-      width:72px !important; height:70px !important; margin:-35px 0 0 -36px !important;
-      object-fit:contain !important; object-position:center center;
-      image-rendering:auto !important;
+      width:var(--game-art-frame-size) !important;
+      height:var(--game-art-frame-size) !important;
+      margin:calc(var(--game-art-frame-size) / -2) 0 0 calc(var(--game-art-frame-size) / -2) !important;
       z-index:20 !important; pointer-events:none; display:block !important;
       transform-origin:center center;
     }

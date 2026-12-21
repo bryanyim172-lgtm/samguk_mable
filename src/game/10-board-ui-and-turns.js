@@ -500,7 +500,7 @@
       const src = GUANDU_STRATEGIC_POINT_IMAGES[node.strategicType + '-' + orientation];
       if (!src) return '';
       const rotation = node.strategicType === 'port' && node.side === 'south' ? 'rotate(180deg)' : 'none';
-      return '<img class="strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="transform:' + rotation + '">';
+      return '<img class="game-art-frame strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="transform:' + rotation + '">';
     }
 
     function renderAll() {
