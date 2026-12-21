@@ -673,9 +673,10 @@
       position:absolute !important; left:50% !important; top:50% !important;
       width:var(--game-art-frame-size) !important;
       height:var(--game-art-frame-size) !important;
-      margin:calc(var(--game-art-frame-size) / -2) 0 0 calc(var(--game-art-frame-size) / -2) !important;
+      margin:0 !important;
       z-index:1000 !important; pointer-events:none; display:block !important;
       image-rendering:auto !important;
+      transform:translate(-50%,-50%) var(--strategic-point-rotation, rotate(0deg)) !important;
       transform-origin:center center;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }

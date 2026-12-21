@@ -499,8 +499,8 @@
       const orientation = horizontalRoad ? 'vertical' : 'horizontal';
       const src = GUANDU_STRATEGIC_POINT_IMAGES[node.strategicType + '-' + orientation];
       if (!src) return '';
-      const rotation = node.strategicType === 'port' && node.side === 'south' ? 'rotate(180deg)' : 'none';
-      return '<img class="game-art-frame strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="transform:' + rotation + '">';
+      const rotation = node.strategicType === 'port' && node.side === 'south' ? 'rotate(180deg)' : 'rotate(0deg)';
+      return '<img class="game-art-frame strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="--strategic-point-rotation:' + rotation + '">';
     }
 
     function renderAll() {
