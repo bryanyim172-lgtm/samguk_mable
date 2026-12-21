@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v165 · 천하쟁패 v165</title>
+  <title>삼국지 천하쟁패 261219 v166 · v166</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1338,7 +1338,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v165 · 천하쟁패 v165</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v166 · v166</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -5229,6 +5229,77 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       return num.toLocaleString();
     }
 
+    // 타일의 innerHTML을 다시 그린 뒤 전략 거점 아틀라스를 최종 DOM에 부착한다.
+    // buildBoardDOM 단계에서 먼저 부착하면 renderAll의 innerHTML 교체로 제거되므로 반드시 후처리한다.
+    function renderGuanduStrategicPointArtwork() {
+      const map = state.worldMap;
+      if (!map || map.id !== 'map-guandu-200-v2') return;
+      const nodes = map.nodes || [];
+      const nodeById = new Map(nodes.map(node => [node.id, node]));
+      const neighbors = new Map(nodes.map(node => [node.id, []]));
+      (map.edges || []).forEach(edge => {
+        const from = nodeById.get(edge.from);
+        const to = nodeById.get(edge.to);
+        if (from && to) neighbors.get(from.id).push(to);
+      });
+      const directionBetween = (from, to) => {
+        const dx = Number(to.x) - Number(from.x);
+        const dy = Number(to.y) - Number(from.y);
+        if (dx === 0 && dy < 0) return 'N';
+        if (dx > 0 && dy === 0) return 'E';
+        if (dx === 0 && dy > 0) return 'S';
+        if (dx < 0 && dy === 0) return 'W';
+        return null;
+      };
+      const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
+      if (!atlas || !GUANDU_STRATEGIC_POINT_ATLAS_URL) return;
+      nodes.forEach(node => {
+        if (!node || node.tileType !== 'road') return;
+        const pointRow = node.strategicType === 'gate' ? 0
+          : node.strategicType === 'supply-depot' ? 1
+          : node.strategicType === 'port' ? 2 : -1;
+        if (pointRow < 0) return;
+        const tileIndex = Number.isInteger(node.legacyIndex)
+          ? node.legacyIndex
+          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
+        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
+        const tileEl = document.getElementById('tile-el-' + tileIndex);
+        if (!tileEl) return;
+        const connections = new Set();
+        (neighbors.get(node.id) || []).forEach(other => {
+          const direction = directionBetween(node, other);
+          if (direction) connections.add(direction);
+        });
+        const horizontal = connections.has('E') && connections.has('W');
+        const pointCol = horizontal ? 2 : 0;
+        const sourceX = atlas.x[pointCol], sourceY = atlas.y[pointRow];
+        const pointSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        pointSvg.setAttribute('viewBox', sourceX + ' ' + sourceY + ' ' + atlas.cellWidth + ' ' + atlas.cellHeight);
+        pointSvg.setAttribute('width', '72');
+        pointSvg.setAttribute('height', '70');
+        pointSvg.setAttribute('preserveAspectRatio', 'none');
+        pointSvg.setAttribute('aria-hidden', 'true');
+        pointSvg.classList.add('strategic-point-art');
+        const pointImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+        pointImage.setAttribute('href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+        pointImage.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', GUANDU_STRATEGIC_POINT_ATLAS_URL);
+        pointImage.setAttribute('x', '0');
+        pointImage.setAttribute('y', '0');
+        pointImage.setAttribute('width', atlas.width);
+        pointImage.setAttribute('height', atlas.height);
+        pointImage.setAttribute('preserveAspectRatio', 'none');
+        pointSvg.appendChild(pointImage);
+        const previous = tileEl.querySelector('.strategic-point-art');
+        if (previous) previous.remove();
+        tileEl.dataset.strategicArt = node.strategicType;
+        tileEl.dataset.strategicType = node.strategicType;
+        if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
+        tileEl.appendChild(pointSvg);
+        tileEl.style.setProperty('--strategic-point-rotation',
+          node.strategicType === 'port' && node.side === 'south' ? '180deg' : '0deg');
+      });
+    }
+
     function renderAll() {
       const daysLeft = 15 - ((state.day - 1) % 15);
       document.getElementById('header-day-badge').innerText = `제${state.day}일 · D-${daysLeft}`;
@@ -5505,6 +5576,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           ${botLabel}
         `;
       });
+      // renderAll이 타일 innerHTML을 교체한 뒤 거점 아트워크를 다시 부착한다.
+      renderGuanduStrategicPointArtwork();
       renderMinimap();
       renderCharacterCanvas();
       // 모바일 브라우저의 첫 레이아웃/타일 배치가 끝난 뒤 앵커를 한 번 더 측정한다.
@@ -11517,7 +11590,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v165</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v166</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11582,7 +11655,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v165', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v166', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
