@@ -4299,7 +4299,8 @@ const GUANDU_200_MAP = (() => {
             : node.strategicType === 'port' ? 2 : -1;
           if (pointRow >= 0 && typeof GUANDU_STRATEGIC_POINT_ATLAS_URL !== 'undefined') {
             const horizontal = connections.has('E') && connections.has('W');
-            const pointCol = horizontal ? 0 : 2;
+            // 세로 가도에는 가로형 원화(0), 가로 가도에는 세로형 원화(2)를 배치한다.
+            const pointCol = horizontal ? 2 : 0;
             const atlas = GUANDU_STRATEGIC_POINT_ATLAS_SOURCE;
             const scale = 62 / atlas.cellWidth;
             tileEl.dataset.strategicArt = node.strategicType;
