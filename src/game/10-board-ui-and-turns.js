@@ -483,60 +483,24 @@
       return num.toLocaleString();
     }
 
-    // 타일의 innerHTML을 다시 그린 뒤 전략 거점 아틀라스를 최종 DOM에 부착한다.
-    // buildBoardDOM 단계에서 먼저 부착하면 renderAll의 innerHTML 교체로 제거되므로 반드시 후처리한다.
-    function renderGuanduStrategicPointArtwork() {
+    // 관도대전 전략 거점도 특수상점처럼 타일 midLabel 안에서 직접 출력한다.
+    function getGuanduStrategicPointArtworkHtml(tileIndex) {
       const map = state.worldMap;
-      if (!map || map.id !== 'map-guandu-200-v2') return;
-      const images = GUANDU_STRATEGIC_POINT_IMAGES;
-      if (!images) return;
-      const nodes = map.nodes || [];
-      const nodeById = new Map(nodes.map(node => [node.id, node]));
-      const neighbors = new Map(nodes.map(node => [node.id, []]));
-      (map.edges || []).forEach(edge => {
-        const from = nodeById.get(edge.from), to = nodeById.get(edge.to);
-        if (from && to) neighbors.get(from.id).push(to);
-      });
-      const directionBetween = (from, to) => {
-        const dx = Number(to.x) - Number(from.x), dy = Number(to.y) - Number(from.y);
-        if (dx === 0 && dy < 0) return 'N';
-        if (dx > 0 && dy === 0) return 'E';
-        if (dx === 0 && dy > 0) return 'S';
-        if (dx < 0 && dy === 0) return 'W';
-        return null;
-      };
-      nodes.forEach(node => {
-        if (!node || node.tileType !== 'road' || !['gate','supply-depot','port'].includes(node.strategicType)) return;
-        const tileIndex = Number.isInteger(node.legacyIndex) ? node.legacyIndex
-          : (typeof map.getLegacyIndex === 'function' ? map.getLegacyIndex(node.id) : -1);
-        if (!Number.isInteger(tileIndex) || tileIndex < 0) return;
-        const tileEl = document.getElementById('tile-el-' + tileIndex);
-        if (!tileEl) return;
-        const connections = new Set();
-        (neighbors.get(node.id) || []).forEach(other => {
-          const direction = directionBetween(node, other);
-          if (direction) connections.add(direction);
-        });
-        const horizontalRoad = connections.has('E') && connections.has('W');
-        const orientation = horizontalRoad ? 'vertical' : 'horizontal';
-        const imageSrc = images[node.strategicType + '-' + orientation];
-        if (!imageSrc) return;
-        const imageEl = document.createElement('img');
-        imageEl.className = 'strategic-point-art';
-        imageEl.src = imageSrc;
-        imageEl.alt = '';
-        imageEl.setAttribute('aria-hidden', 'true');
-        imageEl.draggable = false;
-        imageEl.decoding = 'async';
-        const previous = tileEl.querySelector('.strategic-point-art');
-        if (previous) previous.remove();
-        tileEl.dataset.strategicArt = node.strategicType;
-        tileEl.dataset.strategicType = node.strategicType;
-        if (node.strategicSiteId) tileEl.dataset.strategicSiteId = node.strategicSiteId;
-        tileEl.appendChild(imageEl);
-        tileEl.style.setProperty('--strategic-point-rotation',
-          node.strategicType === 'port' && node.side === 'south' ? '180deg' : '0deg');
-      });
+      if (!map || map.id !== 'map-guandu-200-v2' || !GUANDU_STRATEGIC_POINT_IMAGES) return '';
+      const node = (map.nodes || []).find(item => item && item.tileType === 'road' &&
+        ['gate','supply-depot','port'].includes(item.strategicType) &&
+        (Number.isInteger(item.legacyIndex) ? item.legacyIndex : map.getLegacyIndex(item.id)) === tileIndex);
+      if (!node) return '';
+      const nodeById = new Map((map.nodes || []).map(item => [item.id, item]));
+      const connected = (map.edges || []).filter(edge => edge.from === node.id || edge.to === node.id)
+        .map(edge => nodeById.get(edge.from === node.id ? edge.to : edge.from)).filter(Boolean);
+      const horizontalRoad = connected.some(other => other.x > node.x && other.y === node.y) &&
+        connected.some(other => other.x < node.x && other.y === node.y);
+      const orientation = horizontalRoad ? 'vertical' : 'horizontal';
+      const src = GUANDU_STRATEGIC_POINT_IMAGES[node.strategicType + '-' + orientation];
+      if (!src) return '';
+      const rotation = node.strategicType === 'port' && node.side === 'south' ? 'rotate(180deg)' : 'none';
+      return '<img class="strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="transform:' + rotation + '">';
     }
 
     function renderAll() {
@@ -682,6 +646,7 @@
         // 가도는 배경 지형과 도로 선형만으로 표현한다. 번호·지형명·지형 아이콘은 표시하지 않는다.
         let topLabel = '';
         let midLabel = getRoadConnectivityArtworkHtml(idx);
+        if (tile.type === 'road') { const strategicArt = getGuanduStrategicPointArtworkHtml(idx); if (strategicArt) midLabel = strategicArt; }
         let botLabel = '';
 
         if (tile.cityApproach) {
@@ -815,8 +780,6 @@
           ${botLabel}
         `;
       });
-      // renderAll이 타일 innerHTML을 교체한 뒤 거점 아트워크를 다시 부착한다.
-      renderGuanduStrategicPointArtwork();
       renderMinimap();
       renderCharacterCanvas();
       // 모바일 브라우저의 첫 레이아웃/타일 배치가 끝난 뒤 앵커를 한 번 더 측정한다.

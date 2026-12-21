@@ -661,15 +661,11 @@
     #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
     #board-grid .worldmap-road-cell .strategic-point-art {
       position:absolute !important; left:50% !important; top:50% !important;
-      /* 확대 시 부모 지도 레이어가 합성되기 전에 더 큰 래스터 표면을 확보한다.
-         288×280px 요소를 중앙 기준 0.25배로 축소해 기존 72×70px 표시 크기를 유지. */
-      width:288px !important; height:280px !important; margin:-140px 0 0 -144px !important;
+      width:72px !important; height:70px !important; margin:-35px 0 0 -36px !important;
       object-fit:contain !important; object-position:center center;
       image-rendering:auto !important;
       z-index:20 !important; pointer-events:none; display:block !important;
-      transform:scale(.25) rotate(var(--strategic-point-rotation, 0deg)) !important;
       transform-origin:center center;
-      backface-visibility:hidden;
     }
     #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
