@@ -2022,10 +2022,11 @@
             const scale = 62 / atlas.cellWidth;
             tileEl.dataset.strategicArt = node.strategicType;
             tileEl.style.setProperty('--strategic-point-atlas-url', 'url("' + GUANDU_STRATEGIC_POINT_ATLAS_URL + '")');
-            tileEl.style.setProperty('--strategic-point-background-size',
-              (atlas.width * scale).toFixed(2) + 'px ' + (atlas.height * scale).toFixed(2) + 'px');
-            tileEl.style.setProperty('--strategic-point-background-position',
-              (-atlas.x[pointCol] * scale).toFixed(2) + 'px ' + (-atlas.y[pointRow] * scale).toFixed(2) + 'px');
+            tileEl.style.setProperty('--strategic-point-source-width', atlas.width + 'px');
+            tileEl.style.setProperty('--strategic-point-source-height', atlas.height + 'px');
+            tileEl.style.setProperty('--strategic-point-source-x', (-atlas.x[pointCol]) + 'px');
+            tileEl.style.setProperty('--strategic-point-source-y', (-atlas.y[pointRow]) + 'px');
+            tileEl.style.setProperty('--strategic-point-scale', scale.toFixed(5));
           }
         }
         const sprite = spriteFor(connections, node, material, cityDirection);
