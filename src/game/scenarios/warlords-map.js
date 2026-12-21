@@ -271,7 +271,7 @@ const WARLORDS_190_MAP = (() => {
   const size=cityFootprints[id];
   return !size || !supportedCastleFootprints.has(size[0]+'x'+size[1]);
  });
- if(unsupportedCities.length)throw new Error('Unsupported castle atlas footprint: '+unsupportedCities.map(([id])=>id).join(', '));
+ if(unsupportedCities.length)throw new Error('Unsupported castle atlas footprint: '+unsupportedCities.join(', '));
  const createCityData=([id,name,x,y,gold,troops])=>{
   const approach=nodeById['city-'+id];
   approach.kind='road';approach.tileType='road';approach.cityApproach=true;approach.zonePart='approach';approach.name=name+' 성 소속 가도';
