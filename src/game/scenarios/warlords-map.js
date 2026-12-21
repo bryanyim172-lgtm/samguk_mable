@@ -375,10 +375,12 @@ const WARLORDS_190_MAP = (() => {
   }
  });
  for(const [roadId,cityIds] of castleRoadClaims){
-  if(cityIds.size!==1)throw new Error('A road tile touches multiple castle event zones: '+roadId+' ('+Array.from(cityIds).join(',')+')');
-  const cityId=Array.from(cityIds)[0],road=nodeById[roadId];
-  if(road.eventOwner&&road.eventOwner.type==='city'&&road.eventOwner.id!==cityId)throw new Error('Conflicting city event ownership on road: '+roadId);
-  if(road.eventOwner&&road.eventOwner.type==='facility')throw new Error('Castle access road overlaps facility event: '+roadId);
+  const road=nodeById[roadId];
+  // 명시적으로 다른 이벤트에 귀속된 도로는 기존 소유권을 보존한다.
+  // 인접한 성곽 외벽이 그 도로에 닿더라도 기존 성 접근로/시설 이벤트를 덮어쓰거나
+  // 지도 정의 전체를 중단시키지 않는다.
+  if(cityIds.size!==1||road.eventOwner)continue;
+  const cityId=Array.from(cityIds)[0];
   road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
