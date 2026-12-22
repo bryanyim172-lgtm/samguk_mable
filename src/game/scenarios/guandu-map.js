@@ -287,7 +287,7 @@ const GUANDU_200_MAP = (() => {
   return {
     id:'map-guandu-200-v2',schemaVersion:2,size:{columns,rows},nodes,edges,cities,
     terrain:{cellSize:1,columns,rows,cells:terrainCells},decor,facilities,
-    artDataUri:'',artUrl:'',starts,
+    artDataUri:'',artUrl:'https://raw.githubusercontent.com/bryanyim172-lgtm/samguk_mable/ai/chatgpt-development/src/assets/maps/guandu-background.png',starts,
     metadata:{
       period:'서기 200년',region:'황하 중류·관도 평야·기주 남부·연주·서주',
       strategicSites,strategicRoutes:[
