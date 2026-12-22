@@ -537,6 +537,10 @@
       }
     };
 
+    // 시작 화면 함수에서 전역 lexical binding의 TDZ 영향을 받지 않도록 명시적으로 노출한다.
+    window.__GAME_FACTIONS_META = FACTIONS_META;
+    window.__GAME_SCENARIO_META = SCENARIO_META;
+
     const NEUTRAL_FACTION_KEYS = Object.keys(NEUTRAL_FACTION_META);
 
     const GRADE_THRESHOLDS = [
