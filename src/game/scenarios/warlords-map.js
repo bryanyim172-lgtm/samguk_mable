@@ -180,11 +180,11 @@ const WARLORDS_190_MAP = (() => {
  ];
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
  const addedCitySpecs=[
-  {id:'c_mengjin',name:'맹진',x:20,y:14,gold:1250,troops:3100},
+  
   {id:'c_guangzong',name:'광종',x:36,y:11,gold:1300,troops:3200},
   {id:'c_dongjun',name:'동군',x:31,y:18,gold:1350,troops:3300},
   {id:'c_jibei',name:'제북',x:40,y:17,gold:1250,troops:3100},
-  {id:'c_xiaopei',name:'소패',x:42,y:21,gold:1300,troops:3300},
+  {id:'c_xiaopei',name:'소패',x:38,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:22,gold:1400,troops:3500},
   {id:'c_xinye',name:'신야',x:18,y:23,gold:1250,troops:3100},
   {id:'c_xinfeng',name:'신풍',x:11,y:22,gold:1150,troops:2800}
@@ -247,11 +247,6 @@ const WARLORDS_190_MAP = (() => {
 
  // v97: 기존 간선 사이에 우회·횡단 연결을 추가해 도시권 교통망을 촘촘하게 만든다.
  [
-  ['city-c_luoyang','city-c_chenliu','낙양·진류 남동 우회로'],
-  ['city-c_henei','city-c_puyang','하내·복양 남부 연결로'],
-  ['city-c_ye','city-c_puyang','업·복양 남서 연결로'],
-  ['city-c_pingyuan','city-c_chenliu','평원·진류 보조 가도'],
-  ['city-c_puyang','city-c_xuzhou','복양·서주 동남 연결로'],
   ['city-c_taiyuan','city-c_jinzhong','병주 동부 장거리 가도'],
   ['city-c_jinzhong','city-c_ye','병주·기주 연결로'],
   ['city-c_chenliu','city-c_dongping','진류·동평 동부 가도'],
@@ -260,7 +255,6 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_nanyang','city-c_xiapi','남양·하비 남동 가도'],
   ['city-c_xuchang','city-c_yingchuan','허창·영천 남동 가도'],
   ['city-c_yingchuan','city-c_xuzhou','영천·서주 남동 대로'],
-  ['city-c_wancheng','city-c_luoyang','완성·낙양 서남 우회로']
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
  const reservedCastleCells=new Set();
@@ -270,7 +264,7 @@ const WARLORDS_190_MAP = (() => {
   c_henei:[2,2],
   c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
   c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
-  c_mengjin:[2,1],c_guangzong:[2,1],c_dongjun:[2,1],c_jibei:[2,1],
+  c_guangzong:[2,1],c_dongjun:[2,1],c_jibei:[2,1],
   c_xiaopei:[2,1],c_runan:[2,1],c_xinye:[2,1],c_xinfeng:[2,1],
   c_jinzhong:[2,1],c_dongping:[2,1],c_nanyang:[2,1],c_yingchuan:[2,1]
  };
@@ -405,7 +399,7 @@ const WARLORDS_190_MAP = (() => {
   {site:'tavern-central',type:'tavern',name:'객잔',count:2,anchor:'r_puyang_road'},
   {site:'tavern-east',type:'tavern',name:'객잔',count:2,anchor:'r_xiapi_road'},
   {site:'blackmarket-south',type:'blackmarket',name:'암시장',count:3,anchor:'r_wancheng_south',layoutNodeIds:['road-segment-18-37','r_wancheng_south','road-segment-19-37']},
-  {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang'},
+  {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang',layoutNodeIds:['r_yetaihang','road-segment-28-11']},
  ];
  const facilityAdjacency=new Map();
  edges.forEach(edge=>{
