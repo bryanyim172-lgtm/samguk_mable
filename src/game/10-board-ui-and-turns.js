@@ -94,7 +94,7 @@
     }
 
     function applyScenarioSetup(scenarioId) {
-      const scenario = SCENARIO_META[scenarioId] || SCENARIO_META.three;
+      const scenario = window.__GAME_SCENARIO_META[scenarioId] || window.__GAME_SCENARIO_META.three;
       state.scenarioId = scenarioId;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
@@ -383,7 +383,7 @@
     initializeBackgroundMusic();
 
     async function startGame(chosenFaction) {
-      if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+      if (!chosenFaction || !window.__GAME_FACTIONS_META[chosenFaction]) return;
       startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
@@ -465,8 +465,8 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       hideWorldLoading();
 
-      const meta = FACTIONS_META[chosenFaction];
-      const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+      const meta = window.__GAME_FACTIONS_META[chosenFaction];
+      const scenarioMeta = window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three;
       addLog(`🗺️ <b>[${scenarioMeta.name} · ${scenarioMeta.period}]</b> 역사 시나리오 전장을 엽니다.`, 'text-[#92400e] font-bold');      addLog(`🚩 <b>${meta.name} (${meta.lord})</b> 진영으로 ${scenarioMeta.name} 천하쟁패를 시작합니다!`, `${meta.text} font-bold`, chosenFaction);
       updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴려 행군하십시오. 🔀 갈림길에서는 무작위(50:50)로 진로가 결정됩니다.');
       autoSaveGame();
@@ -662,7 +662,7 @@
           const castleSvg = getCastleTileArtworkHtml(city, tile);
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
-          const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+          const ownerMeta = city.owner ? window.__GAME_FACTIONS_META[city.owner] : null;
           const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
           const lordName = ownerMeta ? ownerMeta.lord : '중립';
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
@@ -678,7 +678,7 @@
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
           } else if (city.owner) {
-            const m = FACTIONS_META[city.owner];
+            const m = window.__GAME_FACTIONS_META[city.owner];
             borderCls = isCore
               ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
               : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
@@ -793,7 +793,7 @@
 
     function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
-      const meta = FACTIONS_META[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
       const badge = document.getElementById('center-turn-badge');
       badge.innerText = `${meta.name} (${meta.lord}) 차례`;
       badge.className = `px-3 py-0.5 rounded-full bg-[#f6efe2] border border-[#c5a059] ${meta.text} text-[11px] font-black tracking-wide mb-1.5`;
@@ -990,13 +990,13 @@
             gen.loyalty = next;
           }
         });
-        addLog(`🌿 <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 생존 장수들이 체력 ${healed} 회복, 충성도 총 +${loyaltyRaised} 상승했습니다.`, 'text-[#166534] font-bold', factionKey);
+        addLog(`🌿 <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 생존 장수들이 체력 ${healed} 회복, 충성도 총 +${loyaltyRaised} 상승했습니다.`, 'text-[#166534] font-bold', factionKey);
       } else if (ability.effect === 'attack_buff') {
         f.lordAttackBuff = Math.max(Number(f.lordAttackBuff) || 0, 0.20);
-        addLog(`🐉 <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 다음 공성전 공격력이 20% 상승합니다!`, 'text-[#1e40af] font-bold', factionKey);
+        addLog(`🐉 <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 다음 공성전 공격력이 20% 상승합니다!`, 'text-[#1e40af] font-bold', factionKey);
       } else if (ability.effect === 'defense_buff') {
         f.lordDefenseBuff = Math.max(Number(f.lordDefenseBuff) || 0, 0.20);
-        addLog(`🛡️ <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 다음 방어 공성전 방어력이 20% 상승합니다!`, 'text-[#991b1b] font-bold', factionKey);
+        addLog(`🛡️ <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 다음 방어 공성전 방어력이 20% 상승합니다!`, 'text-[#991b1b] font-bold', factionKey);
       }
       if (!isAI) {
         SoundFX.win();
@@ -1099,7 +1099,7 @@
       }
       if (leveled) {
         SoundFX.levelup();
-        const fName = FACTIONS_META[gen.faction]?.name || '';
+        const fName = window.__GAME_FACTIONS_META[gen.faction]?.name || '';
         addLog(`⭐ <b>[장수 승급!]</b> ${fName} <b>${gen.name}</b> 장수가 <b>Lv.${gen.level}</b>로 승급! (무력 ${gen.str} · 지력 ${gen.int} · 최대체력 ${gen.maxHp})`, 'text-[#b8862d] font-bold', gen.faction);
       }
     }
@@ -1114,7 +1114,7 @@
         if (f.lossStreak >= 2) {
           const reliefGold = 800 + Math.min(1200, (f.lossStreak - 2) * 400);
           f.gold += reliefGold;
-          const meta = FACTIONS_META[factionKey];
+          const meta = window.__GAME_FACTIONS_META[factionKey];
           addLog(`🕊️ <b>[연패 구제 수당]</b> ${f.lossStreak}연패를 겪은 ${meta.name}에 백성과 후방 호족의 위문 군자금 <b>+${reliefGold.toLocaleString()}냥</b>이 지원되었습니다!`, 'text-[#1e40af] font-bold', factionKey);
         }
       }
@@ -1197,7 +1197,7 @@
             if (target) {
               gen.faction = target;
               gen.loyalty = 45;
-              addLog(`💔 <b>[장수 이탈]</b> 충성도가 바닥난 <b>${gen.name}</b>이(가) ${FACTIONS_META[fKey].name}을 떠나 ${FACTIONS_META[target].name}에 귀순했습니다!`, 'text-[#991b1b] font-bold', target);
+              addLog(`💔 <b>[장수 이탈]</b> 충성도가 바닥난 <b>${gen.name}</b>이(가) ${window.__GAME_FACTIONS_META[fKey].name}을 떠나 ${window.__GAME_FACTIONS_META[target].name}에 귀순했습니다!`, 'text-[#991b1b] font-bold', target);
             }
           }
         });
@@ -1351,7 +1351,7 @@
       if (state.day - city.lastTaxDay < 30) return;
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const taxInfo = previewPassByTax(city, factionKey, true);
 
       city.lastTaxDay = state.day;
@@ -1373,7 +1373,7 @@
       if (tile.type === 'road') {
         if (tile.cityApproach) {
           const city = getCityByTile(tile);
-          const owner = city && city.owner ? FACTIONS_META[city.owner].name : '중립';
+          const owner = city && city.owner ? window.__GAME_FACTIONS_META[city.owner].name : '중립';
           addLog('📍 [' + (city ? city.name : tile.name) + ' 성 소속 가도] ' + owner + '의 성에 연결된 점령 판정 지점입니다. 도착 시 성 이벤트가 발생합니다.', 'text-[#8b5e34] font-bold');
           return;
         }
@@ -1391,7 +1391,7 @@
       const info = getCityGrowthInfo(city);
       const toll = calculateToll(city);
       const taxPreview = previewPassByTax(city, city.owner || state.playerFaction);
-      const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+      const ownerMeta = city.owner ? window.__GAME_FACTIONS_META[city.owner] : null;
       const ownerBadge = ownerMeta
         ? `<span class="px-2 py-0.5 rounded ${ownerMeta.badge} text-white font-black text-[11px]">${ownerMeta.name} (${ownerMeta.lord})</span>`
         : `<span class="px-2 py-0.5 rounded bg-[#786550] text-white font-bold text-[11px]">중립 (무주지)</span>`;
@@ -1570,7 +1570,7 @@
 
       if (stratId === 'march_pick') {
         addLog(`⚡ <b>[신속 행군]</b> 책략을 발동하여 정확히 <b>${chosenSteps}칸</b> 전진합니다!`, 'text-[#1e40af] font-bold', pKey);
-        updateCenterStatus(`${FACTIONS_META[pKey].name} 신속 행군`, `${chosenSteps}칸 지정 이동!`, `⚡ ${chosenSteps}칸`, false);
+        updateCenterStatus(`${window.__GAME_FACTIONS_META[pKey].name} 신속 행군`, `${chosenSteps}칸 지정 이동!`, `⚡ ${chosenSteps}칸`, false);
         setTimeout(() => moveTokenStepByStep(pKey, chosenSteps, false), 350);
       } else {
         const d1 = Math.floor(Math.random() * 6) + 1;
@@ -1578,7 +1578,7 @@
         const d3 = Math.floor(Math.random() * 6) + 1;
         const total = d1 + d2 + d3;
         addLog(`🐎 <b>[천리마 질주]</b> 주사위 3개(${d1}+${d2}+${d3}) 합산 <b>${total}칸</b> 초고속 행군!`, 'text-[#166534] font-bold', pKey);
-        updateCenterStatus(`${FACTIONS_META[pKey].name} 천리마 질주`, `${d1} + ${d2} + ${d3} = ${total}칸 이동!`, `🎲 ${d1}+${d2}+${d3}`, false);
+        updateCenterStatus(`${window.__GAME_FACTIONS_META[pKey].name} 천리마 질주`, `${d1} + ${d2} + ${d3} = ${total}칸 이동!`, `🎲 ${d1}+${d2}+${d3}`, false);
         setTimeout(() => moveTokenStepByStep(pKey, total, false), 350);
       }
     }
@@ -1593,7 +1593,7 @@
       const actingFaction = state.factions[factionKey];
       if (!actingFaction || actingFaction.isNeutralLord || actingFaction.canTakeTurn === false || !state.turnOrder.includes(factionKey)) {
         if (actingFaction && actingFaction.isNeutralLord) {
-          addLog(`🛡️ [중립 군주 규칙] ${FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
+          addLog(`🛡️ [중립 군주 규칙] ${window.__GAME_FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
         }
         state.phase = 'IDLE';
         return;
@@ -1602,7 +1602,7 @@
       renderAll();
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
       const total = d1 + d2;
