@@ -291,39 +291,46 @@
     }
 
     function triggerBetrayal(victimKey, captorKey, city) {
-      const victimFaction = state.factions[victimKey];
-      const captorFaction = state.factions[captorKey];
-      if (!victimFaction || !captorFaction || captorFaction.eliminated) {
-        endTurn();
-        return;
-      }
-
-      const surrendering = state.generals.filter(g => g.faction === victimKey && g.hp > 0);
-      if (surrendering.length === 0) {
-        endTurn();
-        return;
-      }
-
+      const candidates = state.generals.filter(g => g.faction === victimKey && !g.isLord && g.hp > 0);
       SoundFX.bad();
-      if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
-      state.pendingSurrenderResumeEndTurn = true;
 
-      surrendering.forEach(gen => {
-        gen.faction = null;
-        state.pendingSurrenderQueue.push({
-          generalId: gen.id,
-          sourceKey: victimKey,
-          targetKeys: [captorKey],
-          targetIndex: 0
-        });
-      });
+      if (candidates.length > 0) {
+        // 선택 군주의 기존 배신 규칙: 조건 충족 시 휘하 장수 중 무작위 1명만 이탈합니다.
+        const traitor = candidates[Math.floor(Math.random() * candidates.length)];
+        const vName = window.__GAME_FACTIONS_META[victimKey].name;
+        const cName = window.__GAME_FACTIONS_META[captorKey].name;
 
-      const victimName = window.__GAME_FACTIONS_META[victimKey].name;
-      const captorName = window.__GAME_FACTIONS_META[captorKey].name;
-      addLog(`🏳️ <b>[군주 및 휘하 장수 투항]</b> 병사 0명·통행료 지불 불가로 ${victimName}의 군주와 생존 장수 ${surrendering.length - 1}명이 ${captorName}에 개별 투항을 요청합니다.`, 'text-[#991b1b] font-bold', victimKey);
+        if (getFactionGeneralCount(captorKey) >= MAX_FACTION_GENERALS) {
+          traitor.faction = null;
+          traitor.isLord = false;
+          addLog(`💔 <b>[배신 발생 · 재야]</b> 병사 0명·금화 부족으로 ${vName}의 <b>[${traitor.name}]</b> 장수 한 명이 이탈했으나, ${cName}의 장수 정원이 가득 차 재야로 떠났습니다.`, 'text-[#991b1b] font-bold', victimKey);
+        } else {
+          traitor.faction = captorKey;
+          traitor.isLord = false;
+          addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수 한 명이 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
+        }
 
-      if (processPendingSurrenderOffers()) return;
-      state.pendingSurrenderResumeEndTurn = false;
+        if (victimKey === state.playerFaction) {
+          const resultText = traitor.faction === captorKey
+            ? `<b>${traitor.name}</b> 장수 한 명이 ${cName} 진영으로 배신하여 넘어갔습니다.`
+            : `<b>${traitor.name}</b> 장수 한 명이 배신했지만, ${cName}의 장수 정원이 가득 차 재야로 떠났습니다.`;
+          openModal(
+            '진퇴양난 · 장수 배신!',
+            `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없어 휘하 장수 한 명이 이탈했습니다.`,
+            `<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">${resultText}</div>`,
+            [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => endTurn() }]
+          );
+          return;
+        }
+      } else if (victimKey === state.playerFaction) {
+        openModal(
+          '진퇴양난 · 투항할 장수 없음',
+          `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없습니다.`,
+          '<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">배신할 수 있는 휘하 장수가 없어 그대로 턴을 종료합니다.</div>',
+          [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => endTurn() }]
+        );
+        return;
+      }
       endTurn();
     }
 
@@ -1193,17 +1200,17 @@
        9-7. 총공격 (공성전) 시스템
        ---------------------------------------------------------------------------- */
     function resolveNeutralLordConquest(defKey, attKey) {
-      // 시나리오에 따라 YUANSHAO처럼 같은 키가 이동 세력으로 쓰일 수 있으므로 실제 상태를 확인합니다.
+      // 중립 군주는 움직이지 않으며, 소속된 모든 성을 잃었을 때만 멸망합니다.
       if (typeof isNeutralLordFaction !== 'function' || !isNeutralLordFaction(defKey)) return;
       const remainingCities = state.cities.filter(c => c.owner === defKey).length;
-      if (remainingCities > 0) {
-        addLog(`🛡️ <b>[중립 군주 수성]</b> ${window.__GAME_FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
-        return;
-      }
+      if (remainingCities > 0) return;
 
       const neutral = state.factions[defKey];
-      if (neutral) neutral.eliminated = true;
-      const surrendered = state.generals.filter(g => g.faction === defKey && g.hp > 0);
+      if (!neutral || neutral.eliminated) return;
+      neutral.eliminated = true;
+
+      // 군주 본인은 투항 대상에서 제외하고, 생존 휘하 장수만 각자 개별 투항 처리합니다.
+      const surrendered = state.generals.filter(g => g.faction === defKey && !g.isLord && g.hp > 0);
       if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
       surrendered.forEach(gen => {
         gen.faction = null;
@@ -1214,7 +1221,10 @@
           targetIndex: 0
         });
       });
-      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${window.__GAME_FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 군주와 생존 장수 ${surrendered.length}명이 한 명씩 ${window.__GAME_FACTIONS_META[attKey].name}에 투항을 요청합니다.`, 'text-[#166534] font-bold', attKey);
+
+      const neutralName = window.__GAME_FACTIONS_META[defKey]?.name || defKey;
+      const captorName = window.__GAME_FACTIONS_META[attKey]?.name || attKey;
+      addLog(`🏳️ <b>[중립 군주 세력 멸망]</b> ${neutralName}의 모든 성이 점령당했습니다. 생존 휘하 장수 ${surrendered.length}명이 ${captorName}에 한 명씩 개별 투항을 요청합니다.`, 'text-[#166534] font-bold', attKey);
     }
 
     function executeSiege(attKey, city) {
