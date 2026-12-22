@@ -84,10 +84,12 @@
         const injured = state.generals.filter(g => g.faction === pKey && g.hp > 0 && g.hp < g.maxHp);
         const freePool = state.generals.filter(g => g.faction === null && g.hp > 0);
         const canHeal = injured.length > 0 && pF.gold >= 800;
+        const rosterCount = getFactionGeneralCount(pKey);
+        const rosterFull = rosterCount >= MAX_FACTION_GENERALS;
 
         const freeHtml = freePool.length > 0 ? freePool.map(fg => {
           const cost = 2500 + Math.max(0, (Math.max(fg.str, fg.int) - 85) * 80);
-          const ok = pF.gold >= cost;
+          const ok = pF.gold >= cost && !rosterFull;
           return `
             <div class="p-2.5 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -98,7 +100,7 @@
                 </div>
               </div>
               <button type="button" onclick="recruitFreeGeneral('${fg.id}', ${cost})" ${ok ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg text-xs font-black shrink-0 ${ok ? 'imperial-seal-btn' : 'bg-[#e2d8c3] text-[#9c8c74] cursor-not-allowed'}">
-                등용 (${cost.toLocaleString()}냥)
+                ${rosterFull ? '정원 초과' : `등용 (${cost.toLocaleString()}냥)`}
               </button>
             </div>
           `;
@@ -118,7 +120,8 @@
                   800냥
                 </button>
               </div>
-              <div class="font-black text-[#b8862d] text-xs">전역 유일 재야 명장 목록</div>
+              <div class="font-black text-[#b8862d] text-xs">전역 유일 재야 명장 목록 · 휘하 장수 ${rosterCount}/${MAX_FACTION_GENERALS}</div>
+              ${rosterFull ? '<div class="text-[11px] text-[#991b1b] bg-[#fef2f2] rounded-lg p-2">휘하 장수 정원이 가득 차 더 이상 등용할 수 없습니다.</div>' : ''}
               <div class="space-y-1.5">${freeHtml}</div>
             </div>
           `,
@@ -334,16 +337,46 @@
       openFacilityModal(state.tiles[pF.pos]);
     }
 
+    const MAX_FACTION_GENERALS = 10;
+
+    function getFactionGeneralCount(factionKey) {
+      return state.generals.filter(g => g.faction === factionKey && g.hp > 0 && !g.isLord).length;
+    }
+
     function recruitFreeGeneral(genId, cost) {
       const pF = state.factions[state.playerFaction];
       const gen = state.generals.find(g => g.id === genId && g.faction === null);
-      if (!gen || pF.gold < cost) return;
+      if (!pF || !gen || pF.gold < cost || getFactionGeneralCount(state.playerFaction) >= MAX_FACTION_GENERALS) return;
       pF.gold -= cost;
       gen.faction = state.playerFaction;
       SoundFX.win();
       addLog(`🎉 천하의 명장 <b>[${gen.name}]</b>을(를) 휘하로 등용했습니다!`, 'text-[#b8862d] font-bold', state.playerFaction);
       renderAll();
       openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function dismissGeneral(genId) {
+      const pKey = state.playerFaction;
+      const pF = state.factions[pKey];
+      const gen = state.generals.find(g => g.id === genId && g.faction === pKey && g.hp > 0 && !g.isLord);
+      if (!pF || !gen || state.phase !== 'IDLE' || state.turnOrder[state.turnIndex] !== pKey) return;
+      openModal(
+        '장수 해고 확인',
+        `정말 ${gen.name} 장수를 휘하에서 내보내겠습니까? 해고된 장수는 재야장수로 돌아갑니다.`,
+        '<div class="text-sm text-[#5c4d3c]">장착 중인 무기는 무기고로 반환됩니다.</div>',
+        [
+          { label: '해고', cls: 'bg-[#991b1b] hover:bg-[#7f1d1d] text-white font-bold', action: () => {
+            if (gen.weapon) { pF.weapons.push(gen.weapon); gen.weapon = null; }
+            gen.faction = null;
+            gen.loyalty = 80;
+            addLog(`📜 <b>[장수 해고]</b> ${gen.name} 장수가 휘하를 떠나 재야로 돌아갔습니다.`, 'text-[#991b1b] font-bold', pKey);
+            closeModal();
+            renderAll();
+            openManageModal('generals');
+          }},
+          { label: '취소', cls: 'bg-[#e7dcc4] text-[#2d2218] font-bold', action: () => closeModal() }
+        ]
+      );
     }
 
     /* ============================================================================
@@ -420,7 +453,7 @@
               </div>
               <div class="text-[10px] text-[#786550]">관계: ${(() => { const best = state.generals.filter(o => o.id !== g.id && o.faction === pKey && o.hp > 0).map(o => ({g:o, score:getGeneralRelationship(g,o)})).sort((a,b)=>b.score-a.score)[0]; return best ? `${best.g.name} · ${getGeneralRelationshipLabel(best.score)} (${best.score > 0 ? '+' : ''}${best.score})` : '아직 특별한 인연 없음'; })()}</div>
               <div class="h-1.5 rounded-full bg-[#e7dcc4] overflow-hidden"><div class="h-full rounded-full ${Number(g.loyalty ?? 80) >= 60 ? 'bg-[#15803d]' : Number(g.loyalty ?? 80) >= 30 ? 'bg-[#d97706]' : 'bg-[#b91c1c]'}" style="width:${Math.max(0,Math.min(100,Number(g.loyalty ?? 80)))}%"></div></div>
-              ${weaponCtrl ? `<div class="pt-1 flex flex-wrap gap-1">${weaponCtrl}</div>` : ''}
+              ${weaponCtrl || (canSwapWeapon && !g.isLord) ? `<div class="pt-1 flex flex-wrap gap-1">${weaponCtrl}${!g.isLord ? `<button type="button" onclick="dismissGeneral('${g.id}')" class="px-2 py-1 rounded bg-[#fee2e2] hover:bg-[#fecaca] text-[#991b1b] border border-[#991b1b]/40 text-[10px] font-bold">해고</button>` : ''}</div>` : ''}
               </div>
             </div>
           `;
@@ -750,7 +783,7 @@
           addLog(`🍺 ${meta.name}가 객잔에서 부상 장수들을 치료했습니다.`, 'text-[#3a2e23]', aiKey);
         }
         const freePool = state.generals.filter(g => g.faction === null && g.hp > 0);
-        if (freePool.length > 0 && f.gold >= 4500) {
+        if (freePool.length > 0 && f.gold >= 4500 && getFactionGeneralCount(aiKey) < MAX_FACTION_GENERALS) {
           const pick = freePool[Math.floor(Math.random() * freePool.length)];
           f.gold -= 2800;
           pick.faction = aiKey;
