@@ -284,7 +284,6 @@ const WARLORDS_190_MAP = (() => {
    const cornerTo=ensureRoadNode(x,y,'허창 북쪽 ㄴ자 가도');
    addUnitEdge(xuchangCornerFrom,cornerTo,'허창 북쪽 ㄴ자 가도');xuchangCornerFrom=cornerTo;
   }
-  addUnitEdge(xuchangCornerFrom,nodeById['road-segment-28-29'],'허창 북쪽 ㄴ자 가도');
   addUnitEdge(nodeById['road-segment-28-29'],nodeById['city-c_xuchang'],'허창 성 진입 가도');
   // 갈림길에 짧게 매달린 1칸짜리 막다른 가도만 제거한다.
   let prunedSingleRoad=true;
