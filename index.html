@@ -1690,7 +1690,7 @@ const WARLORDS_190_MAP = (() => {
  ['c_changan','장안',4,12,1800,5200],['c_hongnong','홍농',7,11,1450,3600],['c_luoyang','낙양',10,10,2400,7200],
  ['c_henei','하내',12,7,1500,3800],['c_shangdang','상당',12,4,1350,3200],['c_taiyuan','태원',10,2,1400,3400],
  ['c_ye','업',16,6,2100,5600],['c_nanpi','남피',19,4,1600,3900],['c_beiping','북평',22,3,1450,3600],
- ['c_pingyuan','평원',19,8,1550,3900],['c_puyang','복양',15,10,1600,4200],['c_chenliu','진류',13,12,1900,5200],
+ ['c_pingyuan','평원',19,8,1550,3900],['c_puyang','복양',15,9.5,1600,4200],['c_chenliu','진류',13,12,1900,5200],
  ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300],
  // 장거리 가도 중간에 새 성을 두어 이동 구간을 나눈다.
  ['c_jinzhong','진중',13,2,1250,3100],['c_dongping','동평',17,12,1300,3200],
@@ -1699,12 +1699,10 @@ const WARLORDS_190_MAP = (() => {
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
  const addedCitySpecs=[
   
-  {id:'c_guangzong',name:'광종',x:36,y:11,gold:1300,troops:3200},
-  {id:'c_dongjun',name:'동군',x:31,y:18,gold:1350,troops:3300},
-  {id:'c_jibei',name:'제북',x:40,y:17,gold:1250,troops:3100},
-  {id:'c_xiaopei',name:'소패',x:38,y:19,gold:1300,troops:3300},
+    {id:'c_dongjun',name:'동군',x:24,y:19,gold:1350,troops:3300},
+    {id:'c_xiaopei',name:'소패',x:39,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:22,gold:1400,troops:3500},
-  {id:'c_xinye',name:'신야',x:18,y:23,gold:1250,troops:3100},
+  {id:'c_xinye',name:'신야',x:23,y:29,gold:1250,troops:3100},
   {id:'c_xinfeng',name:'신풍',x:11,y:22,gold:1150,troops:2800}
  ];
  // 신규 성 노드는 기존 노드의 legacyIndex를 보존하기 위해 기존 성곽 생성이 끝난 뒤 추가한다.
@@ -1715,7 +1713,7 @@ const WARLORDS_190_MAP = (() => {
  ['r_north_plain','기주 북로',18,5],['r_yan_gate','연산 남쪽 가도',21,3],['r_pingyuan_road','평원 동로',18,7],
  ['r_xuzhou_road','서주 북로',20,11],['r_xiapi_road','하비 남로',22,15],['r_puyang_road','복양 동로',17,9],
  ['r_chenliu_road','진류 서쪽 가도',14,11],['r_xuchang_road','허창 북로',14,14],['r_wancheng_road','완성 북로',11,14],
- ['r_wancheng_south','남양 남로',9,19],['r_huai_east','회수 북안 가도',18,18],['r_liubei_road','평원 야영로',18,8]
+ ['r_huai_east','회수 북안 가도',18,18],['r_liubei_road','평원 야영로',18,8]
  ].forEach(a=>addRoad(...a));
  const liubei=addRoad('start-liubei','유비 진영',17,8),jiangdong=addRoad('start-jiangdong','강동 진출로',23,19);
  const xy=n=>({x:12+(n.x-.5)*49,y:12+(n.y-.5)*49}),edges=[];
@@ -1759,8 +1757,7 @@ const WARLORDS_190_MAP = (() => {
  connect('city-c_puyang','r_chenliu_road','city-c_chenliu','연주 동서로',1);
  connect('city-c_chenliu','r_xuchang_road','city-c_xuchang','허창 북쪽 관도',1);
  connect('city-c_chenliu','r_wancheng_road','city-c_wancheng','완성 북동로',1.1);
- connect('city-c_wancheng','r_wancheng_south','city-c_xuchang','남양 남쪽 길',1.2);
- // v191: 하비 남쪽 바다 방향으로 이어지던 회수 북안 우회 가도는 제거한다.
+  // v191: 하비 남쪽 바다 방향으로 이어지던 회수 북안 우회 가도는 제거한다.
  connect('start-liubei','r_liubei_road','city-c_pingyuan','평원 야영로',1);
 
  // v97: 기존 간선 사이에 우회·횡단 연결을 추가해 도시권 교통망을 촘촘하게 만든다.
@@ -1774,6 +1771,23 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_xuchang','city-c_yingchuan','허창·영천 남동 가도'],
   ['city-c_yingchuan','city-c_xuzhou','영천·서주 남동 대로'],
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
+  // 갈림길에 짧게 매달린 1칸짜리 막다른 가도만 제거한다.
+  let prunedSingleRoad=true;
+  while(prunedSingleRoad){
+   prunedSingleRoad=false;
+   const adjacency=new Map();
+   edges.forEach(e=>{if(!adjacency.has(e.from))adjacency.set(e.from,new Set());adjacency.get(e.from).add(e.to);});
+   for(const node of nodes){
+    if(!node.id.startsWith('road-segment-')||node.tileType!=='road')continue;
+    const neighbors=Array.from(adjacency.get(node.id)||[]);
+    if(neighbors.length!==1)continue;
+    const neighbor=nodeById[neighbors[0]];
+    if(!neighbor||neighbor.tileType!=='road'||(adjacency.get(neighbor.id)||new Set()).size<3)continue;
+    edges.splice(0,edges.length,...edges.filter(e=>e.from!==node.id&&e.to!==node.id));
+    nodes.splice(nodes.indexOf(node),1);delete nodeById[node.id];delete nodeByCoord[coordKey(node.x,node.y)];
+    prunedSingleRoad=true;break;
+   }
+  }
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
  const reservedCastleCells=new Set();
  const cityFootprints={
@@ -1782,7 +1796,7 @@ const WARLORDS_190_MAP = (() => {
   c_henei:[2,2],
   c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
   c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
-  c_guangzong:[2,1],c_dongjun:[2,1],c_jibei:[2,1],
+  c_dongjun:[2,1],
   c_xiaopei:[2,1],c_runan:[2,1],c_xinye:[2,1],c_xinfeng:[2,1],
   c_jinzhong:[2,1],c_dongping:[2,1],c_nanyang:[2,1],c_yingchuan:[2,1]
  };
@@ -1851,7 +1865,12 @@ const WARLORDS_190_MAP = (() => {
  // 신규 성 노드/연결로/성곽은 기존 지도 노드와 기존 성곽의 legacyIndex를 모두 보존한 뒤 추가한다.
  const originalCityIds=new Set(cities.map(tuple=>tuple[0]));
  const addedCityTuples=addedCitySpecs.map(spec=>{
-  addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
+  const occupied=nodeByCoord[coordKey(spec.x,spec.y)];
+  if(occupied&&occupied.tileType==='road'&&occupied.id.startsWith('road-segment-')){
+   const oldId=occupied.id,newId='city-'+spec.id;delete nodeById[oldId];
+   Object.assign(occupied,{id:newId,name:spec.name,kind:'city',tileType:'city',cityId:spec.id});nodeById[newId]=occupied;
+   edges.forEach(e=>{if(e.from===oldId)e.from=newId;if(e.to===oldId)e.to=newId;});
+  }else addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
   const tuple=[spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops];
   cities.push(tuple);
   return tuple;
@@ -1916,7 +1935,7 @@ const WARLORDS_190_MAP = (() => {
   {site:'strategy-west',type:'strategy',name:'지략실',count:2,anchor:'r_wancheng_road'},
   {site:'tavern-central',type:'tavern',name:'객잔',count:2,anchor:'r_puyang_road'},
   {site:'tavern-east',type:'tavern',name:'객잔',count:2,anchor:'r_xiapi_road'},
-  {site:'blackmarket-south',type:'blackmarket',name:'암시장',count:3,anchor:'r_wancheng_south',layoutNodeIds:['road-segment-18-37','r_wancheng_south','road-segment-19-37']},
+  {site:'blackmarket-wancheng-nanyang',type:'blackmarket',name:'암시장',count:3,anchor:'road-segment-21-33',layoutNodeIds:['road-segment-20-33','road-segment-21-33','road-segment-22-33']},
   {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang',layoutNodeIds:['r_yetaihang','road-segment-28-11']},
  ];
  const facilityAdjacency=new Map();
@@ -1994,7 +2013,18 @@ const WARLORDS_190_MAP = (() => {
   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
  }
- const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
+ const applyExplicitCityEventRoads=(cityId,selector,count)=>{
+   const parts=nodes.filter(n=>n.cityId===cityId&&(n.zonePart==='core'||n.zonePart==='wall'));
+   if(!parts.length)throw new Error('Missing castle parts for event override: '+cityId);
+   nodes.forEach(road=>{if(road.tileType==='road'&&road.eventOwner?.type==='city'&&road.eventOwner.id===cityId){delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;road.cityId=null;}});
+   const candidates=nodes.filter(road=>road.tileType==='road'&&!road.facilityType&&!road.eventOwner&&selector(road,parts));
+   candidates.sort((a,b)=>Math.abs(a.x-(parts.reduce((v,p)=>v+p.x,0)/parts.length))-Math.abs(b.x-(parts.reduce((v,p)=>v+p.x,0)/parts.length))||a.y-b.y||a.x-b.x);
+   if(candidates.length<count)throw new Error('Not enough adjacent event roads for '+cityId+': '+candidates.length+'/'+count);
+   candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
+  };
+  applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
+  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),3);
+  const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
  const inPolygon=(px,py,points)=>{
