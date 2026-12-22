@@ -256,6 +256,7 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_wancheng','city-c_luoyang','완성·낙양 서남 우회로']
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
+ const reservedCastleCells=new Set();
  const cityFootprints={
   c_changan:[3,3],c_luoyang:[3,3],
   c_ye:[3,2],c_chenliu:[3,2],c_xuchang:[3,2],c_xuzhou:[3,2],
@@ -282,7 +283,7 @@ const WARLORDS_190_MAP = (() => {
   for(let top=2;top<=rows-height;top++)for(let left=2;left<=columns-width;left++){
    let clear=true;
    for(let dy=0;dy<height&&clear;dy++)for(let dx=0;dx<width;dx++){
-    if(nodeByCoord[coordKey(left+dx,top+dy)]){clear=false;break;}
+    if(nodeByCoord[coordKey(left+dx,top+dy)]||reservedCastleCells.has(coordKey(left+dx,top+dy))){clear=false;break;}
    }
    if(!clear)continue;
    const distance=Math.min(...Array.from({length:height},(_,dy)=>Array.from({length:width},(_,dx)=>Math.abs(left+dx-approach.x)+Math.abs(top+dy-approach.y))).flat());
@@ -296,6 +297,8 @@ const WARLORDS_190_MAP = (() => {
 
   const cells=[];
   for(let dy=0;dy<height;dy++)for(let dx=0;dx<width;dx++)cells.push({x:footprint.x+dx,y:footprint.y+dy});
+  // 성 이미지가 서로 맞닿지 않도록 성곽 바깥 1칸을 완충 공간으로 예약한다.
+  for(let y=footprint.y-1;y<=footprint.y+height;y++)for(let x=footprint.x-1;x<=footprint.x+width;x++)reservedCastleCells.add(coordKey(x,y));
   const centerX=footprint.x+(width-1)/2,centerY=footprint.y+(height-1)/2;
   cells.sort((a,b)=>{
    const da=Math.abs(a.x-centerX)+Math.abs(a.y-centerY),db=Math.abs(b.x-centerX)+Math.abs(b.y-centerY);
@@ -326,26 +329,58 @@ const WARLORDS_190_MAP = (() => {
  const cityData=cities.map(createCityData);
 
  // 신규 성 노드/연결로/성곽은 기존 지도 노드와 기존 성곽의 legacyIndex를 모두 보존한 뒤 추가한다.
+ const originalCityIds=new Set(cities.map(tuple=>tuple[0]));
  const addedCityTuples=addedCitySpecs.map(spec=>{
   addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
   const tuple=[spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops];
   cities.push(tuple);
   return tuple;
  });
- const addedCityRoadLinks=[
-  {cityId:'c_mengjin',x:21,y:14,label:'맹진 남쪽 연결로'},
-  {cityId:'c_guangzong',x:36,y:12,label:'광종 남쪽 연결로'},
-  {cityId:'c_dongjun',x:32,y:18,label:'동군 동쪽 연결로'},
-  {cityId:'c_jibei',x:40,y:18,label:'제북 남쪽 연결로'},
-  {cityId:'c_xiaopei',x:42,y:22,label:'소패 남쪽 연결로'},
-  {cityId:'c_runan',x:22,y:24,label:'여남 남쪽 연결로'},
-  {cityId:'c_xinye',x:18,y:24,label:'신야 남쪽 연결로'},
-  {cityId:'c_xinfeng',x:12,y:22,label:'신풍 동쪽 연결로'}
- ];
- addedCityRoadLinks.forEach(({cityId,x,y,label})=>{
-  // 기존 노드는 홀수 좌표 변환 체계를 사용하므로 신규 성 연결로는 충돌하지 않는 짝수 좌표로 명시 생성한다.
-  const road=addWorldNode({id:'road-added-'+cityId,name:label,x,y,kind:'road',tileType:'road',cityId:null});
-  addUnitEdge(nodeById['city-'+cityId],road,label);
+ // 기존 본도로 연결망을 먼저 식별한다. 신규 성은 단독 연결로 끝내지 않고
+ // 장애물(기존 성곽/성 노드)을 피해 가장 가까운 기존 연결 가도까지 실제 경로를 만든다.
+ const connectedNetworkIds=new Set();
+ const networkQueue=Array.from(originalCityIds,id=>nodeById['city-'+id]).filter(Boolean);
+ for(let i=0;i<networkQueue.length;i++){
+  const current=networkQueue[i];
+  if(connectedNetworkIds.has(current.id))continue;
+  connectedNetworkIds.add(current.id);
+  edges.forEach(e=>{
+   if(e.from!==current.id)return;
+   const next=nodeById[e.to];
+   if(next&&!connectedNetworkIds.has(next.id))networkQueue.push(next);
+  });
+ }
+ const addedCityRoadLinks=addedCitySpecs.map(spec=>({cityId:spec.id,label:spec.name+' 연결 가도'}));
+ addedCityRoadLinks.forEach(({cityId,label})=>{
+  const startNode=nodeById['city-'+cityId];
+  const queue=[{x:startNode.x,y:startNode.y,path:[]}],visited=new Set([coordKey(startNode.x,startNode.y)]);
+  let found=null;
+  for(let qi=0;qi<queue.length&&!found;qi++){
+   const item=queue[qi];
+   if(item.path.length){
+    const candidate=nodeByCoord[coordKey(item.x,item.y)];
+    if(candidate&&candidate.tileType==='road'&&connectedNetworkIds.has(candidate.id)){found=item;break;}
+   }
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x=item.x+dx,y=item.y+dy,key=coordKey(x,y);
+    if(x<1||x>columns||y<1||y>rows||visited.has(key))continue;
+    const occupied=nodeByCoord[key];
+    if(occupied&&occupied.tileType!=='road')continue;
+    if(occupied&&occupied.tileType==='road'&&!connectedNetworkIds.has(occupied.id))continue;
+    visited.add(key);queue.push({x,y,path:item.path.concat([{x,y}])});
+   }
+  }
+  if(!found)throw new Error('No connected road route for added city: '+cityId);
+  let current=startNode;
+  found.path.forEach(({x,y})=>{
+   const key=coordKey(x,y);
+   let next=nodeByCoord[key];
+   if(!next){
+    next={id:'road-added-'+cityId+'-'+x+'-'+y,name:label,x,y,kind:'road',tileType:'road',cityId:null,legacyIndex:nodes.length};
+    nodes.push(next);nodeById[next.id]=next;nodeByCoord[key]=next;
+   }
+   addUnitEdge(current,next,label);current=next;
+  });
  });
  addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
 
