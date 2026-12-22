@@ -1193,7 +1193,8 @@
        9-7. 총공격 (공성전) 시스템
        ---------------------------------------------------------------------------- */
     function resolveNeutralLordConquest(defKey, attKey) {
-      if (!NEUTRAL_FACTION_META[defKey]) return;
+      // 시나리오에 따라 YUANSHAO처럼 같은 키가 이동 세력으로 쓰일 수 있으므로 실제 상태를 확인합니다.
+      if (typeof isNeutralLordFaction !== 'function' || !isNeutralLordFaction(defKey)) return;
       const remainingCities = state.cities.filter(c => c.owner === defKey).length;
       if (remainingCities > 0) {
         addLog(`🛡️ <b>[중립 군주 수성]</b> ${window.__GAME_FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
