@@ -724,13 +724,12 @@
           addLog(`⚔️ ${meta.name}가 병영에서 병사 3,000명을 모병했습니다.`, 'text-[#3a2e23]', aiKey);
         }
       } else if (tile.subtype === 'armory') {
-        if (f.gold >= 3200) {
-          const duelist = pickBestDuelist(aiKey);
-          if (duelist && !duelist.weapon) {
-            f.gold -= 1600;
-            duelist.weapon = 'w_spear';
-            addLog(`🗡️ ${meta.name}의 ${duelist.name} 장수가 무기점에서 [장팔사모]를 장착했습니다.`, 'text-[#3a2e23]', aiKey);
-          }
+        const weapon = WEAPON_CATALOG.find(item => item.id === 'w_spear');
+        const duelist = pickBestDuelist(aiKey);
+        if (weapon && duelist && !duelist.weapon && f.gold >= weapon.cost) {
+          f.gold -= weapon.cost;
+          duelist.weapon = weapon.id;
+          addLog(`🗡️ ${meta.name}의 ${duelist.name} 장수가 무기점에서 [${weapon.name}]을(를) 구매해 장착했습니다. (잔액 ${f.gold.toLocaleString()}냥)`, 'text-[#3a2e23]', aiKey);
         }
       } else if (tile.subtype === 'strategy') {
         if (f.gold >= 3000 && f.stratagems.length < 4) {
@@ -758,12 +757,17 @@
           addLog(`🎉 ${meta.name}가 객잔에서 재야 명장 <b>[${pick.name}]</b>을(를) 등용했습니다!`, `${meta.text} font-bold`, aiKey);
         }
       } else if (tile.subtype === 'blackmarket') {
-        const unowned = TREASURE_CATALOG.filter(t => !f.treasures.includes(t.id));
-        if (unowned.length > 0 && f.gold >= 5500) {
-          const pick = unowned[Math.floor(Math.random() * unowned.length)];
+        if (!Array.isArray(f.replicas)) f.replicas = [];
+        // 암시장은 진품 보물이 아닌 모조품만 판매한다.
+        // 실제 구매 가격을 지불할 수 있는 항목만 후보로 삼아 금화가 음수가 되지 않게 한다.
+        const affordableReplicas = REPLICA_TREASURE_CATALOG.filter(rep =>
+          !f.replicas.includes(rep.id) && f.gold >= rep.cost
+        );
+        if (affordableReplicas.length > 0) {
+          const pick = affordableReplicas[Math.floor(Math.random() * affordableReplicas.length)];
           f.gold -= pick.cost;
-          f.treasures.push(pick.id);
-          addLog(`🏴‍☠️ ${meta.name}가 암시장에서 천하 기보 <b>[${pick.icon} ${pick.name}]</b>을(를) 밀거래로 확보했습니다!`, `${meta.text} font-bold`, aiKey);
+          f.replicas.push(pick.id);
+          addLog(`🏴‍☠️ ${meta.name}가 암시장에서 모조 기보 <b>[${pick.icon} ${pick.name}]</b>을(를) ${pick.cost.toLocaleString()}냥에 구매했습니다. (잔액 ${f.gold.toLocaleString()}냥)`, `${meta.text} font-bold`, aiKey);
         }
       } else if (tile.subtype === 'fortune') {
         if (f.gold >= 2500) {
