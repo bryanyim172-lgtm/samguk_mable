@@ -1308,8 +1308,11 @@
     /* ============================================================================
        15. 2단계 군주 선택 & 초기화 바인딩
        ============================================================================ */
-    window.__window.__selectedStartFaction = 'SHU';
-    window.selectedScenarioId = 'warlords';
+    // 시작 선택 UI는 같은 번들 안의 메타데이터를 명시적으로 다시 연결한다.
+    window.__GAME_FACTIONS_META = FACTIONS_META;
+    window.__GAME_SCENARIO_META = SCENARIO_META;
+    window.__selectedStartFaction = window.__selectedStartFaction || 'SHU';
+    window.selectedScenarioId = window.selectedScenarioId || 'warlords';
 
     function selectStartScenario(scenarioId) {
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
@@ -1339,7 +1342,7 @@
       const yuanPick = document.getElementById('btn-pick-YUANSHAO');
       if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu');
       if (scenarioId !== 'guandu' && window.__selectedStartFaction === 'YUANSHAO') {
-        selectedStartFaction = 'SHU';
+        window.__selectedStartFaction = 'SHU';
         selectStartFaction('SHU');
       }
       ['SHU','WEI','WU','YUANSHAO'].forEach(key => {
