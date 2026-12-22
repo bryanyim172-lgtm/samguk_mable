@@ -600,13 +600,13 @@
                 closeModal();
                 renderAll();
                 autoSaveGame();
-                processPendingSurrenderOffers();
+                resumeTurnAfterSurrenderQueue();
               }},
               { label: '거절', cls: 'bg-[#e7dcc4] text-[#3a2e23] font-bold', action: () => {
                 offer.targetIndex += 1;
                 addLog(`📜 <b>[투항 거절]</b> ${gen.name} 장수의 투항을 거절했습니다.`, 'text-[#786550]', targetKey);
                 closeModal();
-                processPendingSurrenderOffers();
+                resumeTurnAfterSurrenderQueue();
               }}
             ]);
             return true;
@@ -629,6 +629,25 @@
         }
       }
       return false;
+    }
+
+    function resumeTurnAfterSurrenderQueue() {
+      if (processPendingSurrenderOffers()) return;
+      const activeKey = state.turnOrder[state.turnIndex];
+      const activeFaction = state.factions[activeKey];
+      const activeMeta = window.__GAME_FACTIONS_META[activeKey];
+      if (!activeFaction || activeFaction.eliminated || !activeMeta) return;
+      state.phase = 'IDLE';
+      renderAll();
+      if (activeKey === state.playerFaction) {
+        autoSaveGame();
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
+      } else {
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 작전 중`, '적군 군주가 행군 경로를 살피고 있습니다...');
+        setTimeout(() => {
+          if (state.phase === 'IDLE' && state.turnOrder[state.turnIndex] === activeKey) executeRollAndMove(activeKey);
+        }, 850);
+      }
     }
 
     function checkVictoryOrElimination() {
