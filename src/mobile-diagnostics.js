@@ -57,7 +57,7 @@
     document.addEventListener('click', (event) => {
       const btn = event.target && event.target.closest ? event.target.closest('#start-modal button, #guandu-side-picker button') : null;
       if (!btn) return;
-      addLog('info', `클릭 감지(capture): ${btn.id || '(id 없음)'} / ${(btn.textContent || '').trim().replace(/\\s+/g,' ').slice(0,100)}`);
+      addLog('info', `클릭 감지(capture): ${btn.id || '(id 없음)'} / ${(btn.textContent || '').trim().replace(/\s+/g,' ').slice(0,100)}`);
       setTimeout(() => {
         addLog('info', `클릭 후 상태: ${btn.id || '(id 없음)'}, defaultPrevented=${event.defaultPrevented}, 선택시나리오=${window.selectedScenarioId || '전역값 없음'}, 선택군주=${btn.dataset.faction || '해당없음'}, 설명=${(document.getElementById('scenario-description')?.textContent || '').trim().slice(0,100)}, 시작문구=${(document.getElementById('btn-confirm-start')?.textContent || '').trim().slice(0,100)}`);
       }, 0);
