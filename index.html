@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v179 · v179</title>
+  <title>삼국지 천하쟁패 261219 v180 · v180</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1019,6 +1019,33 @@
   box-shadow: 0 8px 24px rgba(45,34,24,.28);
 }
 .music-control-panel input[type="range"] { min-width: 0; }
+
+
+/* v180: 시작 화면에서 진단 로그를 바로 확인할 수 있는 고정 패널 */
+#mobile-diagnostics {
+  position: fixed !important;
+  top: 8px !important;
+  left: 8px !important;
+  right: 8px !important;
+  bottom: auto !important;
+  width: auto !important;
+  max-height: min(30dvh, 260px) !important;
+  z-index: 10000 !important;
+  display: none;
+}
+#mobile-diagnostics.open { display:flex !important; }
+#mobile-diagnostics .md-head { min-height:34px; padding:6px 9px; font-size:11px; }
+#mobile-diagnostics .md-actions { padding:5px 7px; }
+#mobile-diagnostics .md-info { padding:5px 7px; gap:4px; }
+#mobile-diagnostics .md-cell { padding:4px 6px; font-size:10px; }
+#mobile-diagnostics .md-logs { min-height:54px; font-size:10px; }
+#mobile-diagnostics-toggle {
+  display:block;
+  position:fixed;
+  right:10px;
+  bottom:10px;
+  z-index:10001;
+}
 </style>
 
   </head>
@@ -1351,7 +1378,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v179 · v179</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v180 · v180</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -10911,7 +10938,11 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     window.selectedScenarioId = 'warlords';
 
     function selectStartScenario(scenarioId) {
-      if (!SCENARIO_META[scenarioId]) return;
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
+      if (!SCENARIO_META[scenarioId]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 시나리오 ID: ' + scenarioId);
+        return;
+      }
       window.selectedScenarioId = scenarioId;
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
@@ -10945,12 +10976,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         btn.setAttribute('aria-pressed', String(btn.id === 'scenario-' + scenarioId));
       });
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('scenario click sound skipped:', err); }
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 완료: ' + scenarioId);
     }
     window.selectStartScenario = selectStartScenario;
 
     function selectStartFaction(faction) {
-      if (!FACTIONS_META[faction]) return;
-      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 진입: ' + faction);
+      if (!FACTIONS_META[faction]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
+        return;
+      }
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '관도대전이 아니어서 원소 선택을 거부함');
+        return;
+      }
       selectedStartFaction = faction;
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
@@ -10975,6 +11014,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       });
 
       updateStartConfirmLabel(faction);
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 완료: ' + faction);
     }
 
     function confirmStartSelectedFaction() {
@@ -11049,6 +11089,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function bindStartButtons() {
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 진입');
       // 인라인 onclick에 의존하지 않고 시작 모달에서 직접 이벤트를 연결한다.
       // 모바일 WebView에서 전역 함수 해석/인라인 핸들러가 누락되더라도 선택 UI가 동작하도록 한다.
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
@@ -11088,6 +11129,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       updateStartConfirmLabel(selectedStartFaction);
       refreshStartContinueBanner();
       setupMinimapInteraction();
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 완료');
     }
 
     if (document.readyState === 'loading') {
@@ -11604,7 +11646,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v179</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v180</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11640,6 +11682,48 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       document.getElementById('md-error-count').textContent = `${errorCount}건`;
       document.getElementById('md-log-count').textContent = `${entries.length}건`;
     };
+    window.__mobileDiagLog = addLog;
+    const wrapGlobal = (name) => {
+      const original = window[name];
+      if (typeof original !== 'function' || original.__mobileDiagWrapped) {
+        addLog(typeof original === 'function' ? 'info' : 'warn', `전역 함수 ${name}: ${typeof original}`);
+        return;
+      }
+      const wrapped = function(...args) {
+        addLog('info', `함수 호출 시작: ${name}(${args.map(v => String(v)).join(', ')})`);
+        try {
+          const result = original.apply(this, args);
+          addLog('info', `함수 호출 완료: ${name}`);
+          return result;
+        } catch (err) {
+          addLog('error', `함수 실행 예외: ${name}: ${err && err.stack ? err.stack : err}`);
+          throw err;
+        }
+      };
+      wrapped.__mobileDiagWrapped = true;
+      window[name] = wrapped;
+      addLog('info', `함수 감시 연결: ${name}`);
+    };
+    ['selectStartScenario','selectStartFaction','confirmStartSelectedFaction','startGame'].forEach(wrapGlobal);
+
+    const summarizeStartButtons = (phase) => {
+      const scenarioButtons = [...document.querySelectorAll('.scenario-pick-btn')];
+      const factionButtons = [...document.querySelectorAll('.faction-select-btn[data-faction]')];
+      const confirm = document.getElementById('btn-confirm-start');
+      addLog('info', `${phase}: 시나리오 버튼 ${scenarioButtons.length}개, 군주 버튼 ${factionButtons.length}개, 시작 버튼 ${confirm ? '있음' : '없음'}`);
+      scenarioButtons.concat(factionButtons, confirm ? [confirm] : []).forEach(btn => {
+        addLog('info', `버튼 상태 ${btn.id}: onclick=${btn.getAttribute('onclick') || '없음'}, 직접바인딩=${btn.dataset.startFlowBound || '아니오'}, 비활성=${btn.disabled}, 표시=${!!(btn.offsetWidth || btn.offsetHeight || btn.getClientRects().length)}`);
+      });
+    };
+    document.addEventListener('click', (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest('#start-modal button, #guandu-side-picker button') : null;
+      if (!btn) return;
+      addLog('info', `클릭 감지(capture): ${btn.id || '(id 없음)'} / ${(btn.textContent || '').trim().replace(/\s+/g,' ').slice(0,100)}`);
+      setTimeout(() => {
+        addLog('info', `클릭 후 상태: ${btn.id || '(id 없음)'}, defaultPrevented=${event.defaultPrevented}, 선택시나리오=${window.selectedScenarioId || '전역값 없음'}, 선택군주=${btn.dataset.faction || '해당없음'}, 설명=${(document.getElementById('scenario-description')?.textContent || '').trim().slice(0,100)}, 시작문구=${(document.getElementById('btn-confirm-start')?.textContent || '').trim().slice(0,100)}`);
+      }, 0);
+    }, true);
+
     const updateDeviceInfo = () => {
       const w = window.innerWidth || document.documentElement.clientWidth;
       const h = window.innerHeight || document.documentElement.clientHeight;
@@ -11658,7 +11742,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단';
+      toggle.textContent = open ? '🛠 진단 보기' : '🛠 진단 열기';
+      toggle.style.display = open ? 'none' : 'block';
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
     document.getElementById('md-close').addEventListener('click', () => setOpen(false));
@@ -11669,7 +11754,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v179', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v180', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
@@ -11698,12 +11783,16 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     window.addEventListener('resize', updateDeviceInfo, {passive:true});
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
-    addLog('info', '모바일 진단 패널이 시작되었습니다.');
+    setOpen(true);
+    addLog('info', '모바일 진단 패널이 시작되었습니다. 첫 화면 진단 모드입니다.');
+    addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
+    summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
     else addLog('warn', '게임 화면 DOM이 아직 준비되지 않았습니다.');
     document.addEventListener('DOMContentLoaded', () => {
       if (updateStatus()) addLog('info', '문서 로딩이 완료되었습니다.');
       updateDeviceInfo();
+      summarizeStartButtons('DOMContentLoaded 이후');
     }, {once:true});
     window.addEventListener('load', () => { updateStatus(); addLog('info', '브라우저 리소스 로딩 이벤트가 완료되었습니다.'); }, {once:true});
   })();
