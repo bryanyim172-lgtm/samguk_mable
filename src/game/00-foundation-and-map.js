@@ -513,7 +513,7 @@
 
     function findTreasureHolderFaction(treasureId) {
       if (!state || !state.factions) return null;
-      for (const k of ['SHU', 'WEI', 'WU']) {
+      for (const k of Object.keys(state.factions)) {
         const f = state.factions[k];
         if (f && Array.isArray(f.treasures) && f.treasures.includes(treasureId)) {
           return k;
