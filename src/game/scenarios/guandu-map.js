@@ -178,25 +178,6 @@ const GUANDU_200_MAP = (() => {
   const digeNode=nodeByCoord[coordKey(12,25)];
   if(!wuchaoNode||!digeNode)throw new Error('Guandu supply depot nodes are missing.');
 
-  // 성곽 외벽에 실제로 접한 모든 가도는 해당 성 이벤트에 귀속한다.
-  const castleRoadClaims=new Map();
-  nodes.filter(node=>node.tileType==='city'&&(node.zonePart==='core'||node.zonePart==='wall')).forEach(part=>{
-    nodes.forEach(road=>{
-      if(road.tileType!=='road'||Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)return;
-      if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
-      castleRoadClaims.get(road.id).add(part.cityId);
-    });
-  });
-  for(const [roadId,cityIds] of castleRoadClaims){
-    if(cityIds.size!==1)throw new Error('Guandu road touches multiple castle event zones: '+roadId+' ('+Array.from(cityIds).join(',')+').');
-    const cityId=Array.from(cityIds)[0],road=nodeById[roadId];
-    if(road.eventOwner&&road.eventOwner.type==='city'&&road.eventOwner.id!==cityId)throw new Error('Conflicting Guandu city event owner on '+roadId+'.');
-    if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Guandu castle road overlaps a strategic event on '+roadId+'.');
-    road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
-    road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
-    road.name=road.name+' · '+(citySpecs.find(city=>city.id===cityId)?.name||'성')+' 성 접근로';
-  }
-
   // 군웅할거에서 검증된 방식으로 기존 가도 노드를 상점 시설로 전환한다.
   // 도로 그래프와 이동 간격은 그대로 유지하고, 시설은 2x1 아틀라스 프레임을 사용한다.
   const shopFacilityPlans=[
@@ -224,6 +205,26 @@ const GUANDU_200_MAP = (() => {
       reservedFacilityNodes.add(node.id);
     });
   });
+
+ 
+ // 성곽 외벽에 실제로 접한 모든 가도는 해당 성 이벤트에 귀속한다.
+  const castleRoadClaims=new Map();
+  nodes.filter(node=>node.tileType==='city'&&(node.zonePart==='core'||node.zonePart==='wall')).forEach(part=>{
+    nodes.forEach(road=>{
+      if(road.tileType!=='road'||Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)return;
+      if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
+      castleRoadClaims.get(road.id).add(part.cityId);
+    });
+  });
+  for(const [roadId,cityIds] of castleRoadClaims){
+    if(cityIds.size!==1)throw new Error('Guandu road touches multiple castle event zones: '+roadId+' ('+Array.from(cityIds).join(',')+').');
+    const cityId=Array.from(cityIds)[0],road=nodeById[roadId];
+    if(road.eventOwner&&road.eventOwner.type==='city'&&road.eventOwner.id!==cityId)throw new Error('Conflicting Guandu city event owner on '+roadId+'.');
+    if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Guandu castle road overlaps a strategic event on '+roadId+'.');
+    road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
+    road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
+    road.name=road.name+' · '+(citySpecs.find(city=>city.id===cityId)?.name||'성')+' 성 접근로';
+  }
 
   // 지형은 관도 전역을 새로 생성한다. 황하는 북중부를 가로지르고 태항산맥은 서쪽 우회로를 감싼다.
   const terrainCells=[];
