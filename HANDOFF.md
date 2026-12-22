@@ -1,3 +1,8 @@
+## v181 진행 사항
+- v180 실기 로그에서 `SCENARIO_META`, `FACTIONS_META`, `selectedStartFaction` TDZ 오류 확인.
+- 시작 선택 로직을 명시적 window 상태 참조로 변경. 시나리오/군주 데이터와 게임 규칙은 변경하지 않음.
+- 실기 확인 전 main 병합 금지.
+
 
 
 ## v180 · 첫 화면 진단 로그 (실기 검증 대기)
