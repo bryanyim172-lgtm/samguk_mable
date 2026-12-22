@@ -1316,7 +1316,7 @@
 
     function selectStartScenario(scenarioId) {
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
-      if (!(window.__GAME_SCENARIO_META && window.__GAME_SCENARIO_META[scenarioId])) {
+      if (!SCENARIO_META[scenarioId]) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 시나리오 ID: ' + scenarioId);
         return;
       }
@@ -1331,7 +1331,7 @@
         chosen.classList.add('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
       }
       const desc = document.getElementById('scenario-description');
-      if (desc) desc.innerHTML = `<b>${window.__GAME_SCENARIO_META[scenarioId].name} · ${window.__GAME_SCENARIO_META[scenarioId].period}</b><br>${window.__GAME_SCENARIO_META[scenarioId].desc}`;
+      if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
       // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
       const baseLabels = {
         warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
@@ -1359,7 +1359,7 @@
 
     function selectStartFaction(faction) {
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 진입: ' + faction);
-      if (!(window.__GAME_FACTIONS_META && window.__GAME_FACTIONS_META[faction])) {
+      if (!FACTIONS_META[faction]) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
         return;
       }
@@ -1458,7 +1458,7 @@
 
     function updateStartConfirmLabel(faction) {
       const confirmBtn = document.getElementById('btn-confirm-start');
-      const meta = window.__GAME_FACTIONS_META && window.__GAME_FACTIONS_META[faction];
+      const meta = FACTIONS_META[faction];
       if (!confirmBtn || !meta) return;
       confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
       confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
