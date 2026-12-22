@@ -5326,7 +5326,12 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const src = GUANDU_STRATEGIC_POINT_IMAGES[node.strategicType + '-' + orientation];
       if (!src) return '';
       const rotation = node.strategicType === 'port' && node.side === 'south' ? 'rotate(180deg)' : 'rotate(0deg)';
-      return '<img class="game-art-frame strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="--strategic-point-rotation:' + rotation + '">';
+      // 그림은 가도 노드와 분리해 인접 칸으로 이동시키되, 실제 이동/이벤트 노드는 그대로 둔다.
+      const offsetX = node.strategicType === 'supply-depot'
+        ? (node.side === 'YUANSHAO' ? '72px' : '-72px') : '0px';
+      const offsetY = node.strategicType === 'port'
+        ? (node.side === 'south' ? '72px' : '-72px') : '0px';
+      return '<img class="game-art-frame strategic-point-art" src="' + src + '" alt="" aria-hidden="true" draggable="false" style="--strategic-point-rotation:' + rotation + ';--strategic-point-offset-x:' + offsetX + ';--strategic-point-offset-y:' + offsetY + '">';
     }
 
     function renderAll() {
@@ -5600,6 +5605,12 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           } else if (tile.type === 'facility' && tile.facilityPart) {
             el.style.overflow = 'visible';
             el.style.zIndex = tile.facilityPart === 'core' ? '25' : '5';
+          } else if (tile.type === 'road' && tile.strategicType && ['gate','supply-depot','port'].includes(tile.strategicType)) {
+            // 전략 거점 이미지는 도로 위에 크게 펼치되 캐릭터 캔버스(z-index:30)보다 아래에 둔다.
+            el.style.position = 'relative';
+            el.style.overflow = 'visible';
+            el.style.zIndex = '8';
+            el.dataset.strategicArt = 'true';
           }
         }
         // v36: 도시 외곽 장식은 별도 오버레이로 그리지 않는다.
