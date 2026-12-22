@@ -1310,7 +1310,7 @@
        ============================================================================ */
     // 메타데이터는 00-start-metadata.js에서 한 번만 초기화한다. 여기서 재할당하지 않는다.
     window.__selectedStartFaction = window.__selectedStartFaction || 'SHU';
-    window.selectedScenarioId = 'guandu'; // 진단용: 초기 시나리오를 관도대전으로 강제 지정
+    window.selectedScenarioId = 'warlords'; // 진단용: 초기 시나리오를 군웅할거로 강제 지정
 
     function selectStartScenario(scenarioId) {
       const scenarioMetaMap = window.__GAME_SCENARIO_META;
