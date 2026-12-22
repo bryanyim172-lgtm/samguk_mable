@@ -1308,12 +1308,12 @@
     /* ============================================================================
        15. 2단계 군주 선택 & 초기화 바인딩
        ============================================================================ */
-    let selectedStartFaction = 'SHU';
+    window.__window.__selectedStartFaction = 'SHU';
     window.selectedScenarioId = 'warlords';
 
     function selectStartScenario(scenarioId) {
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
-      if (!SCENARIO_META[scenarioId]) {
+      if (!(window.__GAME_SCENARIO_META && window.__GAME_SCENARIO_META[scenarioId])) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 시나리오 ID: ' + scenarioId);
         return;
       }
@@ -1328,7 +1328,7 @@
         chosen.classList.add('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
       }
       const desc = document.getElementById('scenario-description');
-      if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+      if (desc) desc.innerHTML = `<b>${window.__GAME_SCENARIO_META[scenarioId].name} · ${window.__GAME_SCENARIO_META[scenarioId].period}</b><br>${window.__GAME_SCENARIO_META[scenarioId].desc}`;
       // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
       const baseLabels = {
         warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
@@ -1338,7 +1338,7 @@
       };
       const yuanPick = document.getElementById('btn-pick-YUANSHAO');
       if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu');
-      if (scenarioId !== 'guandu' && selectedStartFaction === 'YUANSHAO') {
+      if (scenarioId !== 'guandu' && window.__selectedStartFaction === 'YUANSHAO') {
         selectedStartFaction = 'SHU';
         selectStartFaction('SHU');
       }
@@ -1356,7 +1356,7 @@
 
     function selectStartFaction(faction) {
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 진입: ' + faction);
-      if (!FACTIONS_META[faction]) {
+      if (!(window.__GAME_FACTIONS_META && window.__GAME_FACTIONS_META[faction])) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
         return;
       }
@@ -1364,7 +1364,7 @@
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '관도대전이 아니어서 원소 선택을 거부함');
         return;
       }
-      selectedStartFaction = faction;
+      window.__selectedStartFaction = faction;
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
@@ -1392,7 +1392,7 @@
     }
 
     function confirmStartSelectedFaction() {
-      const chosen = selectedStartFaction || 'SHU';
+      const chosen = window.__selectedStartFaction || 'SHU';
       const scenario = window.selectedScenarioId || 'warlords';
       if (chosen === 'YUANSHAO' && scenario !== 'guandu') return;
       if (scenario === 'guandu' && (chosen === 'SHU' || chosen === 'WU')) {
@@ -1455,7 +1455,7 @@
 
     function updateStartConfirmLabel(faction) {
       const confirmBtn = document.getElementById('btn-confirm-start');
-      const meta = FACTIONS_META[faction];
+      const meta = window.__GAME_FACTIONS_META && window.__GAME_FACTIONS_META[faction];
       if (!confirmBtn || !meta) return;
       confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
       confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
@@ -1499,8 +1499,8 @@
       }
 
       selectStartScenario(window.selectedScenarioId || 'warlords');
-      selectStartFaction(selectedStartFaction);
-      updateStartConfirmLabel(selectedStartFaction);
+      selectStartFaction(window.__selectedStartFaction);
+      updateStartConfirmLabel(window.__selectedStartFaction);
       refreshStartContinueBanner();
       setupMinimapInteraction();
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 완료');
