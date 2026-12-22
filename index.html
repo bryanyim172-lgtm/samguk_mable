@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v192 · v192</title>
+  <title>삼국지 천하쟁패 261219 v193 · v193</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1379,7 +1379,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v192 · v192</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v193 · v193</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1691,7 +1691,7 @@ const WARLORDS_190_MAP = (() => {
  ['c_henei','하내',12,7,1500,3800],['c_shangdang','상당',12,4,1350,3200],['c_taiyuan','태원',10,2,1400,3400],
  ['c_ye','업',16,6,2100,5600],['c_nanpi','남피',20,4,1600,3900],['c_beiping','북평',22,3,1450,3600],
  ['c_pingyuan','평원',19,8,1550,3900],['c_puyang','복양',15,9.5,1600,4200],['c_chenliu','진류',13,12,1900,5200],
- ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300],
+ ['c_xuchang','허창',15,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300],
  // 장거리 가도 중간에 새 성을 두어 이동 구간을 나눈다.
  ['c_jinzhong','진중',13,2,1250,3100],['c_dongping','동평',17,12,1300,3200],
  ['c_nanyang','남양',15,17,1350,3300],['c_yingchuan','영천',18,15,1350,3300]
@@ -1702,7 +1702,6 @@ const WARLORDS_190_MAP = (() => {
     {id:'c_dongjun',name:'동군',x:26,y:18,gold:1350,troops:3300},
     {id:'c_xiaopei',name:'소패',x:39,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:23,gold:1400,troops:3500},
-  {id:'c_xinye',name:'신야',x:19,y:33,gold:1250,troops:3100},
  ];
  // 신규 성 노드는 기존 노드의 legacyIndex를 보존하기 위해 기존 성곽 생성이 끝난 뒤 추가한다.
  const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
@@ -1799,11 +1798,12 @@ const WARLORDS_190_MAP = (() => {
   // 허창 북쪽 접근로는 시설에서 오른쪽으로 꺾어 성으로 진입하는 ㄴ자 경로로 바꾼다.
   removeRoadNode('road-segment-27-28');
   let xuchangCornerFrom=nodeById['r_xuchang_road'];
-  for(const [x,y] of [[28,27],[28,28]]){
+  for(const [x,y] of [[28,27],[28,28],[28,29]]){
    const cornerTo=ensureRoadNode(x,y,'허창 북쪽 ㄴ자 가도');
    addUnitEdge(xuchangCornerFrom,cornerTo,'허창 북쪽 ㄴ자 가도');xuchangCornerFrom=cornerTo;
   }
   addUnitEdge(xuchangCornerFrom,nodeById['road-segment-28-29'],'허창 북쪽 ㄴ자 가도');
+  addUnitEdge(nodeById['road-segment-28-29'],nodeById['city-c_xuchang'],'허창 성 진입 가도');
   // 갈림길에 짧게 매달린 1칸짜리 막다른 가도만 제거한다.
   let prunedSingleRoad=true;
   while(prunedSingleRoad){
@@ -1830,7 +1830,7 @@ const WARLORDS_190_MAP = (() => {
   c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
   c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
   c_dongjun:[2,1],
-  c_xiaopei:[2,1],c_runan:[2,1],c_xinye:[2,1],
+  c_xiaopei:[2,1],c_runan:[2,1],
   c_jinzhong:[2,1],c_dongping:[2,1],c_nanyang:[2,1],c_yingchuan:[2,1]
  };
  // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
@@ -11999,7 +11999,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   <!-- 진단 UI 임시 비활성화: 시작 화면과 게임 중 진단 버튼을 모두 숨긴다.
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v192</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v193</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -12108,7 +12108,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v192', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v193', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
