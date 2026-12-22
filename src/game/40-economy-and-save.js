@@ -1312,7 +1312,11 @@
     window.selectedScenarioId = 'warlords';
 
     function selectStartScenario(scenarioId) {
-      if (!SCENARIO_META[scenarioId]) return;
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
+      if (!SCENARIO_META[scenarioId]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 시나리오 ID: ' + scenarioId);
+        return;
+      }
       window.selectedScenarioId = scenarioId;
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
@@ -1346,12 +1350,20 @@
         btn.setAttribute('aria-pressed', String(btn.id === 'scenario-' + scenarioId));
       });
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('scenario click sound skipped:', err); }
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 완료: ' + scenarioId);
     }
     window.selectStartScenario = selectStartScenario;
 
     function selectStartFaction(faction) {
-      if (!FACTIONS_META[faction]) return;
-      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 진입: ' + faction);
+      if (!FACTIONS_META[faction]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
+        return;
+      }
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '관도대전이 아니어서 원소 선택을 거부함');
+        return;
+      }
       selectedStartFaction = faction;
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
@@ -1376,6 +1388,7 @@
       });
 
       updateStartConfirmLabel(faction);
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 완료: ' + faction);
     }
 
     function confirmStartSelectedFaction() {
