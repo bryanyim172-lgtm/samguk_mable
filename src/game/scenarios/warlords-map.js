@@ -280,7 +280,7 @@ const WARLORDS_190_MAP = (() => {
   // 허창 북쪽 접근로는 시설에서 오른쪽으로 꺾어 성으로 진입하는 ㄴ자 경로로 바꾼다.
   removeRoadNode('road-segment-27-28');
   let xuchangCornerFrom=nodeById['r_xuchang_road'];
-  for(const [x,y] of [[28,27],[28,28]]){
+  for(const [x,y] of [[28,27],[28,28],[28,29]]){
    const cornerTo=ensureRoadNode(x,y,'허창 북쪽 ㄴ자 가도');
    addUnitEdge(xuchangCornerFrom,cornerTo,'허창 북쪽 ㄴ자 가도');xuchangCornerFrom=cornerTo;
   }
