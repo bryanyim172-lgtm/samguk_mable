@@ -181,7 +181,7 @@ const WARLORDS_190_MAP = (() => {
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
  const addedCitySpecs=[
   
-    {id:'c_dongjun',name:'동군',x:24,y:19,gold:1350,troops:3300},
+    {id:'c_dongjun',name:'동군',x:24,y:18,gold:1350,troops:3300},
     {id:'c_xiaopei',name:'소패',x:39,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:22,gold:1400,troops:3500},
   {id:'c_xinye',name:'신야',x:23,y:29,gold:1250,troops:3100},
@@ -352,6 +352,7 @@ const WARLORDS_190_MAP = (() => {
    const oldId=occupied.id,newId='city-'+spec.id;delete nodeById[oldId];
    Object.assign(occupied,{id:newId,name:spec.name,kind:'city',tileType:'city',cityId:spec.id});nodeById[newId]=occupied;
    edges.forEach(e=>{if(e.from===oldId)e.from=newId;if(e.to===oldId)e.to=newId;});
+   for(const pair of Array.from(edgePairs)){if(pair.includes(oldId)){edgePairs.delete(pair);edgePairs.add(pair.split('|').map(id=>id===oldId?newId:id).sort().join('|'));}}
   }else addWorldNode({id:'city-'+spec.id,name:spec.name,x:spec.x,y:spec.y,kind:'city',tileType:'city',cityId:spec.id});
   const tuple=[spec.id,spec.name,(spec.x+1)/2,(spec.y+1)/2,spec.gold,spec.troops];
   cities.push(tuple);
@@ -505,7 +506,8 @@ const WARLORDS_190_MAP = (() => {
    candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
   };
   applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
-  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),3);
+  const dongjunApproach=nodeById['city-c_dongjun'];
+  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1)||Math.abs(road.x-dongjunApproach.x)+Math.abs(road.y-dongjunApproach.y)===1,3);
   const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
