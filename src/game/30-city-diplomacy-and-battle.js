@@ -35,7 +35,7 @@
               recalcCityGrade(city);
               recalculateRoadCorridors(false);
               SoundFX.win();
-              addLog(`🚩 ${FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🚩 ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
               renderAll();
               openFriendlyCityModal(city, tile);
             }
@@ -189,7 +189,7 @@
     function openAlliedCityTransitModal(city, tile) {
       state.phase = 'MODAL';
       const ownerKey = city.owner;
-      const ownerMeta = FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
+      const ownerMeta = window.__GAME_FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
       const zoneLabel = getZonePartLabel(tile);
       openModal(
         `동맹 영지 · ${city.name} (★${city.level})`,
@@ -211,7 +211,7 @@
       const pKey = state.playerFaction;
       const defKey = city.owner;
       const pF = state.factions[pKey];
-      const defMeta = FACTIONS_META[defKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const toll = calculateToll(city);
       const strat = getStrategistInfo(pKey);
       const zoneLabel = getZonePartLabel(tile);
@@ -270,7 +270,7 @@
             action: () => {
               if (!tryPayCityToll(pKey, city)) return;
               SoundFX.coin();
-              addLog(`💰 ${FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
+              addLog(`💰 ${window.__GAME_FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
               endTurn();
             }
           },
@@ -298,8 +298,8 @@
       if (targetList.length > 0) {
         const traitor = targetList[Math.floor(Math.random() * targetList.length)];
         traitor.faction = captorKey;
-        const vName = FACTIONS_META[victimKey].name;
-        const cName = FACTIONS_META[captorKey].name;
+        const vName = window.__GAME_FACTIONS_META[victimKey].name;
+        const cName = window.__GAME_FACTIONS_META[captorKey].name;
         addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수가 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
 
         if (victimKey === state.playerFaction) {
@@ -345,8 +345,8 @@
     function resolveStratagemExecution(attKey, defKey, stratId, city) {
       const attF = state.factions[attKey];
       const defF = state.factions[defKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const item = STRATAGEM_CATALOG.find(s => s.id === stratId);
@@ -393,8 +393,8 @@
     function applyDebuffStratagem(winnerKey, loserKey, stratId, city, mult) {
       const winF = state.factions[winnerKey];
       const loseF = state.factions[loserKey];
-      const winMeta = FACTIONS_META[winnerKey];
-      const loseMeta = FACTIONS_META[loserKey];
+      const winMeta = window.__GAME_FACTIONS_META[winnerKey];
+      const loseMeta = window.__GAME_FACTIONS_META[loserKey];
 
       if (stratId === 'ambush') {
         const rate = Math.min(0.55, 0.30 * mult);
@@ -504,7 +504,7 @@
             <div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/45">
               <div class="text-[10px] text-[#991b1b] font-black">적군 방어 대표 장수</div>
               <div class="flex justify-between items-center mt-1">
-                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${FACTIONS_META[defKey].name})</span>
+                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${window.__GAME_FACTIONS_META[defKey].name})</span>
                 <span class="text-xs text-[#991b1b] font-black">유효무력 ${defEff} · 체력 ${defGen.hp}/${defGen.maxHp}</span>
               </div>
               <div class="text-[11px] text-[#5c4d3c] mt-0.5">기본무력 ${defGen.str} · 지력 ${defGen.int} · 무기: ${getWeaponName(defGen.weapon)}</div>
@@ -524,7 +524,7 @@
 
     function openPlayerDefenseDuelModal(aiKey, aiGen, city) {
       state.phase = 'MODAL';
-      const aiMeta = FACTIONS_META[aiKey];
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
       const aiF = state.factions[aiKey];
       const aiEff = getEffectiveStrength(aiGen);
       const mySubs = state.generals.filter(g => g.faction === state.playerFaction && !g.isLord && g.hp > 0);
@@ -570,7 +570,7 @@
             label: '일기토 포기 (통행료 면제)',
             cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold',
             action: () => {
-              addLog(`🏳️ ${FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
+              addLog(`🏳️ ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
               endTurn();
             }
           }
@@ -803,8 +803,8 @@
 
     function playDuelClimaxSequence(attGen, defGen, onComplete) {
       state.phase = 'MODAL';
-      const attMeta = FACTIONS_META[attGen.faction] || FACTIONS_META.SHU;
-      const defMeta = FACTIONS_META[defGen.faction] || FACTIONS_META.WEI;
+      const attMeta = window.__GAME_FACTIONS_META[attGen.faction] || window.__GAME_FACTIONS_META.SHU;
+      const defMeta = window.__GAME_FACTIONS_META[defGen.faction] || window.__GAME_FACTIONS_META.WEI;
       const wName = getWeaponName(attGen.weapon);
       const weaponPhrase = wName !== '없음' ? `<b>[${wName}]</b>을(를) 휘두르며` : '기합과 함께';
 
@@ -901,8 +901,8 @@
     }
 
     function renderDuelVersusCard(leftGen, leftFactionKey, rightGen, rightFactionKey, leftWon, troopDeltaText, leftBefore, rightBefore, leftExpGain, rightExpGain) {
-      const lMeta = FACTIONS_META[leftFactionKey];
-      const rMeta = FACTIONS_META[rightFactionKey];
+      const lMeta = window.__GAME_FACTIONS_META[leftFactionKey];
+      const rMeta = window.__GAME_FACTIONS_META[rightFactionKey];
 
       const buildSide = (side, gen, meta, won, before) => {
         const b = before || captureDuelSnapshot(gen);
@@ -1184,21 +1184,21 @@
       if (!NEUTRAL_FACTION_META[defKey]) return;
       const remainingCities = state.cities.filter(c => c.owner === defKey).length;
       if (remainingCities > 0) {
-        addLog(`🛡️ <b>[중립 군주 수성]</b> ${FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
+        addLog(`🛡️ <b>[중립 군주 수성]</b> ${window.__GAME_FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
         return;
       }
       const neutral = state.factions[defKey];
       if (neutral) neutral.eliminated = true;
       const surrendered = state.generals.filter(g => g.faction === defKey && g.hp > 0);
       surrendered.forEach(g => { g.faction = attKey; g.loyalty = Math.max(55, Number(g.loyalty) || 0); });
-      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 생존 장수 ${surrendered.length}명이 ${FACTIONS_META[attKey].name}에 투항했습니다!`, 'text-[#166534] font-bold', attKey);
+      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${window.__GAME_FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 생존 장수 ${surrendered.length}명이 ${window.__GAME_FACTIONS_META[attKey].name}에 투항했습니다!`, 'text-[#166534] font-bold', attKey);
     }
 
     function executeSiege(attKey, city) {
       const defKey = city.owner;
       const attF = state.factions[attKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const involvesPlayer = (attKey === state.playerFaction || defKey === state.playerFaction);
