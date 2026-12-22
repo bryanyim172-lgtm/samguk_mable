@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v178 · v178</title>
+  <title>삼국지 천하쟁패 261219 v179 · v179</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1351,7 +1351,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v178 · v178</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v179 · v179</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -10913,7 +10913,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function selectStartScenario(scenarioId) {
       if (!SCENARIO_META[scenarioId]) return;
       window.selectedScenarioId = scenarioId;
-      SoundFX.click();
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
         btn.classList.add('border-[#cbb99b]','bg-[#f6efe2]');
@@ -10942,6 +10941,10 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
       });
+      document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.id === 'scenario-' + scenarioId));
+      });
+      try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('scenario click sound skipped:', err); }
     }
     window.selectStartScenario = selectStartScenario;
 
@@ -10949,7 +10952,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (!FACTIONS_META[faction]) return;
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
       selectedStartFaction = faction;
-      SoundFX.click();
+      try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       const styles = {
@@ -10971,11 +10974,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         }
       });
 
-      const confirmBtn = document.getElementById('btn-confirm-start');
-      if (confirmBtn) {
-        const m = FACTIONS_META[faction];
-        confirmBtn.innerText = `⚔️ ${m.name} (${m.lord})로 천하쟁패 시작하기`;
-      }
+      updateStartConfirmLabel(faction);
     }
 
     function confirmStartSelectedFaction() {
@@ -11040,9 +11039,53 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     })();
 
 
+    function updateStartConfirmLabel(faction) {
+      const confirmBtn = document.getElementById('btn-confirm-start');
+      const meta = FACTIONS_META[faction];
+      if (!confirmBtn || !meta) return;
+      confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
+      confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
+      confirmBtn.dataset.selectedFaction = faction;
+    }
+
     function bindStartButtons() {
+      // 인라인 onclick에 의존하지 않고 시작 모달에서 직접 이벤트를 연결한다.
+      // 모바일 WebView에서 전역 함수 해석/인라인 핸들러가 누락되더라도 선택 UI가 동작하도록 한다.
+      document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
+        if (btn.dataset.startFlowBound === '1') return;
+        btn.dataset.startFlowBound = '1';
+        const scenarioId = btn.id.replace(/^scenario-/, '');
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', event => {
+          event.preventDefault();
+          selectStartScenario(scenarioId);
+        });
+      });
+
+      document.querySelectorAll('.faction-select-btn[data-faction]').forEach(btn => {
+        if (btn.dataset.startFlowBound === '1') return;
+        btn.dataset.startFlowBound = '1';
+        const faction = btn.dataset.faction;
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', event => {
+          event.preventDefault();
+          selectStartFaction(faction);
+        });
+      });
+
+      const confirmBtn = document.getElementById('btn-confirm-start');
+      if (confirmBtn && confirmBtn.dataset.startFlowBound !== '1') {
+        confirmBtn.dataset.startFlowBound = '1';
+        confirmBtn.removeAttribute('onclick');
+        confirmBtn.addEventListener('click', event => {
+          event.preventDefault();
+          confirmStartSelectedFaction();
+        });
+      }
+
       selectStartScenario(window.selectedScenarioId || 'warlords');
       selectStartFaction(selectedStartFaction);
+      updateStartConfirmLabel(selectedStartFaction);
       refreshStartContinueBanner();
       setupMinimapInteraction();
     }
@@ -11561,7 +11604,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v178</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v179</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -11626,7 +11669,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v178', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v179', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
