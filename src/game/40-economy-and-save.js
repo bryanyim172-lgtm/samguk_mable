@@ -1409,7 +1409,7 @@
 
     function chooseGuanduSide(side) {
       if (side !== 'YUANSHAO' && side !== 'WEI') return;
-      const chosen = selectedStartFaction || 'SHU';
+      const chosen = window.__selectedStartFaction || 'SHU';
       if (chosen !== 'SHU' && chosen !== 'WU') return;
       const shuSide = chosen === 'SHU' ? side : (side === 'YUANSHAO' ? 'WEI' : 'YUANSHAO');
       const wuSide = shuSide === 'YUANSHAO' ? 'WEI' : 'YUANSHAO';
