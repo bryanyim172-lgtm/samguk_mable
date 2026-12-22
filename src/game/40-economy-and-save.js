@@ -1450,6 +1450,7 @@
     }
 
     function bindStartButtons() {
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 진입');
       // 인라인 onclick에 의존하지 않고 시작 모달에서 직접 이벤트를 연결한다.
       // 모바일 WebView에서 전역 함수 해석/인라인 핸들러가 누락되더라도 선택 UI가 동작하도록 한다.
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
@@ -1489,6 +1490,7 @@
       updateStartConfirmLabel(selectedStartFaction);
       refreshStartContinueBanner();
       setupMinimapInteraction();
+      if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 완료');
     }
 
     if (document.readyState === 'loading') {
