@@ -140,8 +140,8 @@
       if (customSrc) {
         const flipStyle = facing === 'left' ? 'transform:scaleX(-1);' : 'transform:none;';
         return `
-          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="${FACTIONS_META[fKey].name} (${FACTIONS_META[fKey].lord})">
-            <img src="${customSrc}" alt="${FACTIONS_META[fKey].lord}" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated; transform:${facing === 'left' ? 'scaleX(-1)' : 'none'};">
+          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="${window.__GAME_FACTIONS_META[fKey].name} (${window.__GAME_FACTIONS_META[fKey].lord})">
+            <img src="${customSrc}" alt="${window.__GAME_FACTIONS_META[fKey].lord}" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated; transform:${facing === 'left' ? 'scaleX(-1)' : 'none'};">
           </div>
         `;
       }
@@ -152,11 +152,11 @@
         WU:  { helm: '#7f1d1d', plume: '#f87171', armor: '#991b1b', trim: '#fbbf24', skin: '#fdba74' }
       };
       const p = palettes[fKey] || palettes.SHU;
-      const lordName = FACTIONS_META[fKey] ? FACTIONS_META[fKey].lord : '무장';
+      const lordName = window.__GAME_FACTIONS_META[fKey] ? window.__GAME_FACTIONS_META[fKey].lord : '무장';
       const svgFlip = facing === 'left' ? 'transform:scaleX(-1); transform-origin:center;' : 'transform:none;';
 
       return `
-        <div class="relative w-10 h-10 flex items-end justify-center" style="transform:translateY(-100%)" title="${FACTIONS_META[fKey].name} · ${lordName}">
+        <div class="relative w-10 h-10 flex items-end justify-center" style="transform:translateY(-100%)" title="${window.__GAME_FACTIONS_META[fKey].name} · ${lordName}">
           <svg viewBox="0 0 16 16" shape-rendering="crispEdges" style="${svgFlip}" class="w-6 h-6 overflow-visible drop-shadow-[0_2px_0_rgba(44,30,18,0.9)]" aria-label="${lordName}">
             <rect x="7" y="0" width="2" height="2" fill="${p.plume}"/>
             <rect x="9" y="1" width="2" height="1" fill="#ffffff"/>
@@ -331,7 +331,7 @@
               CUSTOM_3D_PIXEL_ASSETS[fac] = '';
               saveCustom3DPixelAssets();
               renderAll();
-              addLog(`🔄 <b>[3D 픽셀 말 초기화]</b> ${FACTIONS_META[fac].name} 보드 말을 기본 16비트 픽셀 무장으로 복원했습니다.`, 'text-[#5c4d3c] font-bold', fac);
+              addLog(`🔄 <b>[3D 픽셀 말 초기화]</b> ${window.__GAME_FACTIONS_META[fac].name} 보드 말을 기본 16비트 픽셀 무장으로 복원했습니다.`, 'text-[#5c4d3c] font-bold', fac);
               closeModal();
             }
           },
@@ -345,7 +345,7 @@
               saveCustom3DPixelAssets();
               renderAll();
               SoundFX.win();
-              addLog(`🧊 <b>[3D 픽셀 말 적용]</b> ${FACTIONS_META[fac].name} 보드 말 캐릭터가 3D 픽셀아트로 교체되었습니다!`, 'text-[#166534] font-bold', fac);
+              addLog(`🧊 <b>[3D 픽셀 말 적용]</b> ${window.__GAME_FACTIONS_META[fac].name} 보드 말 캐릭터가 3D 픽셀아트로 교체되었습니다!`, 'text-[#166534] font-bold', fac);
               closeModal();
             }
           }
