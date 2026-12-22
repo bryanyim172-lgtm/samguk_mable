@@ -2367,6 +2367,7 @@ const GUANDU_200_MAP = (() => {
   };
 })();
 /* Start-screen metadata is initialized before foundation/game modules. */
+window.__GAME_METADATA_READY = false;
 // Classic-script bundle uses hoisted bindings so earlier function declarations cannot hit a TDZ.
 var FACTIONS_META = {
   SHU: {
@@ -2443,6 +2444,8 @@ var SCENARIO_META = {
 // 시작 화면 함수에서 전역 lexical binding의 TDZ 영향을 받지 않도록 명시적으로 노출한다.
 window.__GAME_FACTIONS_META = FACTIONS_META;
 window.__GAME_SCENARIO_META = SCENARIO_META;
+window.__GAME_METADATA_READY = Boolean(window.__GAME_FACTIONS_META && window.__GAME_SCENARIO_META);
+if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-ready'));
 
 
     /* ============================================================================
@@ -3248,7 +3251,7 @@ window.__GAME_SCENARIO_META = SCENARIO_META;
       const picked = ranked[0];
       const tile = state.tiles[picked.edge.to];
       const tileName = tile ? tile.name : `${picked.edge.to + 1}번 길`;
-      addLog(`🧠 <b>[${FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
+      addLog(`🧠 <b>[${window.__GAME_FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
       return picked.edge;
     }
 
@@ -3544,7 +3547,7 @@ window.__GAME_SCENARIO_META = SCENARIO_META;
       });
       if (!silent && newlyClaimedLog.length > 0 && typeof addLog === 'function') {
         newlyClaimedLog.forEach(item => {
-          const meta = FACTIONS_META[item.owner];
+          const meta = window.__GAME_FACTIONS_META[item.owner];
           if (meta) {
             addLog(`🛣️ <b>[연도(連道) 세력권 편입!]</b> ${meta.name}가 <b>[${item.nameA} ↔ ${item.nameB}]</b>을(를) 모두 장악해 연결 가도 ${item.len}칸이 영토로 편입되었습니다! (타 세력 통과 시 관문 통행세 징수)`, `${meta.text} font-bold`, item.owner);
           }
@@ -3616,7 +3619,7 @@ window.__GAME_SCENARIO_META = SCENARIO_META;
       if (!city || city.owner !== factionKey || city.buildingId !== 'b_sanctuary') return;
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       if (!f || !meta) return;
 
       let healedCount = 0;
@@ -3652,7 +3655,7 @@ window.__GAME_SCENARIO_META = SCENARIO_META;
 
       SoundFX.win();
       spawnFloatingEffect(city.centerIdx, `${bObj.icon} ${bObj.name} 완공`, 'gold');
-      addLog(`🏗️ <b>[전용 건물 완공!]</b> ${FACTIONS_META[pKey].name}가 <b>[${city.name} ★${city.level}]</b>에 <b>[${bObj.icon} ${bObj.name}]</b>(${bObj.effectTag})을(를) 건설했습니다!`, 'text-[#166534] font-bold', pKey);
+      addLog(`🏗️ <b>[전용 건물 완공!]</b> ${window.__GAME_FACTIONS_META[pKey].name}가 <b>[${city.name} ★${city.level}]</b>에 <b>[${bObj.icon} ${bObj.name}]</b>(${bObj.effectTag})을(를) 건설했습니다!`, 'text-[#166534] font-bold', pKey);
 
       renderAll();
       if (fromFriendlyModal) {
@@ -4893,7 +4896,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function applyScenarioSetup(scenarioId) {
-      const scenario = SCENARIO_META[scenarioId] || SCENARIO_META.three;
+      const scenario = window.__GAME_SCENARIO_META[scenarioId] || window.__GAME_SCENARIO_META.three;
       state.scenarioId = scenarioId;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${scenario.name} · ${scenario.period}`;
@@ -5181,8 +5184,31 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     window.setBackgroundMusicVolume = setBackgroundMusicVolume;
     initializeBackgroundMusic();
 
+    function waitForGameMetadata(timeoutMs = 5000) {
+      const ready = () => Boolean(window.__GAME_METADATA_READY && window.__GAME_FACTIONS_META && window.__GAME_SCENARIO_META);
+      if (ready()) return Promise.resolve(true);
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = value => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('game-metadata-ready', onReady);
+          clearTimeout(timeoutId);
+          resolve(value);
+        };
+        const onReady = () => finish(ready());
+        const timeoutId = setTimeout(() => finish(ready()), timeoutMs);
+        window.addEventListener('game-metadata-ready', onReady, { once: true });
+      });
+    }
+
     async function startGame(chosenFaction) {
-      if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
+      const metadataReady = await waitForGameMetadata();
+      const factionMetaMap = window.__GAME_FACTIONS_META;
+      if (!metadataReady || !chosenFaction || !factionMetaMap || !factionMetaMap[chosenFaction]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('error', '게임 시작 중단: 메타데이터 초기화가 완료되지 않았습니다.');
+        return;
+      }
       startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
@@ -5264,8 +5290,9 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       hideWorldLoading();
 
-      const meta = FACTIONS_META[chosenFaction];
-      const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+      const meta = factionMetaMap[chosenFaction];
+      const scenarioMetaMap = window.__GAME_SCENARIO_META;
+      const scenarioMeta = scenarioMetaMap[state.scenarioId] || scenarioMetaMap.three;
       addLog(`🗺️ <b>[${scenarioMeta.name} · ${scenarioMeta.period}]</b> 역사 시나리오 전장을 엽니다.`, 'text-[#92400e] font-bold');      addLog(`🚩 <b>${meta.name} (${meta.lord})</b> 진영으로 ${scenarioMeta.name} 천하쟁패를 시작합니다!`, `${meta.text} font-bold`, chosenFaction);
       updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴려 행군하십시오. 🔀 갈림길에서는 무작위(50:50)로 진로가 결정됩니다.');
       autoSaveGame();
@@ -5461,7 +5488,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const castleSvg = getCastleTileArtworkHtml(city, tile);
           const useAtlasCastle = state.worldMap && state.worldMap.id === 'map-warlords-190-v1' &&
             Number(city.width) > 0 && Number(city.height) > 0;
-          const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+          const ownerMeta = city.owner ? window.__GAME_FACTIONS_META[city.owner] : null;
           const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
           const lordName = ownerMeta ? ownerMeta.lord : '중립';
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
@@ -5477,7 +5504,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
           } else if (city.owner) {
-            const m = FACTIONS_META[city.owner];
+            const m = window.__GAME_FACTIONS_META[city.owner];
             borderCls = isCore
               ? `border-2 ${m.border} ${m.bg} castle-tile-3d`
               : `border ${m.border}/75 ${m.subBg} castle-tile-3d`;
@@ -5592,7 +5619,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
-      const meta = FACTIONS_META[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
       const badge = document.getElementById('center-turn-badge');
       badge.innerText = `${meta.name} (${meta.lord}) 차례`;
       badge.className = `px-3 py-0.5 rounded-full bg-[#f6efe2] border border-[#c5a059] ${meta.text} text-[11px] font-black tracking-wide mb-1.5`;
@@ -5789,13 +5816,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             gen.loyalty = next;
           }
         });
-        addLog(`🌿 <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 생존 장수들이 체력 ${healed} 회복, 충성도 총 +${loyaltyRaised} 상승했습니다.`, 'text-[#166534] font-bold', factionKey);
+        addLog(`🌿 <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 생존 장수들이 체력 ${healed} 회복, 충성도 총 +${loyaltyRaised} 상승했습니다.`, 'text-[#166534] font-bold', factionKey);
       } else if (ability.effect === 'attack_buff') {
         f.lordAttackBuff = Math.max(Number(f.lordAttackBuff) || 0, 0.20);
-        addLog(`🐉 <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 다음 공성전 공격력이 20% 상승합니다!`, 'text-[#1e40af] font-bold', factionKey);
+        addLog(`🐉 <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 다음 공성전 공격력이 20% 상승합니다!`, 'text-[#1e40af] font-bold', factionKey);
       } else if (ability.effect === 'defense_buff') {
         f.lordDefenseBuff = Math.max(Number(f.lordDefenseBuff) || 0, 0.20);
-        addLog(`🛡️ <b>[${ability.name}]</b> ${FACTIONS_META[factionKey].name}의 다음 방어 공성전 방어력이 20% 상승합니다!`, 'text-[#991b1b] font-bold', factionKey);
+        addLog(`🛡️ <b>[${ability.name}]</b> ${window.__GAME_FACTIONS_META[factionKey].name}의 다음 방어 공성전 방어력이 20% 상승합니다!`, 'text-[#991b1b] font-bold', factionKey);
       }
       if (!isAI) {
         SoundFX.win();
@@ -5898,7 +5925,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       }
       if (leveled) {
         SoundFX.levelup();
-        const fName = FACTIONS_META[gen.faction]?.name || '';
+        const fName = window.__GAME_FACTIONS_META[gen.faction]?.name || '';
         addLog(`⭐ <b>[장수 승급!]</b> ${fName} <b>${gen.name}</b> 장수가 <b>Lv.${gen.level}</b>로 승급! (무력 ${gen.str} · 지력 ${gen.int} · 최대체력 ${gen.maxHp})`, 'text-[#b8862d] font-bold', gen.faction);
       }
     }
@@ -5913,7 +5940,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         if (f.lossStreak >= 2) {
           const reliefGold = 800 + Math.min(1200, (f.lossStreak - 2) * 400);
           f.gold += reliefGold;
-          const meta = FACTIONS_META[factionKey];
+          const meta = window.__GAME_FACTIONS_META[factionKey];
           addLog(`🕊️ <b>[연패 구제 수당]</b> ${f.lossStreak}연패를 겪은 ${meta.name}에 백성과 후방 호족의 위문 군자금 <b>+${reliefGold.toLocaleString()}냥</b>이 지원되었습니다!`, 'text-[#1e40af] font-bold', factionKey);
         }
       }
@@ -5996,7 +6023,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             if (target) {
               gen.faction = target;
               gen.loyalty = 45;
-              addLog(`💔 <b>[장수 이탈]</b> 충성도가 바닥난 <b>${gen.name}</b>이(가) ${FACTIONS_META[fKey].name}을 떠나 ${FACTIONS_META[target].name}에 귀순했습니다!`, 'text-[#991b1b] font-bold', target);
+              addLog(`💔 <b>[장수 이탈]</b> 충성도가 바닥난 <b>${gen.name}</b>이(가) ${window.__GAME_FACTIONS_META[fKey].name}을 떠나 ${window.__GAME_FACTIONS_META[target].name}에 귀순했습니다!`, 'text-[#991b1b] font-bold', target);
             }
           }
         });
@@ -6150,7 +6177,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (state.day - city.lastTaxDay < 30) return;
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const taxInfo = previewPassByTax(city, factionKey, true);
 
       city.lastTaxDay = state.day;
@@ -6172,7 +6199,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (tile.type === 'road') {
         if (tile.cityApproach) {
           const city = getCityByTile(tile);
-          const owner = city && city.owner ? FACTIONS_META[city.owner].name : '중립';
+          const owner = city && city.owner ? window.__GAME_FACTIONS_META[city.owner].name : '중립';
           addLog('📍 [' + (city ? city.name : tile.name) + ' 성 소속 가도] ' + owner + '의 성에 연결된 점령 판정 지점입니다. 도착 시 성 이벤트가 발생합니다.', 'text-[#8b5e34] font-bold');
           return;
         }
@@ -6190,7 +6217,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const info = getCityGrowthInfo(city);
       const toll = calculateToll(city);
       const taxPreview = previewPassByTax(city, city.owner || state.playerFaction);
-      const ownerMeta = city.owner ? FACTIONS_META[city.owner] : null;
+      const ownerMeta = city.owner ? window.__GAME_FACTIONS_META[city.owner] : null;
       const ownerBadge = ownerMeta
         ? `<span class="px-2 py-0.5 rounded ${ownerMeta.badge} text-white font-black text-[11px]">${ownerMeta.name} (${ownerMeta.lord})</span>`
         : `<span class="px-2 py-0.5 rounded bg-[#786550] text-white font-bold text-[11px]">중립 (무주지)</span>`;
@@ -6369,7 +6396,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
       if (stratId === 'march_pick') {
         addLog(`⚡ <b>[신속 행군]</b> 책략을 발동하여 정확히 <b>${chosenSteps}칸</b> 전진합니다!`, 'text-[#1e40af] font-bold', pKey);
-        updateCenterStatus(`${FACTIONS_META[pKey].name} 신속 행군`, `${chosenSteps}칸 지정 이동!`, `⚡ ${chosenSteps}칸`, false);
+        updateCenterStatus(`${window.__GAME_FACTIONS_META[pKey].name} 신속 행군`, `${chosenSteps}칸 지정 이동!`, `⚡ ${chosenSteps}칸`, false);
         setTimeout(() => moveTokenStepByStep(pKey, chosenSteps, false), 350);
       } else {
         const d1 = Math.floor(Math.random() * 6) + 1;
@@ -6377,7 +6404,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const d3 = Math.floor(Math.random() * 6) + 1;
         const total = d1 + d2 + d3;
         addLog(`🐎 <b>[천리마 질주]</b> 주사위 3개(${d1}+${d2}+${d3}) 합산 <b>${total}칸</b> 초고속 행군!`, 'text-[#166534] font-bold', pKey);
-        updateCenterStatus(`${FACTIONS_META[pKey].name} 천리마 질주`, `${d1} + ${d2} + ${d3} = ${total}칸 이동!`, `🎲 ${d1}+${d2}+${d3}`, false);
+        updateCenterStatus(`${window.__GAME_FACTIONS_META[pKey].name} 천리마 질주`, `${d1} + ${d2} + ${d3} = ${total}칸 이동!`, `🎲 ${d1}+${d2}+${d3}`, false);
         setTimeout(() => moveTokenStepByStep(pKey, total, false), 350);
       }
     }
@@ -6392,7 +6419,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const actingFaction = state.factions[factionKey];
       if (!actingFaction || actingFaction.isNeutralLord || actingFaction.canTakeTurn === false || !state.turnOrder.includes(factionKey)) {
         if (actingFaction && actingFaction.isNeutralLord) {
-          addLog(`🛡️ [중립 군주 규칙] ${FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
+          addLog(`🛡️ [중립 군주 규칙] ${window.__GAME_FACTIONS_META[factionKey].lord}은(는) 독자 행동을 하지 않고 보유 성만 수비합니다.`, 'text-[#0f766e] font-bold', factionKey);
         }
         state.phase = 'IDLE';
         return;
@@ -6401,7 +6428,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       renderAll();
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
       const total = d1 + d2;
@@ -6673,13 +6700,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const movingFaction = state.factions[factionKey];
       if (!movingFaction || movingFaction.isNeutralLord || movingFaction.canMove === false) {
         if (movingFaction && movingFaction.isNeutralLord) {
-          addLog(`🛡️ [중립 군주 수비] ${FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
+          addLog(`🛡️ [중립 군주 수비] ${window.__GAME_FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
         }
         return;
       }
       state.phase = 'MOVING';
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       let remaining = steps;
       if (state.cameraFollow) centerCameraOnTile(f.pos, false);
       renderAll();
@@ -6818,7 +6845,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         if (!t) return '';
         if (t.type === 'city' || t.cityApproach) {
           const c = getCityByTile(t);
-          const ownerTag = c.owner ? `${FACTIONS_META[c.owner].short}나라` : '중립';
+          const ownerTag = c.owner ? `${window.__GAME_FACTIONS_META[c.owner].short}나라` : '중립';
           return `${t.name} ★${c.level} (${ownerTag} · ${getZonePartLabel(t)})`;
         }
         if (t.type === 'facility') return `${t.name} (특수 시설)`;
@@ -6898,7 +6925,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
       const currentKey = state.turnOrder[state.turnIndex];
       const currentF = state.factions[currentKey];
-      const currentMeta = FACTIONS_META[currentKey];
+      const currentMeta = window.__GAME_FACTIONS_META[currentKey];
 
       if (state.hasDoubleBonus && currentF && !currentF.eliminated && currentF.illDays <= 0) {
         state.hasDoubleBonus = false;
@@ -6956,7 +6983,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
       const activeKey = state.turnOrder[state.turnIndex];
       const activeF = state.factions[activeKey];
-      const meta = FACTIONS_META[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
 
       renderAll();
       centerCameraOnActive(false);
@@ -7037,7 +7064,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
-          addLog(`💰 <b>[결산 배당]</b> ${FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
+          addLog(`💰 <b>[결산 배당]</b> ${window.__GAME_FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
         }
       });
       processGeneralLoyalty();
@@ -7054,7 +7081,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           state.cities.forEach(c => {
             if (c.owner === fKey) c.owner = null;
           });
-          addLog(`💀 <b>[세력 멸망]</b> ${FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
+          addLog(`💀 <b>[세력 멸망]</b> ${window.__GAME_FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
         }
       });
 
@@ -7112,7 +7139,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       } else if (areFactionsAllied(factionKey, city.owner)) {
         if (isPlayer) openAlliedCityTransitModal(city, tile);
         else {
-          addLog(`🤝 <b>[동맹 통행]</b> ${FACTIONS_META[factionKey].name}가 동맹군 ${FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
+          addLog(`🤝 <b>[동맹 통행]</b> ${window.__GAME_FACTIONS_META[factionKey].name}가 동맹군 ${window.__GAME_FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
           setTimeout(() => endTurn(), getStepDelay(450));
         }
       } else {
@@ -7124,7 +7151,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function handleTileArrival(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
@@ -7138,7 +7165,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           spawnFloatingEffect(tileIdx, `연도 보급 +${supplyGold.toLocaleString()}냥`, 'gold');
           addLog(`🚩 <b>[아군 연도 보급]</b> ${meta.name} 영토 회랑(${tileIdx + 1}번)에서 현지 군량 보급 <b>+${supplyGold.toLocaleString()}냥</b>을 지원받았습니다!`, `${meta.text} font-bold`, factionKey);
         } else if (tile.roadOwner && tile.roadOwner !== factionKey && !areFactionsAllied(factionKey, tile.roadOwner)) {
-          const ownerMeta = FACTIONS_META[tile.roadOwner];
+          const ownerMeta = window.__GAME_FACTIONS_META[tile.roadOwner];
           const hasOrigHuyan = Array.isArray(f.treasures) && f.treasures.includes('t_huyan');
           const hasRepHuyan = Array.isArray(f.replicas) && f.replicas.includes('r_huyan');
 
@@ -7208,7 +7235,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function triggerRoadMiniGame(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const games = ['rps', 'ladder', 'lottery', 'roulette', 'alkkagi'];
       const gameType = games[Math.floor(Math.random() * games.length)];
@@ -8071,7 +8098,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
        ---------------------------------------------------------------------------- */
     function triggerRoadRandomEvent(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const hasTaiping = f.treasures.includes('t_taiping');
 
@@ -8286,7 +8313,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               recalcCityGrade(city);
               recalculateRoadCorridors(false);
               SoundFX.win();
-              addLog(`🚩 ${FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🚩 ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
               renderAll();
               openFriendlyCityModal(city, tile);
             }
@@ -8440,7 +8467,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function openAlliedCityTransitModal(city, tile) {
       state.phase = 'MODAL';
       const ownerKey = city.owner;
-      const ownerMeta = FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
+      const ownerMeta = window.__GAME_FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
       const zoneLabel = getZonePartLabel(tile);
       openModal(
         `동맹 영지 · ${city.name} (★${city.level})`,
@@ -8462,7 +8489,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const pKey = state.playerFaction;
       const defKey = city.owner;
       const pF = state.factions[pKey];
-      const defMeta = FACTIONS_META[defKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const toll = calculateToll(city);
       const strat = getStrategistInfo(pKey);
       const zoneLabel = getZonePartLabel(tile);
@@ -8521,7 +8548,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             action: () => {
               if (!tryPayCityToll(pKey, city)) return;
               SoundFX.coin();
-              addLog(`💰 ${FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
+              addLog(`💰 ${window.__GAME_FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
               endTurn();
             }
           },
@@ -8549,8 +8576,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (targetList.length > 0) {
         const traitor = targetList[Math.floor(Math.random() * targetList.length)];
         traitor.faction = captorKey;
-        const vName = FACTIONS_META[victimKey].name;
-        const cName = FACTIONS_META[captorKey].name;
+        const vName = window.__GAME_FACTIONS_META[victimKey].name;
+        const cName = window.__GAME_FACTIONS_META[captorKey].name;
         addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수가 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
 
         if (victimKey === state.playerFaction) {
@@ -8596,8 +8623,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function resolveStratagemExecution(attKey, defKey, stratId, city) {
       const attF = state.factions[attKey];
       const defF = state.factions[defKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const item = STRATAGEM_CATALOG.find(s => s.id === stratId);
@@ -8644,8 +8671,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     function applyDebuffStratagem(winnerKey, loserKey, stratId, city, mult) {
       const winF = state.factions[winnerKey];
       const loseF = state.factions[loserKey];
-      const winMeta = FACTIONS_META[winnerKey];
-      const loseMeta = FACTIONS_META[loserKey];
+      const winMeta = window.__GAME_FACTIONS_META[winnerKey];
+      const loseMeta = window.__GAME_FACTIONS_META[loserKey];
 
       if (stratId === 'ambush') {
         const rate = Math.min(0.55, 0.30 * mult);
@@ -8755,7 +8782,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             <div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/45">
               <div class="text-[10px] text-[#991b1b] font-black">적군 방어 대표 장수</div>
               <div class="flex justify-between items-center mt-1">
-                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${FACTIONS_META[defKey].name})</span>
+                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${window.__GAME_FACTIONS_META[defKey].name})</span>
                 <span class="text-xs text-[#991b1b] font-black">유효무력 ${defEff} · 체력 ${defGen.hp}/${defGen.maxHp}</span>
               </div>
               <div class="text-[11px] text-[#5c4d3c] mt-0.5">기본무력 ${defGen.str} · 지력 ${defGen.int} · 무기: ${getWeaponName(defGen.weapon)}</div>
@@ -8775,7 +8802,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function openPlayerDefenseDuelModal(aiKey, aiGen, city) {
       state.phase = 'MODAL';
-      const aiMeta = FACTIONS_META[aiKey];
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
       const aiF = state.factions[aiKey];
       const aiEff = getEffectiveStrength(aiGen);
       const mySubs = state.generals.filter(g => g.faction === state.playerFaction && !g.isLord && g.hp > 0);
@@ -8821,7 +8848,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             label: '일기토 포기 (통행료 면제)',
             cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold',
             action: () => {
-              addLog(`🏳️ ${FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
+              addLog(`🏳️ ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
               endTurn();
             }
           }
@@ -9054,8 +9081,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function playDuelClimaxSequence(attGen, defGen, onComplete) {
       state.phase = 'MODAL';
-      const attMeta = FACTIONS_META[attGen.faction] || FACTIONS_META.SHU;
-      const defMeta = FACTIONS_META[defGen.faction] || FACTIONS_META.WEI;
+      const attMeta = window.__GAME_FACTIONS_META[attGen.faction] || window.__GAME_FACTIONS_META.SHU;
+      const defMeta = window.__GAME_FACTIONS_META[defGen.faction] || window.__GAME_FACTIONS_META.WEI;
       const wName = getWeaponName(attGen.weapon);
       const weaponPhrase = wName !== '없음' ? `<b>[${wName}]</b>을(를) 휘두르며` : '기합과 함께';
 
@@ -9152,8 +9179,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function renderDuelVersusCard(leftGen, leftFactionKey, rightGen, rightFactionKey, leftWon, troopDeltaText, leftBefore, rightBefore, leftExpGain, rightExpGain) {
-      const lMeta = FACTIONS_META[leftFactionKey];
-      const rMeta = FACTIONS_META[rightFactionKey];
+      const lMeta = window.__GAME_FACTIONS_META[leftFactionKey];
+      const rMeta = window.__GAME_FACTIONS_META[rightFactionKey];
 
       const buildSide = (side, gen, meta, won, before) => {
         const b = before || captureDuelSnapshot(gen);
@@ -9435,21 +9462,21 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (!NEUTRAL_FACTION_META[defKey]) return;
       const remainingCities = state.cities.filter(c => c.owner === defKey).length;
       if (remainingCities > 0) {
-        addLog(`🛡️ <b>[중립 군주 수성]</b> ${FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
+        addLog(`🛡️ <b>[중립 군주 수성]</b> ${window.__GAME_FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
         return;
       }
       const neutral = state.factions[defKey];
       if (neutral) neutral.eliminated = true;
       const surrendered = state.generals.filter(g => g.faction === defKey && g.hp > 0);
       surrendered.forEach(g => { g.faction = attKey; g.loyalty = Math.max(55, Number(g.loyalty) || 0); });
-      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 생존 장수 ${surrendered.length}명이 ${FACTIONS_META[attKey].name}에 투항했습니다!`, 'text-[#166534] font-bold', attKey);
+      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${window.__GAME_FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 생존 장수 ${surrendered.length}명이 ${window.__GAME_FACTIONS_META[attKey].name}에 투항했습니다!`, 'text-[#166534] font-bold', attKey);
     }
 
     function executeSiege(attKey, city) {
       const defKey = city.owner;
       const attF = state.factions[attKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const involvesPlayer = (attKey === state.playerFaction || defKey === state.playerFaction);
@@ -9763,7 +9790,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const alreadyOwned = Array.isArray(pF.replicas) && pF.replicas.includes(rep.id);
           const ok = !alreadyOwned && pF.gold >= rep.cost;
           const origHolder = findTreasureHolderFaction(rep.baseId);
-          const holderBadge = origHolder ? ` · 원본:${FACTIONS_META[origHolder].short}` : ' · 원본미출현';
+          const holderBadge = origHolder ? ` · 원본:${window.__GAME_FACTIONS_META[origHolder].short}` : ' · 원본미출현';
           return `
             <div class="p-2.5 rounded-xl bg-[#faf5ff] border border-[#9333ea]/40 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -10129,7 +10156,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           } else if (owned) {
             statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#991b1b] text-white">내 보유(유일)</span>`;
           } else if (holder) {
-            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#786550] text-white">${FACTIONS_META[holder].name} 보유</span>`;
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#786550] text-white">${window.__GAME_FACTIONS_META[holder].name} 보유</span>`;
           } else {
             statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-[#cbb99b] text-[#5c4d3c]">미출현(이벤트)</span>`;
           }
@@ -10175,7 +10202,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         }
       }
 
-      openModal('장수 · 책략 · 보물 · 영지', `${FACTIONS_META[pKey].name} 전력 및 천하 기보 현황`, tabBar + contentHtml, [
+      openModal('장수 · 책략 · 보물 · 영지', `${window.__GAME_FACTIONS_META[pKey].name} 전력 및 천하 기보 현황`, tabBar + contentHtml, [
         { label: '닫기', cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => closeModal() }
       ]);
     }
@@ -10214,7 +10241,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
        ============================================================================ */
     function handleAINeutralCity(aiKey, city) {
       const f = state.factions[aiKey];
-      const meta = FACTIONS_META[aiKey];
+      const meta = window.__GAME_FACTIONS_META[aiKey];
       const aiStyle = getAILordStyle(aiKey);
       if (f.gold >= city.buyCost + aiStyle.reserveGold) {
         f.gold -= city.buyCost;
@@ -10230,7 +10257,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function handleAIFriendlyCity(aiKey, city) {
       const f = state.factions[aiKey];
-      const meta = FACTIONS_META[aiKey];
+      const meta = window.__GAME_FACTIONS_META[aiKey];
       const minGarrison = city.isCapital ? 4500 : 2200;
 
       if (f.troops < 3500 && city.troops > minGarrison) {
@@ -10260,13 +10287,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function handleAIEnemyCity(aiKey, city) {
       if (areFactionsAllied(aiKey, city && city.owner)) {
-        addLog(`🤝 <b>[동맹 통행]</b> ${FACTIONS_META[aiKey].name}가 동맹군 ${FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 무료 통과했습니다.`, 'text-[#1e40af] font-bold', aiKey);
+        addLog(`🤝 <b>[동맹 통행]</b> ${window.__GAME_FACTIONS_META[aiKey].name}가 동맹군 ${window.__GAME_FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 무료 통과했습니다.`, 'text-[#1e40af] font-bold', aiKey);
         setTimeout(() => endTurn(), getStepDelay(450));
         return;
       }
       const aiF = state.factions[aiKey];
       const defKey = city.owner;
-      const aiMeta = FACTIONS_META[aiKey];
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
       const toll = calculateToll(city);
 
       const plotCandidates = ['beauty', 'chain', 'ambush', 'plot', 'steal'];
@@ -10349,7 +10376,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function handleAIFacility(aiKey, tile) {
       const f = state.factions[aiKey];
-      const meta = FACTIONS_META[aiKey];
+      const meta = window.__GAME_FACTIONS_META[aiKey];
 
       if (tile.subtype === 'barracks') {
         if (f.troops < 6000 && f.gold >= 3000) {
@@ -10522,7 +10549,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (latest && latest.data) {
         const d = latest.data;
         const pKey = String(d.playerFaction).toUpperCase();
-        const meta = FACTIONS_META[pKey] || FACTIONS_META.SHU;
+        const meta = window.__GAME_FACTIONS_META[pKey] || window.__GAME_FACTIONS_META.SHU;
         const cityCnt = Array.isArray(d.cities) ? d.cities.filter(c => c.owner === pKey).length : 0;
         infoEl.innerText = `제${d.day || 1}일 · ${meta.name}(${meta.lord}) · 성 ${cityCnt}개`;
         box.classList.remove('hidden');
@@ -10533,7 +10560,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function saveGameToSlot(slotKey, silent = false) {
       if (!state.factions || !state.factions[state.playerFaction]) return false;
-      const meta = FACTIONS_META[state.playerFaction];
+      const meta = window.__GAME_FACTIONS_META[state.playerFaction];
 
       const payload = {
         savedAt: Date.now(),
@@ -10584,7 +10611,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       if (!saved || typeof saved !== 'object') return false;
       // 저장 당시 시나리오 기준으로 검증해야 한다. 관도대전은 군웅할거와 별도 월드맵 노드를 사용한다.
       // 이전 버전 저장 파일처럼 scenarioId가 없거나 알 수 없는 경우에만 삼국정립 지도로 호환 처리한다.
-      const scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
+      const scenarioId = window.__GAME_SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
       const validFactions = scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
       const expectedTileCount = scenarioId === 'warlords'
         ? WARLORDS_190_MAP.nodes.length
@@ -10633,8 +10660,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       closeModal();
 
       const pKey = String(saved.playerFaction).toUpperCase();
-      state.playerFaction = FACTIONS_META[pKey] ? pKey : 'SHU';
-      state.scenarioId = SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
+      state.playerFaction = window.__GAME_FACTIONS_META[pKey] ? pKey : 'SHU';
+      state.scenarioId = window.__GAME_SCENARIO_META[saved.scenarioId] ? saved.scenarioId : 'three';
       window.selectedScenarioId = state.scenarioId;
       state.turnOrder = Array.isArray(saved.turnOrder) && saved.turnOrder.length === (state.scenarioId === 'guandu' ? 4 : 3)
         ? saved.turnOrder.map(k => String(k).toUpperCase())
@@ -10683,7 +10710,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const mapShapeChanged = saved.tiles.length !== expectedTileCount;
       if (mapShapeChanged) {
         state.tiles = baseWorld.tiles;
-        const scenarioDefinition = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+        const scenarioDefinition = window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three;
         state.cities = baseWorld.cities.map(bc => ({
           ...bc,
           owner:Object.prototype.hasOwnProperty.call(scenarioDefinition.owners,bc.id) ? scenarioDefinition.owners[bc.id] : null,
@@ -10691,7 +10718,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         }));
         (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(k => {
           if (state.factions[k].pos >= expectedTileCount) {
-            const scenarioStarts = (SCENARIO_META[state.scenarioId] || SCENARIO_META.three).starts;
+            const scenarioStarts = (window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three).starts;
             state.factions[k].pos = scenarioStarts[k] !== undefined ? scenarioStarts[k] : (k === 'SHU' ? 60 : k === 'WEI' ? 0 : 30);
             state.factions[k].prevPos = null;
           }
@@ -10725,7 +10752,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           ZHANGYANG:['g_zhangyang','g_yangchou','g_xuehong'],
           LIUDAI:['g_liudai','g_qiaomao','g_wanggong']
         };
-        (SCENARIO_META.warlords.neutrals || []).forEach(key => {
+        (window.__GAME_SCENARIO_META.warlords.neutrals || []).forEach(key => {
           const city=state.cities.find(item=>item.owner===key);
           if (!state.factions[key]) state.factions[key]=createNeutralFactionState(key,city);
           scenarioNeutralRoster[key].forEach(id=>{
@@ -10741,7 +10768,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       state.roadCorridors = buildRoadCorridors(state.tiles);
       recalculateRoadCorridors(true);
       state.neutralFactionKeys = NEUTRAL_FACTION_KEYS.filter(key => state.factions[key] && state.factions[key].isNeutralLord);
-      const loadedScenario = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
+      const loadedScenario = window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three;
       const mapLabel = document.getElementById('scenario-map-label');
       if (mapLabel) mapLabel.textContent = `${loadedScenario.name} · ${loadedScenario.period}`;
 
@@ -10768,11 +10795,11 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       }, 50);
 
       const activeKey = state.turnOrder[state.turnIndex];
-      const activeMeta = FACTIONS_META[activeKey] || FACTIONS_META[state.playerFaction];
+      const activeMeta = window.__GAME_FACTIONS_META[activeKey] || window.__GAME_FACTIONS_META[state.playerFaction];
       const label = slotKey === 'auto' ? '자동 저장' : `수동 슬롯 ${slotKey.replace('slot', '')}`;
 
       SoundFX.win();
-      addLog(`📂 <b>[${label} 불러오기]</b> 제 ${state.day} 일 · ${FACTIONS_META[state.playerFaction].name} 전황을 이어서 진행합니다!`, 'text-[#1e40af] font-bold', state.playerFaction);
+      addLog(`📂 <b>[${label} 불러오기]</b> 제 ${state.day} 일 · ${window.__GAME_FACTIONS_META[state.playerFaction].name} 전황을 이어서 진행합니다!`, 'text-[#1e40af] font-bold', state.playerFaction);
 
       if (activeKey === state.playerFaction) {
         updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
@@ -10851,7 +10878,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
         if (saved && saved.playerFaction && saved.factions) {
           const pKey = String(saved.playerFaction).toUpperCase();
-          const m = FACTIONS_META[pKey] || FACTIONS_META.SHU;
+          const m = window.__GAME_FACTIONS_META[pKey] || window.__GAME_FACTIONS_META.SHU;
           const pf = saved.factions[pKey] || {};
           const cityCnt = Array.isArray(saved.cities) ? saved.cities.filter(c => c.owner === pKey).length : 0;
 
@@ -10942,15 +10969,18 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     /* ============================================================================
        15. 2단계 군주 선택 & 초기화 바인딩
        ============================================================================ */
-    // 시작 선택 UI는 같은 번들 안의 메타데이터를 명시적으로 다시 연결한다.
-    window.__GAME_FACTIONS_META = FACTIONS_META;
-    window.__GAME_SCENARIO_META = SCENARIO_META;
+    // 메타데이터는 00-start-metadata.js에서 한 번만 초기화한다. 여기서 재할당하지 않는다.
     window.__selectedStartFaction = window.__selectedStartFaction || 'SHU';
     window.selectedScenarioId = window.selectedScenarioId || 'warlords';
 
     function selectStartScenario(scenarioId) {
+      const scenarioMetaMap = window.__GAME_SCENARIO_META;
+      if (!window.__GAME_METADATA_READY || !scenarioMetaMap) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '시나리오 메타데이터 초기화 대기 중');
+        return;
+      }
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 진입: ' + scenarioId);
-      if (!SCENARIO_META[scenarioId]) {
+      if (!window.__GAME_SCENARIO_META[scenarioId]) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 시나리오 ID: ' + scenarioId);
         return;
       }
@@ -10965,7 +10995,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         chosen.classList.add('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
       }
       const desc = document.getElementById('scenario-description');
-      if (desc) desc.innerHTML = `<b>${SCENARIO_META[scenarioId].name} · ${SCENARIO_META[scenarioId].period}</b><br>${SCENARIO_META[scenarioId].desc}`;
+      if (desc) desc.innerHTML = `<b>${window.__GAME_SCENARIO_META[scenarioId].name} · ${window.__GAME_SCENARIO_META[scenarioId].period}</b><br>${window.__GAME_SCENARIO_META[scenarioId].desc}`;
       // v100: 시작 화면의 본진 표기는 선택한 시나리오의 실제 소유 성과 일치시킨다.
       const baseLabels = {
         warlords:{SHU:'평원',WEI:'진류',WU:'하비'},
@@ -10992,8 +11022,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     window.selectStartScenario = selectStartScenario;
 
     function selectStartFaction(faction) {
+      const factionMetaMap = window.__GAME_FACTIONS_META;
+      if (!window.__GAME_METADATA_READY || !factionMetaMap) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '군주 메타데이터 초기화 대기 중');
+        return;
+      }
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartFaction 진입: ' + faction);
-      if (!FACTIONS_META[faction]) {
+      if (!window.__GAME_FACTIONS_META[faction]) {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
         return;
       }
@@ -11092,7 +11127,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
 
     function updateStartConfirmLabel(faction) {
       const confirmBtn = document.getElementById('btn-confirm-start');
-      const meta = FACTIONS_META[faction];
+      const meta = window.__GAME_FACTIONS_META[faction];
       if (!confirmBtn || !meta) return;
       confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
       confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
@@ -11100,6 +11135,17 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
     }
 
     function bindStartButtons() {
+      if (!window.__GAME_METADATA_READY || !window.__GAME_FACTIONS_META || !window.__GAME_SCENARIO_META) {
+        if (!window.__GAME_START_BIND_WAITING) {
+          window.__GAME_START_BIND_WAITING = true;
+          window.addEventListener('game-metadata-ready', () => {
+            window.__GAME_START_BIND_WAITING = false;
+            bindStartButtons();
+          }, { once: true });
+        }
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', '메타데이터 초기화 완료 이벤트 대기');
+        return;
+      }
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'bindStartButtons 진입');
       // 인라인 onclick에 의존하지 않고 시작 모달에서 직접 이벤트를 연결한다.
       // 모바일 WebView에서 전역 함수 해석/인라인 핸들러가 누락되더라도 선택 UI가 동작하도록 한다.
@@ -11366,8 +11412,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       if (customSrc) {
         const flipStyle = facing === 'left' ? 'transform:scaleX(-1);' : 'transform:none;';
         return `
-          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="${FACTIONS_META[fKey].name} (${FACTIONS_META[fKey].lord})">
-            <img src="${customSrc}" alt="${FACTIONS_META[fKey].lord}" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated; transform:${facing === 'left' ? 'scaleX(-1)' : 'none'};">
+          <div class="relative w-10 h-10 flex items-center justify-center pointer-events-none z-20" style="transform:translateY(-100%)" title="${window.__GAME_FACTIONS_META[fKey].name} (${window.__GAME_FACTIONS_META[fKey].lord})">
+            <img src="${customSrc}" alt="${window.__GAME_FACTIONS_META[fKey].lord}" class="w-10 h-10 object-contain drop-shadow-[0_2px_1px_rgba(29,22,16,0.95)]" style="image-rendering:pixelated; transform:${facing === 'left' ? 'scaleX(-1)' : 'none'};">
           </div>
         `;
       }
@@ -11378,11 +11424,11 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
         WU:  { helm: '#7f1d1d', plume: '#f87171', armor: '#991b1b', trim: '#fbbf24', skin: '#fdba74' }
       };
       const p = palettes[fKey] || palettes.SHU;
-      const lordName = FACTIONS_META[fKey] ? FACTIONS_META[fKey].lord : '무장';
+      const lordName = window.__GAME_FACTIONS_META[fKey] ? window.__GAME_FACTIONS_META[fKey].lord : '무장';
       const svgFlip = facing === 'left' ? 'transform:scaleX(-1); transform-origin:center;' : 'transform:none;';
 
       return `
-        <div class="relative w-10 h-10 flex items-end justify-center" style="transform:translateY(-100%)" title="${FACTIONS_META[fKey].name} · ${lordName}">
+        <div class="relative w-10 h-10 flex items-end justify-center" style="transform:translateY(-100%)" title="${window.__GAME_FACTIONS_META[fKey].name} · ${lordName}">
           <svg viewBox="0 0 16 16" shape-rendering="crispEdges" style="${svgFlip}" class="w-6 h-6 overflow-visible drop-shadow-[0_2px_0_rgba(44,30,18,0.9)]" aria-label="${lordName}">
             <rect x="7" y="0" width="2" height="2" fill="${p.plume}"/>
             <rect x="9" y="1" width="2" height="1" fill="#ffffff"/>
@@ -11557,7 +11603,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
               CUSTOM_3D_PIXEL_ASSETS[fac] = '';
               saveCustom3DPixelAssets();
               renderAll();
-              addLog(`🔄 <b>[3D 픽셀 말 초기화]</b> ${FACTIONS_META[fac].name} 보드 말을 기본 16비트 픽셀 무장으로 복원했습니다.`, 'text-[#5c4d3c] font-bold', fac);
+              addLog(`🔄 <b>[3D 픽셀 말 초기화]</b> ${window.__GAME_FACTIONS_META[fac].name} 보드 말을 기본 16비트 픽셀 무장으로 복원했습니다.`, 'text-[#5c4d3c] font-bold', fac);
               closeModal();
             }
           },
@@ -11571,7 +11617,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
               saveCustom3DPixelAssets();
               renderAll();
               SoundFX.win();
-              addLog(`🧊 <b>[3D 픽셀 말 적용]</b> ${FACTIONS_META[fac].name} 보드 말 캐릭터가 3D 픽셀아트로 교체되었습니다!`, 'text-[#166534] font-bold', fac);
+              addLog(`🧊 <b>[3D 픽셀 말 적용]</b> ${window.__GAME_FACTIONS_META[fac].name} 보드 말 캐릭터가 3D 픽셀아트로 교체되었습니다!`, 'text-[#166534] font-bold', fac);
               closeModal();
             }
           }
