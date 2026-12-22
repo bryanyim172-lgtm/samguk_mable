@@ -702,7 +702,7 @@
                 <span class="castle-info-city">${city.name}</span>
               </div>
               <div class="castle-info-detail castle-info-lord">${lordName}</div>
-              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
+              <div class="castle-info-detail castle-info-troops">성 LV.${Number(city.level) || 1} · 병력 ${troopCount}</div>
             </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
