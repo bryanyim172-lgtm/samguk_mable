@@ -235,7 +235,7 @@ const WARLORDS_190_MAP = (() => {
  connect('city-c_xuzhou','r_xiapi_road','city-c_xiapi','서주 남쪽 길',1);
  connect('city-c_pingyuan','r_puyang_road','city-c_puyang','복양 북동로',1);
  connect('city-c_puyang','r_chenliu_road','city-c_chenliu','연주 동서로',1);
- connect('city-c_chenliu','r_xuchang_road','city-c_xuchang','허창 북쪽 관도',1);
+ edge(nodeById['city-c_chenliu'],nodeById['r_xuchang_road'],'진류·허창 북쪽 관도');
  connect('city-c_chenliu','r_wancheng_road','city-c_wancheng','완성 북동로',1.1);
   // v191: 하비 남쪽 바다 방향으로 이어지던 회수 북안 우회 가도는 제거한다.
  connect('start-liubei','r_liubei_road','city-c_pingyuan','평원 야영로',1);
