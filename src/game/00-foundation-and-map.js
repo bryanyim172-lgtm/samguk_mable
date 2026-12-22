@@ -802,7 +802,7 @@
       const picked = ranked[0];
       const tile = state.tiles[picked.edge.to];
       const tileName = tile ? tile.name : `${picked.edge.to + 1}번 길`;
-      addLog(`🧠 <b>[${FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
+      addLog(`🧠 <b>[${window.__GAME_FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
       return picked.edge;
     }
 
@@ -1098,7 +1098,7 @@
       });
       if (!silent && newlyClaimedLog.length > 0 && typeof addLog === 'function') {
         newlyClaimedLog.forEach(item => {
-          const meta = FACTIONS_META[item.owner];
+          const meta = window.__GAME_FACTIONS_META[item.owner];
           if (meta) {
             addLog(`🛣️ <b>[연도(連道) 세력권 편입!]</b> ${meta.name}가 <b>[${item.nameA} ↔ ${item.nameB}]</b>을(를) 모두 장악해 연결 가도 ${item.len}칸이 영토로 편입되었습니다! (타 세력 통과 시 관문 통행세 징수)`, `${meta.text} font-bold`, item.owner);
           }
@@ -1170,7 +1170,7 @@
       if (!city || city.owner !== factionKey || city.buildingId !== 'b_sanctuary') return;
 
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       if (!f || !meta) return;
 
       let healedCount = 0;
@@ -1206,7 +1206,7 @@
 
       SoundFX.win();
       spawnFloatingEffect(city.centerIdx, `${bObj.icon} ${bObj.name} 완공`, 'gold');
-      addLog(`🏗️ <b>[전용 건물 완공!]</b> ${FACTIONS_META[pKey].name}가 <b>[${city.name} ★${city.level}]</b>에 <b>[${bObj.icon} ${bObj.name}]</b>(${bObj.effectTag})을(를) 건설했습니다!`, 'text-[#166534] font-bold', pKey);
+      addLog(`🏗️ <b>[전용 건물 완공!]</b> ${window.__GAME_FACTIONS_META[pKey].name}가 <b>[${city.name} ★${city.level}]</b>에 <b>[${bObj.icon} ${bObj.name}]</b>(${bObj.effectTag})을(를) 건설했습니다!`, 'text-[#166534] font-bold', pKey);
 
       renderAll();
       if (fromFriendlyModal) {
