@@ -2353,7 +2353,7 @@ const GUANDU_200_MAP = (() => {
   return {
     id:'map-guandu-200-v2',schemaVersion:2,size:{columns,rows},nodes,edges,cities,
     terrain:{cellSize:1,columns,rows,cells:terrainCells},decor,facilities,
-    artDataUri:'',artUrl:'',starts,
+    artDataUri:'',artUrl:'https://raw.githubusercontent.com/bryanyim172-lgtm/samguk_mable/ai/chatgpt-development/src/assets/maps/guandu-background.png',starts,
     metadata:{
       period:'서기 200년',region:'황하 중류·관도 평야·기주 남부·연주·서주',
       strategicSites,strategicRoutes:[
@@ -4163,9 +4163,9 @@ if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-
       const layer = document.createElementNS(ns, 'g');
       const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
       const artDataUri = state.worldMap.artDataUri || '';
-      if (artDataUri) {
+      const artUrl = state.worldMap.artUrl || artDataUri;
+      if (artUrl) {
         const mapArt = document.createElementNS(ns, 'image');
-        const artUrl = state.worldMap.artUrl || artDataUri;
         mapArt.setAttribute('href', artUrl);
         mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artUrl);
         mapArt.setAttribute('data-worldmap-art-status', 'loading');
@@ -4174,7 +4174,7 @@ if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-
           updateWorldMapRenderDiagnostic();
         }, { once: true });
         mapArt.addEventListener('error', () => {
-          if (artUrl !== artDataUri) {
+          if (artDataUri && artUrl !== artDataUri) {
             mapArt.setAttribute('href', artDataUri);
             mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
             mapArt.setAttribute('data-worldmap-art-status', 'fallback');
@@ -4229,7 +4229,7 @@ if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-
         const points=[tl,edgeMid(x,y,'h'),tr,edgeMid(x+1,y,'v'),br,edgeMid(x,y+1,'h'),bl,edgeMid(x,y,'v')];
         return points.map((p,i)=>(i?'L ':'M ')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+' Z';
       };
-      if (!artDataUri) {
+      if (!artUrl) {
         terrainCells.forEach(cell => {
           const shape = document.createElementNS(ns, 'path');
           shape.setAttribute('d', polygonForCell(cell));
@@ -4248,7 +4248,7 @@ if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-
         path.setAttribute('shape-rendering', 'crispEdges');
         parent.appendChild(path);
       };
-      (artDataUri ? [] : (state.worldMap.decor || [])).forEach(item => {
+      (artUrl ? [] : (state.worldMap.decor || [])).forEach(item => {
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
