@@ -1714,9 +1714,9 @@
       const layer = document.createElementNS(ns, 'g');
       const terrainCells = state.worldMap.terrain && Array.isArray(state.worldMap.terrain.cells) ? state.worldMap.terrain.cells : [];
       const artDataUri = state.worldMap.artDataUri || '';
-      if (artDataUri) {
+      const artUrl = state.worldMap.artUrl || artDataUri;
+      if (artUrl) {
         const mapArt = document.createElementNS(ns, 'image');
-        const artUrl = state.worldMap.artUrl || artDataUri;
         mapArt.setAttribute('href', artUrl);
         mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artUrl);
         mapArt.setAttribute('data-worldmap-art-status', 'loading');
@@ -1725,7 +1725,7 @@
           updateWorldMapRenderDiagnostic();
         }, { once: true });
         mapArt.addEventListener('error', () => {
-          if (artUrl !== artDataUri) {
+          if (artDataUri && artUrl !== artDataUri) {
             mapArt.setAttribute('href', artDataUri);
             mapArt.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', artDataUri);
             mapArt.setAttribute('data-worldmap-art-status', 'fallback');
@@ -1780,7 +1780,7 @@
         const points=[tl,edgeMid(x,y,'h'),tr,edgeMid(x+1,y,'v'),br,edgeMid(x,y+1,'h'),bl,edgeMid(x,y,'v')];
         return points.map((p,i)=>(i?'L ':'M ')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ')+' Z';
       };
-      if (!artDataUri) {
+      if (!artUrl) {
         terrainCells.forEach(cell => {
           const shape = document.createElementNS(ns, 'path');
           shape.setAttribute('d', polygonForCell(cell));
@@ -1799,7 +1799,7 @@
         path.setAttribute('shape-rendering', 'crispEdges');
         parent.appendChild(path);
       };
-      (artDataUri ? [] : (state.worldMap.decor || [])).forEach(item => {
+      (artUrl ? [] : (state.worldMap.decor || [])).forEach(item => {
         if (item.kind === 'label') {
           const label=document.createElementNS(ns,'text');
           label.setAttribute('x',item.x);
