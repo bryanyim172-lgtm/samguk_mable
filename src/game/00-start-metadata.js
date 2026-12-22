@@ -1,4 +1,5 @@
 /* Start-screen metadata is initialized before foundation/game modules. */
+window.__GAME_METADATA_READY = false;
 // Classic-script bundle uses hoisted bindings so earlier function declarations cannot hit a TDZ.
 var FACTIONS_META = {
   SHU: {
@@ -75,4 +76,6 @@ var SCENARIO_META = {
 // 시작 화면 함수에서 전역 lexical binding의 TDZ 영향을 받지 않도록 명시적으로 노출한다.
 window.__GAME_FACTIONS_META = FACTIONS_META;
 window.__GAME_SCENARIO_META = SCENARIO_META;
+window.__GAME_METADATA_READY = Boolean(window.__GAME_FACTIONS_META && window.__GAME_SCENARIO_META);
+if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-ready'));
 
