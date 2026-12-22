@@ -1,3 +1,10 @@
+## v183 진행 사항
+- v182 실기 보고서에서 시나리오와 군주 선택 검증이 모두 메타데이터를 찾지 못하는 현상 확인.
+- 소스 및 배포 HTML을 대조해 시작 선택 초기화에 `window.__window.__selectedStartFaction` 오타가 그대로 남아 있음을 확인.
+- 해당 오타를 제거하고 선택 함수 진입 전에 `FACTIONS_META`, `SCENARIO_META`를 window 참조에 재연결. 선택 상태의 잔여 지역 변수 참조도 제거.
+- v183 빌드 후 실기에서 시나리오 선택, 군주 선택, 관도대전 진영 배정 및 게임 시작까지 재검증 필요.
+- main 병합 금지.
+
 ## v182 진행 사항
 - v181 실기 로그와 개발 브랜치 코드를 대조해 `window.__window.__selectedStartFaction` 오타 및 지역 변수 잔존 참조를 확인.
 - 선택 상태를 `window.__selectedStartFaction`으로 통일하고 `startGame()`의 메타데이터 조회도 window 공개 메타데이터를 사용하도록 수정.
