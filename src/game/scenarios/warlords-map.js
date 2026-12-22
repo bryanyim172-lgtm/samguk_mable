@@ -349,42 +349,6 @@ const WARLORDS_190_MAP = (() => {
  });
  addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
 
- // 성에 실제로 접한 일반 가도도 같은 성 이벤트에 귀속한다.
- // 성 접근 가도끼리 겹치거나 시설 노드를 덮어쓰지 않도록 단일 eventOwner만 허용한다.
- const cityByApproachNode=new Map(cities.map(([id])=>['city-'+id,id]));
- for(const [cityNodeId,cityId] of cityByApproachNode){
-  for(const e of edges){
-   if(e.from!==cityNodeId&&e.to!==cityNodeId)continue;
-   const otherId=e.from===cityNodeId?e.to:e.from;
-   const road=nodeById[otherId];
-   if(!road||road.tileType!=='road'||road.facilityType||road.cityApproach)continue;
-   if(road.eventOwner)continue;
-   road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
-   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
-   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
-  }
- }
- // 성곽의 실제 외벽에 접한 모든 일반 가도를 해당 성 이벤트로 독점 귀속한다.
- const castleRoadClaims=new Map();
- nodes.filter(node=>node.zonePart==='core'||node.zonePart==='wall').forEach(part=>{
-  for(const road of nodes){
-   if(road.tileType!=='road'||road.facilityType||road.zonePart==='core'||road.zonePart==='wall')continue;
-   if(Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)continue;
-   if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
-   castleRoadClaims.get(road.id).add(part.cityId);
-  }
- });
- for(const [roadId,cityIds] of castleRoadClaims){
-  const road=nodeById[roadId];
-  // 명시적으로 다른 이벤트에 귀속된 도로는 기존 소유권을 보존한다.
-  // 인접한 성곽 외벽이 그 도로에 닿더라도 기존 성 접근로/시설 이벤트를 덮어쓰거나
-  // 지도 정의 전체를 중단시키지 않는다.
-  if(cityIds.size!==1||road.eventOwner)continue;
-  const cityId=Array.from(cityIds)[0];
-  road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
-  road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
-  road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
- }
  // v101: 독립 지도 그래프에 실제 상점·병영 노드를 배치한다.
  // 각 시설은 기존 가도 노드를 사용하므로 도로 연결과 이동 간격은 그대로 유지한다.
  // 동일 시설 구역의 2~3개 연속 타일은 같은 eventId를 공유하되, 각 노드의 소유권은 개별 등록한다.
@@ -438,6 +402,43 @@ const WARLORDS_190_MAP = (() => {
   node.eventId=node.eventId||'facility:'+node.id;
  });
 
+
+ // 성에 실제로 접한 일반 가도도 같은 성 이벤트에 귀속한다.
+ // 성 접근 가도끼리 겹치거나 시설 노드를 덮어쓰지 않도록 단일 eventOwner만 허용한다.
+ const cityByApproachNode=new Map(cities.map(([id])=>['city-'+id,id]));
+ for(const [cityNodeId,cityId] of cityByApproachNode){
+  for(const e of edges){
+   if(e.from!==cityNodeId&&e.to!==cityNodeId)continue;
+   const otherId=e.from===cityNodeId?e.to:e.from;
+   const road=nodeById[otherId];
+   if(!road||road.tileType!=='road'||road.facilityType||road.cityApproach)continue;
+   if(road.eventOwner)continue;
+   road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
+   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
+   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
+  }
+ }
+ // 성곽의 실제 외벽에 접한 모든 일반 가도를 해당 성 이벤트로 독점 귀속한다.
+ const castleRoadClaims=new Map();
+ nodes.filter(node=>node.zonePart==='core'||node.zonePart==='wall').forEach(part=>{
+  for(const road of nodes){
+   if(road.tileType!=='road'||road.facilityType||road.zonePart==='core'||road.zonePart==='wall')continue;
+   if(Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)continue;
+   if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
+   castleRoadClaims.get(road.id).add(part.cityId);
+  }
+ });
+ for(const [roadId,cityIds] of castleRoadClaims){
+  const road=nodeById[roadId];
+  // 명시적으로 다른 이벤트에 귀속된 도로는 기존 소유권을 보존한다.
+  // 인접한 성곽 외벽이 그 도로에 닿더라도 기존 성 접근로/시설 이벤트를 덮어쓰거나
+  // 지도 정의 전체를 중단시키지 않는다.
+  if(cityIds.size!==1||road.eventOwner)continue;
+  const cityId=Array.from(cityIds)[0];
+  road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
+  road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
+  road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
+ }
  const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
