@@ -1314,7 +1314,6 @@
     function selectStartScenario(scenarioId) {
       if (!SCENARIO_META[scenarioId]) return;
       window.selectedScenarioId = scenarioId;
-      SoundFX.click();
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
         btn.classList.add('border-[#cbb99b]','bg-[#f6efe2]');
@@ -1343,6 +1342,10 @@
         const label = document.getElementById('start-base-' + key);
         if (label) label.textContent = '본진: ' + ((baseLabels[scenarioId] || {})[key] || '시나리오 지정 성');
       });
+      document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.id === 'scenario-' + scenarioId));
+      });
+      try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('scenario click sound skipped:', err); }
     }
     window.selectStartScenario = selectStartScenario;
 
@@ -1350,7 +1353,7 @@
       if (!FACTIONS_META[faction]) return;
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') return;
       selectedStartFaction = faction;
-      SoundFX.click();
+      try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
       const styles = {
@@ -1372,11 +1375,7 @@
         }
       });
 
-      const confirmBtn = document.getElementById('btn-confirm-start');
-      if (confirmBtn) {
-        const m = FACTIONS_META[faction];
-        confirmBtn.innerText = `⚔️ ${m.name} (${m.lord})로 천하쟁패 시작하기`;
-      }
+      updateStartConfirmLabel(faction);
     }
 
     function confirmStartSelectedFaction() {
@@ -1441,9 +1440,53 @@
     })();
 
 
+    function updateStartConfirmLabel(faction) {
+      const confirmBtn = document.getElementById('btn-confirm-start');
+      const meta = FACTIONS_META[faction];
+      if (!confirmBtn || !meta) return;
+      confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
+      confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
+      confirmBtn.dataset.selectedFaction = faction;
+    }
+
     function bindStartButtons() {
+      // 인라인 onclick에 의존하지 않고 시작 모달에서 직접 이벤트를 연결한다.
+      // 모바일 WebView에서 전역 함수 해석/인라인 핸들러가 누락되더라도 선택 UI가 동작하도록 한다.
+      document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
+        if (btn.dataset.startFlowBound === '1') return;
+        btn.dataset.startFlowBound = '1';
+        const scenarioId = btn.id.replace(/^scenario-/, '');
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', event => {
+          event.preventDefault();
+          selectStartScenario(scenarioId);
+        });
+      });
+
+      document.querySelectorAll('.faction-select-btn[data-faction]').forEach(btn => {
+        if (btn.dataset.startFlowBound === '1') return;
+        btn.dataset.startFlowBound = '1';
+        const faction = btn.dataset.faction;
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', event => {
+          event.preventDefault();
+          selectStartFaction(faction);
+        });
+      });
+
+      const confirmBtn = document.getElementById('btn-confirm-start');
+      if (confirmBtn && confirmBtn.dataset.startFlowBound !== '1') {
+        confirmBtn.dataset.startFlowBound = '1';
+        confirmBtn.removeAttribute('onclick');
+        confirmBtn.addEventListener('click', event => {
+          event.preventDefault();
+          confirmStartSelectedFaction();
+        });
+      }
+
       selectStartScenario(window.selectedScenarioId || 'warlords');
       selectStartFaction(selectedStartFaction);
+      updateStartConfirmLabel(selectedStartFaction);
       refreshStartContinueBanner();
       setupMinimapInteraction();
     }
