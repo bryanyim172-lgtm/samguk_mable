@@ -190,13 +190,13 @@
       const movingFaction = state.factions[factionKey];
       if (!movingFaction || movingFaction.isNeutralLord || movingFaction.canMove === false) {
         if (movingFaction && movingFaction.isNeutralLord) {
-          addLog(`🛡️ [중립 군주 수비] ${FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
+          addLog(`🛡️ [중립 군주 수비] ${window.__GAME_FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
         }
         return;
       }
       state.phase = 'MOVING';
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       let remaining = steps;
       if (state.cameraFollow) centerCameraOnTile(f.pos, false);
       renderAll();
@@ -335,7 +335,7 @@
         if (!t) return '';
         if (t.type === 'city' || t.cityApproach) {
           const c = getCityByTile(t);
-          const ownerTag = c.owner ? `${FACTIONS_META[c.owner].short}나라` : '중립';
+          const ownerTag = c.owner ? `${window.__GAME_FACTIONS_META[c.owner].short}나라` : '중립';
           return `${t.name} ★${c.level} (${ownerTag} · ${getZonePartLabel(t)})`;
         }
         if (t.type === 'facility') return `${t.name} (특수 시설)`;
@@ -415,7 +415,7 @@
 
       const currentKey = state.turnOrder[state.turnIndex];
       const currentF = state.factions[currentKey];
-      const currentMeta = FACTIONS_META[currentKey];
+      const currentMeta = window.__GAME_FACTIONS_META[currentKey];
 
       if (state.hasDoubleBonus && currentF && !currentF.eliminated && currentF.illDays <= 0) {
         state.hasDoubleBonus = false;
@@ -473,7 +473,7 @@
 
       const activeKey = state.turnOrder[state.turnIndex];
       const activeF = state.factions[activeKey];
-      const meta = FACTIONS_META[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
 
       renderAll();
       centerCameraOnActive(false);
@@ -554,7 +554,7 @@
       (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
-          addLog(`💰 <b>[결산 배당]</b> ${FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
+          addLog(`💰 <b>[결산 배당]</b> ${window.__GAME_FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
         }
       });
       processGeneralLoyalty();
@@ -571,7 +571,7 @@
           state.cities.forEach(c => {
             if (c.owner === fKey) c.owner = null;
           });
-          addLog(`💀 <b>[세력 멸망]</b> ${FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
+          addLog(`💀 <b>[세력 멸망]</b> ${window.__GAME_FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
         }
       });
 
@@ -629,7 +629,7 @@
       } else if (areFactionsAllied(factionKey, city.owner)) {
         if (isPlayer) openAlliedCityTransitModal(city, tile);
         else {
-          addLog(`🤝 <b>[동맹 통행]</b> ${FACTIONS_META[factionKey].name}가 동맹군 ${FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
+          addLog(`🤝 <b>[동맹 통행]</b> ${window.__GAME_FACTIONS_META[factionKey].name}가 동맹군 ${window.__GAME_FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
           setTimeout(() => endTurn(), getStepDelay(450));
         }
       } else {
@@ -641,7 +641,7 @@
     function handleTileArrival(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
@@ -655,7 +655,7 @@
           spawnFloatingEffect(tileIdx, `연도 보급 +${supplyGold.toLocaleString()}냥`, 'gold');
           addLog(`🚩 <b>[아군 연도 보급]</b> ${meta.name} 영토 회랑(${tileIdx + 1}번)에서 현지 군량 보급 <b>+${supplyGold.toLocaleString()}냥</b>을 지원받았습니다!`, `${meta.text} font-bold`, factionKey);
         } else if (tile.roadOwner && tile.roadOwner !== factionKey && !areFactionsAllied(factionKey, tile.roadOwner)) {
-          const ownerMeta = FACTIONS_META[tile.roadOwner];
+          const ownerMeta = window.__GAME_FACTIONS_META[tile.roadOwner];
           const hasOrigHuyan = Array.isArray(f.treasures) && f.treasures.includes('t_huyan');
           const hasRepHuyan = Array.isArray(f.replicas) && f.replicas.includes('r_huyan');
 
@@ -725,7 +725,7 @@
 
     function triggerRoadMiniGame(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const games = ['rps', 'ladder', 'lottery', 'roulette', 'alkkagi'];
       const gameType = games[Math.floor(Math.random() * games.length)];
@@ -1588,7 +1588,7 @@
        ---------------------------------------------------------------------------- */
     function triggerRoadRandomEvent(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const hasTaiping = f.treasures.includes('t_taiping');
 
