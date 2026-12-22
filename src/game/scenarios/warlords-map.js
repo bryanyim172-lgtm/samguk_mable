@@ -173,7 +173,7 @@ const WARLORDS_190_MAP = (() => {
  ['c_henei','하내',12,7,1500,3800],['c_shangdang','상당',12,4,1350,3200],['c_taiyuan','태원',10,2,1400,3400],
  ['c_ye','업',16,6,2100,5600],['c_nanpi','남피',20,4,1600,3900],['c_beiping','북평',22,3,1450,3600],
  ['c_pingyuan','평원',19,8,1550,3900],['c_puyang','복양',15,9.5,1600,4200],['c_chenliu','진류',13,12,1900,5200],
- ['c_xuchang','허창',14,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300],
+ ['c_xuchang','허창',15,15,1850,4800],['c_wancheng','완성',9,17,1750,4700],['c_xuzhou','서주',21,13,2000,5600],['c_xiapi','하비',22,16,1650,4300],
  // 장거리 가도 중간에 새 성을 두어 이동 구간을 나눈다.
  ['c_jinzhong','진중',13,2,1250,3100],['c_dongping','동평',17,12,1300,3200],
  ['c_nanyang','남양',15,17,1350,3300],['c_yingchuan','영천',18,15,1350,3300]
@@ -184,7 +184,6 @@ const WARLORDS_190_MAP = (() => {
     {id:'c_dongjun',name:'동군',x:26,y:18,gold:1350,troops:3300},
     {id:'c_xiaopei',name:'소패',x:39,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:23,gold:1400,troops:3500},
-  {id:'c_xinye',name:'신야',x:19,y:33,gold:1250,troops:3100},
  ];
  // 신규 성 노드는 기존 노드의 legacyIndex를 보존하기 위해 기존 성곽 생성이 끝난 뒤 추가한다.
  const addRoad=(id,name,x,y)=>addNode({id,name,x,y,kind:'road',tileType:'road',cityId:null});
@@ -286,6 +285,7 @@ const WARLORDS_190_MAP = (() => {
    addUnitEdge(xuchangCornerFrom,cornerTo,'허창 북쪽 ㄴ자 가도');xuchangCornerFrom=cornerTo;
   }
   addUnitEdge(xuchangCornerFrom,nodeById['road-segment-28-29'],'허창 북쪽 ㄴ자 가도');
+  addUnitEdge(nodeById['road-segment-28-29'],nodeById['city-c_xuchang'],'허창 성 진입 가도');
   // 갈림길에 짧게 매달린 1칸짜리 막다른 가도만 제거한다.
   let prunedSingleRoad=true;
   while(prunedSingleRoad){
@@ -312,7 +312,7 @@ const WARLORDS_190_MAP = (() => {
   c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
   c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
   c_dongjun:[2,1],
-  c_xiaopei:[2,1],c_runan:[2,1],c_xinye:[2,1],
+  c_xiaopei:[2,1],c_runan:[2,1],
   c_jinzhong:[2,1],c_dongping:[2,1],c_nanyang:[2,1],c_yingchuan:[2,1]
  };
  // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
