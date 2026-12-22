@@ -382,8 +382,31 @@
     window.setBackgroundMusicVolume = setBackgroundMusicVolume;
     initializeBackgroundMusic();
 
+    function waitForGameMetadata(timeoutMs = 5000) {
+      const ready = () => Boolean(window.__GAME_METADATA_READY && window.__GAME_FACTIONS_META && window.__GAME_SCENARIO_META);
+      if (ready()) return Promise.resolve(true);
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = value => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('game-metadata-ready', onReady);
+          clearTimeout(timeoutId);
+          resolve(value);
+        };
+        const onReady = () => finish(ready());
+        const timeoutId = setTimeout(() => finish(ready()), timeoutMs);
+        window.addEventListener('game-metadata-ready', onReady, { once: true });
+      });
+    }
+
     async function startGame(chosenFaction) {
-      if (!chosenFaction || !window.__GAME_FACTIONS_META[chosenFaction]) return;
+      const metadataReady = await waitForGameMetadata();
+      const factionMetaMap = window.__GAME_FACTIONS_META;
+      if (!metadataReady || !chosenFaction || !factionMetaMap || !factionMetaMap[chosenFaction]) {
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('error', '게임 시작 중단: 메타데이터 초기화가 완료되지 않았습니다.');
+        return;
+      }
       startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
@@ -465,8 +488,9 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       hideWorldLoading();
 
-      const meta = window.__GAME_FACTIONS_META[chosenFaction];
-      const scenarioMeta = window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three;
+      const meta = factionMetaMap[chosenFaction];
+      const scenarioMetaMap = window.__GAME_SCENARIO_META;
+      const scenarioMeta = scenarioMetaMap[state.scenarioId] || scenarioMetaMap.three;
       addLog(`🗺️ <b>[${scenarioMeta.name} · ${scenarioMeta.period}]</b> 역사 시나리오 전장을 엽니다.`, 'text-[#92400e] font-bold');      addLog(`🚩 <b>${meta.name} (${meta.lord})</b> 진영으로 ${scenarioMeta.name} 천하쟁패를 시작합니다!`, `${meta.text} font-bold`, chosenFaction);
       updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴려 행군하십시오. 🔀 갈림길에서는 무작위(50:50)로 진로가 결정됩니다.');
       autoSaveGame();
