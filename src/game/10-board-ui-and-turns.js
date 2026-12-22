@@ -383,7 +383,7 @@
     initializeBackgroundMusic();
 
     async function startGame(chosenFaction) {
-      if (!chosenFaction || !(window.__GAME_FACTIONS_META && window.__GAME_FACTIONS_META[chosenFaction])) return;
+      if (!chosenFaction || !FACTIONS_META[chosenFaction]) return;
       startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
@@ -465,8 +465,8 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       hideWorldLoading();
 
-      const meta = window.__GAME_FACTIONS_META[chosenFaction];
-      const scenarioMeta = window.__GAME_SCENARIO_META[state.scenarioId] || window.__GAME_SCENARIO_META.three;
+      const meta = FACTIONS_META[chosenFaction];
+      const scenarioMeta = SCENARIO_META[state.scenarioId] || SCENARIO_META.three;
       addLog(`🗺️ <b>[${scenarioMeta.name} · ${scenarioMeta.period}]</b> 역사 시나리오 전장을 엽니다.`, 'text-[#92400e] font-bold');      addLog(`🚩 <b>${meta.name} (${meta.lord})</b> 진영으로 ${scenarioMeta.name} 천하쟁패를 시작합니다!`, `${meta.text} font-bold`, chosenFaction);
       updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴려 행군하십시오. 🔀 갈림길에서는 무작위(50:50)로 진로가 결정됩니다.');
       autoSaveGame();
