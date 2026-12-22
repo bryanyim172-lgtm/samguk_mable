@@ -602,6 +602,7 @@
                 </div>
               </div>
               <p class="text-sm text-[#4a3f35] mt-3">${sourceName}의 ${wasLord ? '군주' : '장수'} ${gen.name}이(가) ${targetName}에 투항을 청했습니다. 받아들이시겠습니까?</p>`;
+            state.phase = 'MODAL';
             openModal(title, '투항은 인물별로 개별 결정합니다.', body, [
               { label: '투항 수락', cls: 'imperial-seal-btn font-bold', action: () => {
                 if (getFactionGeneralCount(targetKey) >= MAX_FACTION_GENERALS) {
