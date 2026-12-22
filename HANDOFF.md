@@ -1,3 +1,8 @@
+## v182 진행 사항
+- v181 실기 로그와 개발 브랜치 코드를 대조해 `window.__window.__selectedStartFaction` 오타 및 지역 변수 잔존 참조를 확인.
+- 선택 상태를 `window.__selectedStartFaction`으로 통일하고 `startGame()`의 메타데이터 조회도 window 공개 메타데이터를 사용하도록 수정.
+- 시나리오/군주 선택 데이터와 기존 관도대전 2:2 배정 규칙은 유지. main 병합 금지.
+
 ## v181 진행 사항
 - v180 실기 로그에서 `SCENARIO_META`, `FACTIONS_META`, `selectedStartFaction` TDZ 오류 확인.
 - 시작 선택 로직을 명시적 window 상태 참조로 변경. 시나리오/군주 데이터와 게임 규칙은 변경하지 않음.
