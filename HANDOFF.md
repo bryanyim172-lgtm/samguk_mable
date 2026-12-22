@@ -1,3 +1,10 @@
+## v185 진행 사항
+- v184 실기에서 `selectStartScenario`, `selectStartFaction`, `startGame` 모두 `Cannot access 'SCENARIO_META/FACTIONS_META' before initialization`로 실패한 것을 확인.
+- 원인 대응: `00-foundation-and-map.js`의 두 메타데이터 선언을 `const`에서 호이스팅되는 `var`로 변경해 단일 클래식 스크립트 번들 내 TDZ를 제거. 객체 데이터와 게임 규칙은 수정하지 않음.
+- v184에서 바꾼 직접 참조 경로는 유지하고, 동일한 window 별칭 우회만 반복하지 않음.
+- v185 실기에서 시나리오/군주 선택, 시작 버튼 문구, 관도대전 진영 선택, 선택한 군주로 게임 시작을 확인해야 함.
+- main 병합 금지.
+
 ## v184 진행 사항
 - v182 실기 진단에서 모든 시나리오/군주 선택이 `알 수 없는 ID`로 거부되는 문제 확인.
 - 선택 함수와 시작 함수의 메타데이터 접근을 `window.__GAME_*` 별칭 대신 같은 번들 스크립트의 `SCENARIO_META`, `FACTIONS_META` 직접 참조로 통일.
