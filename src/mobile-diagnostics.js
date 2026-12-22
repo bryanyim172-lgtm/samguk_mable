@@ -21,6 +21,48 @@
       document.getElementById('md-error-count').textContent = `${errorCount}건`;
       document.getElementById('md-log-count').textContent = `${entries.length}건`;
     };
+    window.__mobileDiagLog = addLog;
+    const wrapGlobal = (name) => {
+      const original = window[name];
+      if (typeof original !== 'function' || original.__mobileDiagWrapped) {
+        addLog(typeof original === 'function' ? 'info' : 'warn', `전역 함수 ${name}: ${typeof original}`);
+        return;
+      }
+      const wrapped = function(...args) {
+        addLog('info', `함수 호출 시작: ${name}(${args.map(v => String(v)).join(', ')})`);
+        try {
+          const result = original.apply(this, args);
+          addLog('info', `함수 호출 완료: ${name}`);
+          return result;
+        } catch (err) {
+          addLog('error', `함수 실행 예외: ${name}: ${err && err.stack ? err.stack : err}`);
+          throw err;
+        }
+      };
+      wrapped.__mobileDiagWrapped = true;
+      window[name] = wrapped;
+      addLog('info', `함수 감시 연결: ${name}`);
+    };
+    ['selectStartScenario','selectStartFaction','confirmStartSelectedFaction','startGame'].forEach(wrapGlobal);
+
+    const summarizeStartButtons = (phase) => {
+      const scenarioButtons = [...document.querySelectorAll('.scenario-pick-btn')];
+      const factionButtons = [...document.querySelectorAll('.faction-select-btn[data-faction]')];
+      const confirm = document.getElementById('btn-confirm-start');
+      addLog('info', `${phase}: 시나리오 버튼 ${scenarioButtons.length}개, 군주 버튼 ${factionButtons.length}개, 시작 버튼 ${confirm ? '있음' : '없음'}`);
+      scenarioButtons.concat(factionButtons, confirm ? [confirm] : []).forEach(btn => {
+        addLog('info', `버튼 상태 ${btn.id}: onclick=${btn.getAttribute('onclick') || '없음'}, 직접바인딩=${btn.dataset.startFlowBound || '아니오'}, 비활성=${btn.disabled}, 표시=${!!(btn.offsetWidth || btn.offsetHeight || btn.getClientRects().length)}`);
+      });
+    };
+    document.addEventListener('click', (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest('#start-modal button, #guandu-side-picker button') : null;
+      if (!btn) return;
+      addLog('info', `클릭 감지(capture): ${btn.id || '(id 없음)'} / ${(btn.textContent || '').trim().replace(/\\s+/g,' ').slice(0,100)}`);
+      setTimeout(() => {
+        addLog('info', `클릭 후 상태: ${btn.id || '(id 없음)'}, defaultPrevented=${event.defaultPrevented}, 선택시나리오=${window.selectedScenarioId || '전역값 없음'}, 선택군주=${btn.dataset.faction || '해당없음'}, 설명=${(document.getElementById('scenario-description')?.textContent || '').trim().slice(0,100)}, 시작문구=${(document.getElementById('btn-confirm-start')?.textContent || '').trim().slice(0,100)}`);
+      }, 0);
+    }, true);
+
     const updateDeviceInfo = () => {
       const w = window.innerWidth || document.documentElement.clientWidth;
       const h = window.innerHeight || document.documentElement.clientHeight;
@@ -39,7 +81,8 @@
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단';
+      toggle.textContent = open ? '🛠 진단 보기' : '🛠 진단 열기';
+      toggle.style.display = open ? 'none' : 'block';
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
     document.getElementById('md-close').addEventListener('click', () => setOpen(false));
@@ -79,12 +122,16 @@
     window.addEventListener('resize', updateDeviceInfo, {passive:true});
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
-    addLog('info', '모바일 진단 패널이 시작되었습니다.');
+    setOpen(true);
+    addLog('info', '모바일 진단 패널이 시작되었습니다. 첫 화면 진단 모드입니다.');
+    addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
+    summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
     else addLog('warn', '게임 화면 DOM이 아직 준비되지 않았습니다.');
     document.addEventListener('DOMContentLoaded', () => {
       if (updateStatus()) addLog('info', '문서 로딩이 완료되었습니다.');
       updateDeviceInfo();
+      summarizeStartButtons('DOMContentLoaded 이후');
     }, {once:true});
     window.addEventListener('load', () => { updateStatus(); addLog('info', '브라우저 리소스 로딩 이벤트가 완료되었습니다.'); }, {once:true});
   })();
