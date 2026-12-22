@@ -490,6 +490,8 @@
       state.phase = 'IDLE';
       renderAll();
 
+      if (processPendingSurrenderOffers()) return;
+
       if (activeKey === state.playerFaction) {
         autoSaveGame();
         updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
@@ -560,18 +562,99 @@
       processGeneralLoyalty();
     }
 
+    function processPendingSurrenderOffers() {
+      if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
+      while (state.pendingSurrenderQueue.length > 0) {
+        const offer = state.pendingSurrenderQueue[0];
+        const gen = state.generals.find(g => g.id === offer.generalId);
+        if (!gen || gen.hp <= 0 || gen.faction) {
+          state.pendingSurrenderQueue.shift();
+          continue;
+        }
+        while (offer.targetIndex < offer.targetKeys.length) {
+          const targetKey = offer.targetKeys[offer.targetIndex];
+          const targetFaction = state.factions[targetKey];
+          if (!targetFaction || targetFaction.eliminated || getFactionGeneralCount(targetKey) >= MAX_FACTION_GENERALS) {
+            offer.targetIndex += 1;
+            continue;
+          }
+          if (targetKey === state.playerFaction) {
+            const sourceName = window.__GAME_FACTIONS_META[offer.sourceKey]?.name || '멸망한 세력';
+            const targetName = window.__GAME_FACTIONS_META[targetKey]?.name || '플레이어 세력';
+            const body = `
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#c5a059]">
+                <div class="shrink-0">${getGeneralPortraitSvg(gen)}</div>
+                <div class="min-w-0">
+                  <div class="font-black text-base text-[#2d2218]">${gen.name}</div>
+                  <div class="text-xs text-[#786550]">${sourceName} 출신 · 무력 ${gen.str} · 지력 ${gen.int}</div>
+                  <div class="text-xs text-[#166534] mt-1">현재 휘하 장수 ${getFactionGeneralCount(targetKey)}/${MAX_FACTION_GENERALS}</div>
+                </div>
+              </div>
+              <p class="text-sm text-[#4a3f35] mt-3">멸망한 세력의 ${gen.name} 장수가 ${targetName}에 투항을 청했습니다. 영입하시겠습니까?</p>`;
+            openModal('장수의 투항', '투항은 장수 한 명씩 결정합니다.', body, [
+              { label: '투항 수락', cls: 'imperial-seal-btn font-bold', action: () => {
+                gen.faction = targetKey;
+                gen.loyalty = Math.max(50, Number(gen.loyalty) || 80);
+                state.pendingSurrenderQueue.shift();
+                addLog(`🤝 <b>[투항 수락]</b> ${gen.name} 장수가 ${window.__GAME_FACTIONS_META[targetKey].name}에 합류했습니다.`, 'text-[#166534] font-bold', targetKey);
+                closeModal();
+                renderAll();
+                autoSaveGame();
+                processPendingSurrenderOffers();
+              }},
+              { label: '거절', cls: 'bg-[#e7dcc4] text-[#3a2e23] font-bold', action: () => {
+                offer.targetIndex += 1;
+                addLog(`📜 <b>[투항 거절]</b> ${gen.name} 장수의 투항을 거절했습니다.`, 'text-[#786550]', targetKey);
+                closeModal();
+                processPendingSurrenderOffers();
+              }}
+            ]);
+            return true;
+          }
+          const accept = Math.random() < 0.55;
+          if (accept) {
+            gen.faction = targetKey;
+            gen.loyalty = Math.max(50, Number(gen.loyalty) || 80);
+            state.pendingSurrenderQueue.shift();
+            addLog(`🤝 <b>[AI 투항 수락]</b> ${gen.name} 장수가 ${window.__GAME_FACTIONS_META[targetKey].name}에 합류했습니다.`, 'text-[#166534] font-bold', targetKey);
+            break;
+          }
+          addLog(`📜 <b>[AI 투항 거절]</b> ${window.__GAME_FACTIONS_META[targetKey].name}가 ${gen.name} 장수의 투항을 거절했습니다.`, 'text-[#786550]', targetKey);
+          offer.targetIndex += 1;
+        }
+        if (state.pendingSurrenderQueue[0] === offer) {
+          gen.faction = null;
+          state.pendingSurrenderQueue.shift();
+          addLog(`🏮 <b>[재야 복귀]</b> ${gen.name} 장수가 받아주는 세력을 찾지 못해 재야로 돌아갔습니다.`, 'text-[#786550]');
+        }
+      }
+      return false;
+    }
+
     function checkVictoryOrElimination() {
+      if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
       (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
-        const aliveGens = state.generals.filter(g => g.faction === fKey && g.hp > 0);
-        if (aliveGens.length === 0) {
+        const lord = state.generals.find(g => g.faction === fKey && g.isLord);
+        const lordDefeated = !lord || lord.hp <= 0;
+        if (lordDefeated) {
+          const survivingGenerals = state.generals.filter(g => g.faction === fKey && !g.isLord && g.hp > 0);
           f.eliminated = true;
           state.roundCompletedFactions.delete(fKey);
           state.cities.forEach(c => {
             if (c.owner === fKey) c.owner = null;
           });
-          addLog(`💀 <b>[세력 멸망]</b> ${window.__GAME_FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
+          survivingGenerals.forEach(gen => {
+            gen.faction = null;
+            state.pendingSurrenderQueue.push({
+              generalId: gen.id,
+              sourceKey: fKey,
+              targetKeys: state.turnOrder.filter(k => k !== fKey && state.factions[k] && !state.factions[k].eliminated),
+              targetIndex: 0
+            });
+          });
+          addLog(`💀 <b>[세력 멸망]</b> ${window.__GAME_FACTIONS_META[fKey].name} 군주가 패배하여 세력이 멸망했습니다. 생존 장수 ${survivingGenerals.length}명이 투항을 모색합니다.`, 'text-[#991b1b] font-bold', fKey);
         }
       });
 
