@@ -30,6 +30,10 @@
     addLog('info', '메타데이터 상태: ready=' + String(window.__GAME_METADATA_READY) +
       ', factions=' + Boolean(window.__GAME_FACTIONS_META) +
       ', scenarios=' + Boolean(window.__GAME_SCENARIO_META));
+    const metadataTrace = window.__GAME_METADATA_INIT_TRACE;
+    addLog('info', metadataTrace
+      ? '메타데이터 초기화 추적: 시작=' + metadataTrace.started + ', 완료=' + metadataTrace.completed + ', 단계=' + metadataTrace.stage + ', 시작시각=' + metadataTrace.startedAt
+      : '메타데이터 초기화 시작 지점에 도달하지 못함: 메타데이터 코드 이전 단계에서 중단되었을 가능성');
     if (earlyBootErrors.length) {
       earlyBootErrors.forEach(item => addLog('error', '[게임 스크립트 조기 오류 / 단계=' + item.phase + '] ' + item.message));
       addLog('warn', '게임 스크립트 실행 전후 오류 ' + earlyBootErrors.length + '건을 조기 수집했습니다.');
@@ -161,7 +165,7 @@
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
