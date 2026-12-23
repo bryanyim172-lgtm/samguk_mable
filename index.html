@@ -1957,14 +1957,14 @@ const WARLORDS_190_MAP = (() => {
  // 고정 지도 성곽 배치: x,y는 각 성곽의 좌측 상단 좌표이며 실행 중 자동 탐색하지 않는다.
  // width,height는 실제 점유 칸 수다. 기존 화면 배치를 유지하도록 이전 자동 배치 결과를 명시값으로 고정했다.
  const castleLayouts={
-  c_changan:{x:6,y:20,width:3,height:3},
+  c_changan:{x:7,y:20,width:3,height:3},
   c_hongnong:{x:12,y:19,width:2,height:2},
   c_luoyang:{x:18,y:16,width:3,height:3},
   c_henei:{x:21,y:12,width:2,height:2},
   c_shangdang:{x:22,y:6,width:2,height:1},
-  c_taiyuan:{x:17,y:2,width:2,height:2},
+  c_taiyuan:{x:19,y:2,width:2,height:2},
   c_ye:{x:30,y:12,width:3,height:2},
-  c_nanpi:{x:38,y:6,width:2,height:1},
+  c_nanpi:{x:37,y:8,width:2,height:1},
   c_beiping:{x:42,y:4,width:2,height:1},
   c_pingyuan:{x:36,y:16,width:2,height:2},
   c_puyang:{x:30,y:18,width:2,height:1},
@@ -2103,6 +2103,15 @@ const WARLORDS_190_MAP = (() => {
  });
  addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
 
+ // 사용자가 지정한 불필요 가도 좌표를 그래프와 타일 데이터에서 함께 제거한다.
+ const removeRoadAt=(x,y)=>{
+  const node=nodeByCoord[coordKey(x,y)];
+  if(!node||node.tileType!=='road')throw new Error('Expected removable road at '+x+':'+y);
+  removeRoadNode(node.id);
+ };
+ removeRoadAt(29,18);
+ removeRoadAt(35,35);
+
  // v101: 독립 지도 그래프에 실제 상점·병영 노드를 배치한다.
  // 각 시설은 기존 가도 노드를 사용하므로 도로 연결과 이동 간격은 그대로 유지한다.
  // 동일 시설 구역의 2~3개 연속 타일은 같은 eventId를 공유하되, 각 노드의 소유권은 개별 등록한다.
@@ -2209,6 +2218,15 @@ const WARLORDS_190_MAP = (() => {
   for(const cityId of ['c_runan','c_nanpi','c_xuzhou','c_puyang']){
    applyExplicitCityEventRoads(cityId,(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),Infinity);
   }
+  // 지정 좌표는 가도 자체와 이동 간선을 유지하고, 성 진입 이벤트 소유권만 해제한다.
+  const releaseCityEntrance=(x,y)=>{
+   const road=nodeByCoord[coordKey(x,y)];
+   if(!road||road.tileType!=='road')throw new Error('Expected city entrance road at '+x+':'+y);
+   if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Unexpected non-city event at entrance '+x+':'+y);
+   delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;
+   road.cityId=null;
+  };
+  [[31,10],[24,13],[18,33],[30,33],[37,14]].forEach(([x,y])=>releaseCityEntrance(x,y));
   const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
@@ -4249,16 +4267,14 @@ window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'me
         grid.style.setProperty('--map-inverse-scale', String(1 / Math.max(0.01, cam.scale)));
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
-        if (cam.scale >= 1.06 || window.__castleLabelPlacementActive) {
-          if (!window.__castleLabelPlacementFrame) {
-            window.__castleLabelPlacementFrame = requestAnimationFrame(() => {
-              window.__castleLabelPlacementFrame = 0;
-              if (typeof window.positionCastleInfoLabels === 'function') {
-                window.positionCastleInfoLabels(cam.scale);
-                window.__castleLabelPlacementActive = cam.scale >= 1.06;
-              }
-            });
-          }
+        if (!window.__castleLabelPlacementFrame) {
+          window.__castleLabelPlacementFrame = requestAnimationFrame(() => {
+            window.__castleLabelPlacementFrame = 0;
+            if (typeof window.positionCastleInfoLabels === 'function') {
+              window.positionCastleInfoLabels(cam.scale);
+              window.__castleLabelPlacementActive = true;
+            }
+          });
         }
       }
       if (updateMinimap) renderMinimap();
@@ -5956,14 +5972,13 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       const grid = document.getElementById('board-grid');
       if (!grid) return;
       const labels = Array.from(grid.querySelectorAll('.castle-info-label'));
-      const isCollisionZoom = Number(scale) >= 1.06;
-      const baseSide = label => label.dataset.defaultSide || 'right';
+      // 모든 확대 단계에서 동일한 최적 위치를 사용한다.
       const directions = ['right','left','top','bottom'];
       const obstacles = Array.from(grid.querySelectorAll('.map-tile.worldmap-road-cell, .map-tile.worldmap-castle-cell'));
       labels.forEach(label => {
         const parent = label.closest('.map-tile');
         const cityId = parent && parent.dataset.castleCityId;
-        const candidates = isCollisionZoom ? directions : [baseSide(label)];
+        const candidates = directions;
         let best = null;
         candidates.forEach(direction => {
           label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
