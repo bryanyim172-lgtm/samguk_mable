@@ -311,21 +311,38 @@ const WARLORDS_190_MAP = (() => {
   }
  // v99: 성의 위상에 따라 서로 다른 직사각형 footprint를 사용한다.
  const reservedCastleCells=new Set();
- const cityFootprints={
-  c_changan:[3,3],c_luoyang:[3,3],
-  c_ye:[3,2],c_chenliu:[3,2],c_xuchang:[3,2],c_xuzhou:[3,2],
-  c_henei:[2,2],
-  c_puyang:[2,1],c_xiapi:[2,1],c_shangdang:[2,1],c_nanpi:[2,1],c_beiping:[2,1],
-  c_hongnong:[2,2],c_taiyuan:[2,2],c_pingyuan:[2,2],c_wancheng:[2,2],
-  c_dongjun:[2,1],
-  c_xiaopei:[2,1],c_runan:[2,1],
-  c_jinzhong:[2,1],c_dongping:[2,1],c_nanyang:[2,1],c_yingchuan:[2,1]
+ // 고정 지도 성곽 배치: x,y는 각 성곽의 좌측 상단 좌표이며 실행 중 자동 탐색하지 않는다.
+ // width,height는 실제 점유 칸 수다. 기존 화면 배치를 유지하도록 이전 자동 배치 결과를 명시값으로 고정했다.
+ const castleLayouts={
+  c_changan:{x:6,y:20,width:3,height:3},
+  c_hongnong:{x:12,y:19,width:2,height:2},
+  c_luoyang:{x:18,y:16,width:3,height:3},
+  c_henei:{x:21,y:12,width:2,height:2},
+  c_shangdang:{x:22,y:6,width:2,height:1},
+  c_taiyuan:{x:17,y:2,width:2,height:2},
+  c_ye:{x:30,y:12,width:3,height:2},
+  c_nanpi:{x:38,y:6,width:2,height:1},
+  c_beiping:{x:42,y:4,width:2,height:1},
+  c_pingyuan:{x:36,y:16,width:2,height:2},
+  c_puyang:{x:30,y:18,width:2,height:1},
+  c_chenliu:{x:24,y:21,width:3,height:2},
+  c_xuchang:{x:28,y:30,width:3,height:2},
+  c_wancheng:{x:15,y:32,width:2,height:2},
+  c_xuzhou:{x:38,y:24,width:3,height:2},
+  c_xiapi:{x:41,y:31,width:2,height:1},
+  c_jinzhong:{x:24,y:2,width:2,height:1},
+  c_dongping:{x:32,y:22,width:2,height:1},
+  c_nanyang:{x:28,y:34,width:2,height:1},
+  c_yingchuan:{x:34,y:28,width:2,height:1},
+  c_dongjun:{x:24,y:18,width:2,height:1},
+  c_xiaopei:{x:37,y:19,width:2,height:1},
+  c_runan:{x:21,y:22,width:2,height:1}
  };
  // 성 아틀라스에 실제로 존재하는 footprint만 허용한다.
  const supportedCastleFootprints=new Set(['1x1','2x1','2x2','3x2','3x3']);
  const unsupportedCities=[...cities.map(([id])=>id),...addedCitySpecs.map(spec=>spec.id)].filter(id=>{
-  const size=cityFootprints[id];
-  return !size || !supportedCastleFootprints.has(size[0]+'x'+size[1]);
+  const layout=castleLayouts[id];
+  return !layout || !supportedCastleFootprints.has(layout.width+'x'+layout.height);
  });
  if(unsupportedCities.length)throw new Error('Unsupported castle atlas footprint: '+unsupportedCities.join(', '));
  const createCityData=([id,name,x,y,gold,troops])=>{
@@ -333,22 +350,19 @@ const WARLORDS_190_MAP = (() => {
   approach.kind='road';approach.tileType='road';approach.cityApproach=true;approach.zonePart='approach';approach.name=name+' 성 소속 가도';
   approach.eventOwner={type:'city',id};approach.eventId='city:'+id;approach.cityId=id;
 
-  const [width,height]=cityFootprints[id];
-  const candidates=[];
-  for(let top=2;top<=rows-height;top++)for(let left=2;left<=columns-width;left++){
-   let clear=true;
-   for(let dy=0;dy<height&&clear;dy++)for(let dx=0;dx<width;dx++){
-    if(nodeByCoord[coordKey(left+dx,top+dy)]||reservedCastleCells.has(coordKey(left+dx,top+dy))){clear=false;break;}
-   }
-   if(!clear)continue;
-   const distance=Math.min(...Array.from({length:height},(_,dy)=>Array.from({length:width},(_,dx)=>Math.abs(left+dx-approach.x)+Math.abs(top+dy-approach.y))).flat());
-   const centerX=left+(width-1)/2,centerY=top+(height-1)/2;
-   const centerDistance=Math.abs(centerX-approach.x)+Math.abs(centerY-approach.y);
-   candidates.push({x:left,y:top,distance,centerDistance});
+  const layout=castleLayouts[id];
+  if(!layout)throw new Error('Missing fixed castle layout: '+id);
+  const {width,height}=layout;
+  const footprint={x:layout.x,y:layout.y};
+  if(!Number.isInteger(footprint.x)||!Number.isInteger(footprint.y)||
+     footprint.x<2||footprint.y<2||footprint.x+width-1>columns-1||footprint.y+height-1>rows-1){
+   throw new Error('Fixed castle layout is out of bounds: '+id);
   }
-  candidates.sort((a,b)=>a.distance-b.distance||a.centerDistance-b.centerDistance||a.y-b.y||a.x-b.x);
-  const footprint=candidates[0];
-  if(!footprint)throw new Error('No clear '+width+'x'+height+' castle footprint: '+id);
+  for(let dy=0;dy<height;dy++)for(let dx=0;dx<width;dx++){
+   const key=coordKey(footprint.x+dx,footprint.y+dy);
+   if(nodeByCoord[key])throw new Error('Fixed castle footprint overlaps map node: '+id+' at '+key);
+   if(reservedCastleCells.has(key))throw new Error('Fixed castle footprint overlaps another castle buffer: '+id+' at '+key);
+  }
 
   const cells=[];
   for(let dy=0;dy<height;dy++)for(let dx=0;dx<width;dx++)cells.push({x:footprint.x+dx,y:footprint.y+dy});
