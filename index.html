@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v198 · v198</title>
+  <title>삼국지 천하쟁패 261219 v199 · v199</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1379,7 +1379,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v198 · v198</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v199 · v199</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -2056,7 +2056,15 @@ const WARLORDS_190_MAP = (() => {
    candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
   };
   applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
-  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),3);
+  // 동군 성곽 오른쪽에 붙은 단일 가도 타일을 제거한다.
+  const dongjunParts=nodes.filter(node=>node.cityId==='c_dongjun'&&(node.zonePart==='core'||node.zonePart==='wall'));
+  const dongjunRight=Math.max(...dongjunParts.map(node=>node.x));
+  const dongjunTop=Math.min(...dongjunParts.map(node=>node.y));
+  const dongjunBottom=Math.max(...dongjunParts.map(node=>node.y));
+  const dongjunRightRoad=nodes.filter(node=>node.tileType==='road'&&node.x===dongjunRight+1&&node.y>=dongjunTop-1&&node.y<=dongjunBottom+1)
+    .sort((a,b)=>a.y-b.y)[0];
+  if(dongjunRightRoad)removeRoadNode(dongjunRightRoad.id);
+  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),2);
   // 여남·남피·서주·복양은 성곽에 직접 닿는 가도만 성 이벤트로 지정한다.
   for(const cityId of ['c_runan','c_nanpi','c_xuzhou','c_puyang']){
    applyExplicitCityEventRoads(cityId,(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),Infinity);
@@ -7214,19 +7222,26 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => { closeModal(); continueActiveFactionTurn(activeKey); } }]);
       };
 
+      let cityTimer = null;
       const showCity = index => {
+        if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
         if (index >= entries.length) {
           showSummary();
           return;
         }
         const entry = entries[index];
-        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립' };
-        const heading = (index + 1) + '/' + entries.length + ' · ' + entry.cityName + ' · ' + meta.name;
+        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립', lord: '중립' };
+        const lordName = meta.lord || meta.name || '중립';
+        const flagColors = { SHU:'#16a34a', WEI:'#2563eb', WU:'#dc2626' };
+        const flagColor = flagColors[entry.ownerKey] || '#9ca3af';
+        const heading = (index + 1) + '/' + entries.length;
         const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
         const beforeHtml = '<div class="space-y-2">' +
           '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
           '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
-          '<div class="text-base font-black font-royal">' + entry.cityName + '</div></div>' +
+          '<div class="flex items-center justify-center gap-2 text-base font-black font-royal">' +
+          '<span class="castle-info-flag" style="--castle-flag-color:' + flagColor + '"><i></i></span>' +
+          '<span>' + entry.cityName + '</span><span class="text-xs text-[#d8bd83]">· ' + lordName + '</span></div></div>' +
           '<div class="grid grid-cols-2 gap-2 items-stretch">' +
           '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
           '<div class="text-center text-xs font-black text-[#786550] border-b border-[#cbb99b] pb-1">변경 전</div>' +
@@ -7240,11 +7255,17 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.endGold).toLocaleString() + '냥</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '냥</span></div>' +
           '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.endTroops).toLocaleString() + '명</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '명</span></div></section>' +
           '</div></div>';
-        openModal('🌱 30일 성지 성장', heading, beforeHtml, []);
-        setTimeout(() => {
+        openModal('🌱 30일 성지 성장', heading, beforeHtml, [
+          { label: '다음 성으로 스킵', cls: 'imperial-seal-btn font-bold', action: () => {
+            if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
+            closeModal();
+            showCity(index + 1);
+          } }
+        ]);
+        cityTimer = setTimeout(() => {
           const afterPanel = document.getElementById('monthly-growth-after');
           if (afterPanel) { afterPanel.classList.remove('opacity-0'); afterPanel.classList.add('opacity-100'); }
-          setTimeout(() => showCity(index + 1), 1000);
+          cityTimer = setTimeout(() => { cityTimer = null; showCity(index + 1); }, 2000);
         }, 1000);
       };
 
@@ -12150,7 +12171,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   <!-- 진단 UI 임시 비활성화: 시작 화면과 게임 중 진단 버튼을 모두 숨긴다.
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v198</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v199</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -12259,7 +12280,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v198', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v199', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
