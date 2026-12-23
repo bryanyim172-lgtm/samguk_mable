@@ -27,6 +27,7 @@
     window.__mobileDiagLog = addLog;
     const earlyBootErrors = Array.isArray(window.__EARLY_GAME_BOOT_ERRORS) ? window.__EARLY_GAME_BOOT_ERRORS.slice() : [];
     addLog('info', '게임 초기화 단계: ' + String(window.__GAME_BOOT_PHASE || '단계 정보 없음'));
+    addLog(window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED ? 'info' : 'error', '초기 오류 수집기 설치: ' + Boolean(window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED));
     addLog('info', '메타데이터 상태: ready=' + String(window.__GAME_METADATA_READY) +
       ', factions=' + Boolean(window.__GAME_FACTIONS_META) +
       ', scenarios=' + Boolean(window.__GAME_SCENARIO_META));
