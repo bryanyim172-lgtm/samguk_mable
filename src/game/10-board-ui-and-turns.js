@@ -696,14 +696,17 @@
           const flagColor = (FACTION_HEX[city.owner || 'NEU'] || FACTION_HEX.NEU).flag;
           const lordName = ownerMeta ? ownerMeta.lord : '중립';
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
+          const castleLevel = Math.max(1, Math.min(5, Number(city.level) || 1));
+          const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
           const castleInfo = isCore ? `
-            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, 병력 ${troopCount}">
+            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
+              <div class="castle-info-stars" style="--castle-level-color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
                 <span class="castle-info-city">${city.name}</span>
               </div>
               <div class="castle-info-detail castle-info-lord">${lordName}</div>
-              <div class="castle-info-detail castle-info-troops">LV.${Number(city.level) || 1} · 병력 ${troopCount}</div>
+              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
             </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
