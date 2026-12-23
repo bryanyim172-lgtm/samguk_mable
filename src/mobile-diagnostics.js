@@ -159,6 +159,43 @@
       new MutationObserver(() => syncDiagnosticsAccess(panel.classList.contains('open')))
         .observe(startModal, {attributes:true,attributeFilter:['class','style']});
     }
+
+    // 게임 화면의 진단 버튼은 저장/불러오기 팝업 안에 배치한다.
+    const saveModalBackdrop = document.getElementById('modal-backdrop');
+    const saveModalTitle = document.getElementById('modal-title');
+    const saveModalFooter = document.getElementById('modal-footer');
+    const syncSaveModalPlacement = () => {
+      const isSaveModalOpen = !!(
+        saveModalBackdrop &&
+        !saveModalBackdrop.classList.contains('hidden') &&
+        saveModalTitle &&
+        saveModalTitle.textContent.includes('천하 전황 저장')
+      );
+      if (isSaveModalOpen && saveModalFooter) {
+        if (toggle.parentElement !== saveModalFooter) saveModalFooter.appendChild(toggle);
+        toggle.classList.add('md-in-save-modal');
+        toggle.style.setProperty('display', 'block', 'important');
+      } else {
+        if (toggle.parentElement !== document.body) document.body.appendChild(toggle);
+        toggle.classList.remove('md-in-save-modal');
+        syncDiagnosticsAccess(panel.classList.contains('open'));
+      }
+    };
+    if (saveModalBackdrop && typeof MutationObserver === 'function') {
+      new MutationObserver(syncSaveModalPlacement).observe(saveModalBackdrop, {
+        attributes:true,
+        attributeFilter:['class','style'],
+        childList:true,
+        subtree:true,
+        characterData:true
+      });
+      if (saveModalTitle) new MutationObserver(syncSaveModalPlacement).observe(saveModalTitle, {
+        childList:true,
+        subtree:true,
+        characterData:true
+      });
+    }
+    syncSaveModalPlacement();
     document.getElementById('md-clear').addEventListener('click', () => {
       entries.length = 0; errorCount = 0; logBox.textContent = '기록을 지웠습니다.';
       document.getElementById('md-error-count').textContent = '0건';
