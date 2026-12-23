@@ -463,14 +463,14 @@
         ? event.error.stack
         : (event.message || (event.target && event.target.src ? '리소스 로드 실패: ' + event.target.src : '알 수 없는 브라우저 오류'));
       const where = event.filename ? ' (' + event.filename + ':' + (event.lineno || 0) + ':' + (event.colno || 0) + ')' : '';
-      window.__EARLY_GAME_BOOT_ERRORS.push({type:'error', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail) + where});
-      if (window.__EARLY_GAME_BOOT_ERRORS.length > 20) window.__EARLY_GAME_BOOT_ERRORS.shift();
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'error', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail) + where, filename:event.filename || '', line:event.lineno || 0, column:event.colno || 0, capturedAt:new Date().toISOString()});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 30) window.__EARLY_GAME_BOOT_ERRORS.shift();
     }, true);
     window.addEventListener('unhandledrejection', function(event) {
       const reason = event.reason;
       const detail = reason && reason.stack ? reason.stack : reason && reason.message ? reason.message : String(reason);
-      window.__EARLY_GAME_BOOT_ERRORS.push({type:'unhandledrejection', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail)});
-      if (window.__EARLY_GAME_BOOT_ERRORS.length > 20) window.__EARLY_GAME_BOOT_ERRORS.shift();
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'unhandledrejection', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail), capturedAt:new Date().toISOString()});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 30) window.__EARLY_GAME_BOOT_ERRORS.shift();
     });
   </script>
   <!-- BUILD:GAME_SCRIPT -->
