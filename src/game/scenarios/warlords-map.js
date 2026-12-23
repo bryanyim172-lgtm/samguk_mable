@@ -263,20 +263,14 @@ const WARLORDS_190_MAP = (() => {
    if(node.tileType!=='road')throw new Error('Corner route collision at '+key);
    return node;
   };
-  // v189에서 잘못 제거했던 x=27 세로 직선 가도 복원.
-  // 우측의 단일 타일(x=28,y=18)과 기존 우회로의 불필요한 아래쪽 타일은 제거한다.
-  ['road-segment-28-18','road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
-  const dongjunVertical=[
-   ensureRoadNode(27,18,'동군 서쪽 세로 본도로'),
-   ensureRoadNode(27,19,'동군 서쪽 세로 본도로')
-  ];
-  addUnitEdge(dongjunVertical[0],dongjunVertical[1],'동군 서쪽 세로 본도로');
-  // 복양에서 동군으로 이어지는 가로 연결만 유지하고, T자 아래쪽 갈림길은 제거한다.
-  const dongjunSouthTurn=ensureRoadNode(29,19,'복양·동군 연결 가도');
-  const dongjunRightTurn=ensureRoadNode(28,19,'복양·동군 연결 가도');
-  addUnitEdge(nodeById['city-c_puyang'],dongjunSouthTurn,'복양·동군 연결로');
-  addUnitEdge(dongjunSouthTurn,dongjunRightTurn,'복양·동군 연결로');
-  addUnitEdge(dongjunRightTurn,dongjunVertical[1],'복양·동군 연결로');
+  // 동군과 복양 사이는 y=18 가로길로 직접 연결한다.
+  // 복양에서 진류 방향으로 내려가던 x=27 세로 가지(y=19~20)는 제거한다.
+  ['road-segment-27-19','road-segment-27-20','road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
+  const dongjunHorizontalRight=ensureRoadNode(28,18,'복양·동군 연결 가도');
+  const dongjunHorizontalLeft=ensureRoadNode(27,18,'복양·동군 연결 가도');
+  addUnitEdge(nodeById['city-c_puyang'],dongjunHorizontalRight,'복양·동군 연결로');
+  addUnitEdge(dongjunHorizontalRight,dongjunHorizontalLeft,'복양·동군 연결로');
+  addUnitEdge(dongjunHorizontalLeft,nodeById['city-c_dongjun'],'복양·동군 연결로');
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
   let xinfengBypassFrom=nodeById['road-segment-10-23'];
