@@ -807,6 +807,7 @@
               ? (FACTION_HEX[castleCity.owner] || FACTION_HEX.NEU).main : '#8b806f';
             el.style.setProperty('--castle-owner-color', castleColor);
             el.dataset.castleOwner = castleCity && castleCity.owner ? castleCity.owner : 'NEU';
+            el.dataset.castleCityId = castleCity ? castleCity.id : '';
             el.classList.add('worldmap-castle-cell', tile.zonePart === 'core' ? 'worldmap-castle-core' : 'worldmap-castle-wall', castleCity && castleCity.owner ? 'worldmap-castle-owned' : 'worldmap-castle-neutral');
             el.style.overflow = 'visible';
             el.style.zIndex = tile.zonePart === 'core' ? '30' : '5';
@@ -835,6 +836,50 @@
       // 모바일 브라우저의 첫 레이아웃/타일 배치가 끝난 뒤 앵커를 한 번 더 측정한다.
       requestAnimationFrame(() => renderCharacterCanvas());
     }
+
+    // 확대 3단계부터 성 레이블을 실제 화면 배치 기준으로 검사해 가도/다른 성을 피한다.
+    window.positionCastleInfoLabels = function(scale) {
+      const grid = document.getElementById('board-grid');
+      if (!grid) return;
+      const labels = Array.from(grid.querySelectorAll('.castle-info-label'));
+      const isCollisionZoom = Number(scale) >= 1.06;
+      const baseSide = label => label.classList.contains('castle-info-label-left') ? 'left' : 'right';
+      const directions = ['right','left','top','bottom'];
+      const obstacles = Array.from(grid.querySelectorAll('.map-tile.worldmap-road-cell, .map-tile.worldmap-castle-cell'));
+      labels.forEach(label => {
+        const parent = label.closest('.map-tile');
+        const cityId = parent && parent.dataset.castleCityId;
+        const candidates = isCollisionZoom ? directions : [baseSide(label)];
+        let best = null;
+        candidates.forEach(direction => {
+          label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
+          label.classList.add('castle-info-label-' + direction);
+          const rect = label.getBoundingClientRect();
+          let overlap = 0;
+          obstacles.forEach(obstacle => {
+            if (obstacle === parent || (cityId && obstacle.dataset.castleCityId === cityId)) return;
+            const other = obstacle.getBoundingClientRect();
+            const w = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
+            const h = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
+            overlap += w * h;
+          });
+          labels.forEach(otherLabel => {
+            if (otherLabel === label) return;
+            const other = otherLabel.getBoundingClientRect();
+            const w = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
+            const h = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
+            overlap += w * h * 1.5;
+          });
+          const score = overlap;
+          if (!best || score < best.score) best = {direction, score};
+          if (score === 0) return;
+        });
+        if (best) {
+          label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
+          label.classList.add('castle-info-label-' + best.direction);
+        }
+      });
+    };
 
     function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
