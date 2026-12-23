@@ -1531,6 +1531,17 @@
         grid.style.setProperty('--map-inverse-scale', String(1 / Math.max(0.01, cam.scale)));
         if (cam.scale < 0.68) grid.classList.add('zoom-far');
         else grid.classList.remove('zoom-far');
+        if (cam.scale >= 1.06 || window.__castleLabelPlacementActive) {
+          if (!window.__castleLabelPlacementFrame) {
+            window.__castleLabelPlacementFrame = requestAnimationFrame(() => {
+              window.__castleLabelPlacementFrame = 0;
+              if (typeof window.positionCastleInfoLabels === 'function') {
+                window.positionCastleInfoLabels(cam.scale);
+                window.__castleLabelPlacementActive = cam.scale >= 1.06;
+              }
+            });
+          }
+        }
       }
       if (updateMinimap) renderMinimap();
     }
