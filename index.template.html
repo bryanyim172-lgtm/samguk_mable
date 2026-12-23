@@ -395,6 +395,9 @@
             <span id="start-continue-info" class="text-[11px] font-sans font-bold text-[#fce7b2]"></span>
           </button>
         </div>
+        <button type="button" id="start-diagnostics-open" aria-label="시작 전 실행 상태 진단">
+          <span aria-hidden="true">🛠</span><span>실행 상태 진단</span><span class="start-diagnostics-hint">시작 전 점검</span>
+        </button>
       </div>
     </div>
 
@@ -451,19 +454,25 @@
   <!-- BUILD:GAME_SCRIPT -->
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
-  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v__APP_VERSION__</strong><button id="md-close" type="button">닫기</button></div>
-    <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
-    <div class="md-info">
-      <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
-      <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
-      <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
-      <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
-      <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
-      <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
-      <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v__APP_VERSION__</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-actions">
+      <button id="md-run-start-check" type="button">시작 화면 점검</button>
+      <button id="md-copy" type="button">보고서 복사</button>
+      <button id="md-clear" type="button">기록 지우기</button>
     </div>
-    <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록">진단 기록이 여기에 표시됩니다.</div>
+    <div id="md-scroll-area" class="md-scroll-area">
+      <div class="md-info">
+        <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
+        <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
+        <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
+        <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
+        <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
+        <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
+        <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+      </div>
+      <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록" aria-live="polite">진단 기록이 여기에 표시됩니다.</div>
+    </div>
   </section>
   <!-- BUILD:DIAGNOSTICS_SCRIPT -->
 
