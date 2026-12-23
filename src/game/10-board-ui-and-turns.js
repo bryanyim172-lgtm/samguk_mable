@@ -850,7 +850,7 @@
       });
     };
 
-(title, sub, diceDisplay = null, isDouble = false) {
+    function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
       const meta = window.__GAME_FACTIONS_META[activeKey];
       const badge = document.getElementById('center-turn-badge');
