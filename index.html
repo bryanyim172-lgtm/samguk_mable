@@ -12640,12 +12640,11 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       }
     };
     if (saveModalBackdrop && typeof MutationObserver === 'function') {
+      // 팝업 바깥 요소의 상태만 감시한다. 하위 요소의 style까지 감시하면
+      // syncSaveModalPlacement()가 toggle의 style을 갱신할 때 감시가 재호출되는 루프가 생긴다.
       new MutationObserver(syncSaveModalPlacement).observe(saveModalBackdrop, {
         attributes:true,
-        attributeFilter:['class','style'],
-        childList:true,
-        subtree:true,
-        characterData:true
+        attributeFilter:['class','style']
       });
       if (saveModalTitle) new MutationObserver(syncSaveModalPlacement).observe(saveModalTitle, {
         childList:true,
