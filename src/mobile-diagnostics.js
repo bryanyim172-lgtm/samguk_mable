@@ -81,7 +81,7 @@
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '🛠 진단 보기' : '🛠 진단 열기';
+      toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단 열기';
       toggle.style.display = open ? 'none' : 'block';
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
@@ -122,8 +122,8 @@
     window.addEventListener('resize', updateDeviceInfo, {passive:true});
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
-    setOpen(true);
-    addLog('info', '모바일 진단 패널이 시작되었습니다. 첫 화면 진단 모드입니다.');
+    setOpen(false);
+    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면과 게임 화면에서 진단 버튼으로 열 수 있습니다.');
     addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
     summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
