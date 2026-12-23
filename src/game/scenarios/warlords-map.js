@@ -251,7 +251,7 @@ const WARLORDS_190_MAP = (() => {
   ['city-c_xuchang','city-c_yingchuan','허창·영천 남동 가도'],
   ['city-c_yingchuan','city-c_xuzhou','영천·서주 남동 대로'],
  ].forEach(([a,b,label])=>edge(nodeById[a],nodeById[b],label,1));
-  // v189: 동군 우측의 단칸 가도를 제거하고 복양·진류 연결을 우회시킨다.
+  // v200: 동군 옆 세로 본도로를 복원하고, 오른쪽에 붙은 단일 타일은 제거한다.
   const removeRoadNode=(id)=>{
    const node=nodeById[id];if(!node)return;
    edges.splice(0,edges.length,...edges.filter(e=>e.from!==id&&e.to!==id));
@@ -263,13 +263,23 @@ const WARLORDS_190_MAP = (() => {
    if(node.tileType!=='road')throw new Error('Corner route collision at '+key);
    return node;
   };
-  ['road-segment-27-18','road-segment-27-19','road-segment-27-20'].forEach(removeRoadNode);
-  let cornerFrom=nodeById['road-segment-28-18'];
-  for(const [x,y] of [[28,19],[28,20],[28,21]]){
-   const cornerTo=ensureRoadNode(x,y,'복양·진류 우회 가도');
-   addUnitEdge(cornerFrom,cornerTo,'복양·진류 ㄴ자 우회로');cornerFrom=cornerTo;
-  }
-  addUnitEdge(cornerFrom,nodeById['r_chenliu_road'],'복양·진류 ㄴ자 우회로');
+  // v189에서 잘못 제거했던 x=27 세로 직선 가도 복원.
+  // 우측의 단일 타일(x=28,y=18)과 기존 우회로의 불필요한 아래쪽 타일은 제거한다.
+  ['road-segment-28-18','road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
+  const dongjunVertical=[
+   ensureRoadNode(27,18,'동군 서쪽 세로 본도로'),
+   ensureRoadNode(27,19,'동군 서쪽 세로 본도로'),
+   ensureRoadNode(27,20,'동군 서쪽 세로 본도로')
+  ];
+  addUnitEdge(dongjunVertical[0],dongjunVertical[1],'동군 서쪽 세로 본도로');
+  addUnitEdge(dongjunVertical[1],dongjunVertical[2],'동군 서쪽 세로 본도로');
+  // 복양에서 진류로 이어지는 길은 동군 남쪽 한 칸을 돌아 세로 본도로에 합류시킨다.
+  const dongjunSouthTurn=ensureRoadNode(29,19,'복양·진류 남쪽 연결 가도');
+  const dongjunRightTurn=ensureRoadNode(28,19,'복양·진류 남쪽 연결 가도');
+  addUnitEdge(nodeById['city-c_puyang'],dongjunSouthTurn,'복양·진류 남쪽 연결로');
+  addUnitEdge(dongjunSouthTurn,dongjunRightTurn,'복양·진류 남쪽 연결로');
+  addUnitEdge(dongjunRightTurn,dongjunVertical[1],'복양·진류 남쪽 연결로');
+  addUnitEdge(dongjunVertical[2],nodeById['r_chenliu_road'],'동군 서쪽 세로 본도로');
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
   let xinfengBypassFrom=nodeById['road-segment-10-23'];
@@ -538,14 +548,7 @@ const WARLORDS_190_MAP = (() => {
    candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
   };
   applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
-  // 동군 성곽 오른쪽에 붙은 단일 가도 타일을 제거한다.
-  const dongjunParts=nodes.filter(node=>node.cityId==='c_dongjun'&&(node.zonePart==='core'||node.zonePart==='wall'));
-  const dongjunRight=Math.max(...dongjunParts.map(node=>node.x));
-  const dongjunTop=Math.min(...dongjunParts.map(node=>node.y));
-  const dongjunBottom=Math.max(...dongjunParts.map(node=>node.y));
-  const dongjunRightRoad=nodes.filter(node=>node.tileType==='road'&&node.x===dongjunRight+1&&node.y>=dongjunTop-1&&node.y<=dongjunBottom+1)
-    .sort((a,b)=>a.y-b.y)[0];
-  if(dongjunRightRoad)removeRoadNode(dongjunRightRoad.id);
+  // 동군 가도 이벤트 타일은 복원된 세로 본도로 중 성곽에 실제 접한 타일만 지정한다.
   applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),2);
   // 여남·남피·서주·복양은 성곽에 직접 닿는 가도만 성 이벤트로 지정한다.
   for(const cityId of ['c_runan','c_nanpi','c_xuzhou','c_puyang']){
