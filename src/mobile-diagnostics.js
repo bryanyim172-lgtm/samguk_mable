@@ -25,6 +25,18 @@
       document.getElementById('md-log-count').textContent = `${entries.length}건`;
     };
     window.__mobileDiagLog = addLog;
+    const earlyBootErrors = Array.isArray(window.__EARLY_GAME_BOOT_ERRORS) ? window.__EARLY_GAME_BOOT_ERRORS.slice() : [];
+    addLog('info', '게임 초기화 단계: ' + String(window.__GAME_BOOT_PHASE || '단계 정보 없음'));
+    addLog('info', '메타데이터 상태: ready=' + String(window.__GAME_METADATA_READY) +
+      ', factions=' + Boolean(window.__GAME_FACTIONS_META) +
+      ', scenarios=' + Boolean(window.__GAME_SCENARIO_META));
+    if (earlyBootErrors.length) {
+      earlyBootErrors.forEach(item => addLog('error', '[게임 스크립트 조기 오류 / 단계=' + item.phase + '] ' + item.message));
+      addLog('warn', '게임 스크립트 실행 전후 오류 ' + earlyBootErrors.length + '건을 조기 수집했습니다.');
+    } else {
+      addLog('info', '게임 스크립트 조기 오류 수집: 감지된 오류 없음');
+    }
+
     const wrapGlobal = (name) => {
       const original = window[name];
       if (typeof original !== 'function' || original.__mobileDiagWrapped) {
