@@ -413,6 +413,7 @@
 
       if (checkVictoryOrElimination()) return;
 
+      let monthlyGrowthReport = null;
       const currentKey = state.turnOrder[state.turnIndex];
       const currentF = state.factions[currentKey];
       const currentMeta = window.__GAME_FACTIONS_META[currentKey];
@@ -459,6 +460,16 @@
         if ((state.day - 1) % 15 === 0) {
           process15DaySettlement();
         }
+        if ((state.day - 1) % 30 === 0) {
+          const ledger = state.monthlyGrowthLedger || createMonthlyGrowthLedger(Math.max(1, state.day - 30));
+          monthlyGrowthReport = {
+            startDay: ledger.startDay || Math.max(1, state.day - 30),
+            endDay: state.day - 1,
+            cityEntries: JSON.parse(JSON.stringify(ledger.cityEntries || {})),
+            factionTotals: JSON.parse(JSON.stringify(ledger.factionTotals || {}))
+          };
+          state.monthlyGrowthLedger = createMonthlyGrowthLedger(state.day);
+        }
       }
 
       for (let i = 1; i <= state.turnOrder.length; i++) {
@@ -477,6 +488,19 @@
 
       renderAll();
       centerCameraOnActive(false);
+
+      if (monthlyGrowthReport) {
+        state.phase = 'MODAL';
+        playMonthlyGrowthPresentation(monthlyGrowthReport, activeKey);
+        return;
+      }
+      continueActiveFactionTurn(activeKey);
+    }
+
+    function continueActiveFactionTurn(activeKey) {
+      const activeF = state.factions[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
+      if (!activeF || !meta || activeF.eliminated) return;
 
       if (activeF.illDays > 0) {
         activeF.illDays -= 1;
@@ -505,6 +529,82 @@
       }
     }
 
+    function createMonthlyGrowthLedger(startDay) {
+      return { startDay: Number(startDay) || 1, cityEntries: {}, factionTotals: {} };
+    }
+
+    function playMonthlyGrowthPresentation(report, activeKey) {
+      const entries = Object.values(report.cityEntries || {}).sort((a, b) => String(a.cityName).localeCompare(String(b.cityName), 'ko'));
+
+      const showSummary = () => {
+        const factionKeys = Array.from(new Set([...(state.turnOrder || []), ...Object.keys(state.factions || {})]))
+          .filter(key => {
+            const faction = state.factions[key];
+            return faction && !isNeutralLordFaction(key) && !faction.isNeutralLord;
+          });
+        const cards = factionKeys.map(key => {
+          const faction = state.factions[key];
+          const meta = window.__GAME_FACTIONS_META[key] || { name: key, lord: '' };
+          const cities = state.cities.filter(city => city.owner === key);
+          const large = cities.filter(city => Number(city.span) >= 9).length;
+          const medium = cities.filter(city => Number(city.span) > 2 && Number(city.span) < 9).length;
+          const small = cities.filter(city => Number(city.span) <= 2).length;
+          const totalGold = faction.gold + cities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
+          const totalTroops = faction.troops + cities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
+          const generalCount = getFactionGeneralCount(key);
+          const delta = (report.factionTotals && report.factionTotals[key]) || {};
+          const goldGain = Number(delta.gold || 0);
+          const troopGain = Number(delta.troops || 0);
+          const defeated = faction.eliminated;
+          return '<section class="p-3 rounded-xl bg-[#fffdf8] border border-[#cbb99b] space-y-2">' +
+            '<div class="flex items-center justify-between gap-2"><b class="text-sm text-[#2d2218]">' + meta.name + (meta.lord ? ' (' + meta.lord + ')' : '') + '</b>' +
+            (defeated ? '<span class="text-[10px] font-black text-[#991b1b]">멸망</span>' : '') + '</div>' +
+            '<div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">' +
+            '<div class="flex justify-between"><span>보유 성</span><b>' + cities.length + '개</b></div>' +
+            '<div class="flex justify-between"><span>장수</span><b>' + generalCount + '/10명</b></div>' +
+            '<div class="flex justify-between"><span>총 금화</span><b class="text-[#9a6700]">' + totalGold.toLocaleString() + '냥</b></div>' +
+            '<div class="flex justify-between"><span>총 병력</span><b class="text-[#166534]">' + totalTroops.toLocaleString() + '명</b></div>' +
+            '<div class="flex justify-between"><span>정산 금화 증감</span><b class="text-[#9a6700]">+' + goldGain.toLocaleString() + '냥</b></div>' +
+            '<div class="flex justify-between"><span>정산 병력 증감</span><b class="text-[#166534]">+' + troopGain.toLocaleString() + '명</b></div>' +
+            '</div><div class="border-t border-[#e5d8bf] pt-1.5 flex justify-between text-[10px] text-[#6b5b4b]">' +
+            '<span>대성 ' + large + '</span><span>중성 ' + medium + '</span><span>소성 ' + small + '</span></div></section>';
+        }).join('');
+
+        openModal('📜 30일 성장 결산', '제' + report.startDay + '일 ~ 제' + report.endDay + '일 · 중립 군주 제외 세력 현황', 
+          '<div class="space-y-2 max-h-[58vh] overflow-y-auto pr-1">' + (cards || '<p class="text-sm text-center">표시할 세력이 없습니다.</p>') + '</div>',
+          [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => { closeModal(); continueActiveFactionTurn(activeKey); } }]);
+      };
+
+      const showCity = index => {
+        if (index >= entries.length) {
+          showSummary();
+          return;
+        }
+        const entry = entries[index];
+        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립' };
+        const heading = (index + 1) + '/' + entries.length + ' · ' + entry.cityName + ' · ' + meta.name;
+        const beforeHtml = '<div class="p-4 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-center space-y-2">' +
+          '<div class="text-xs font-black text-[#786550]">성장 전</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
+          '<div class="text-sm">LV.' + entry.startLevel + '</div>' +
+          '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
+          '<div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.startTroops).toLocaleString() + '명</b></div></div></div>';
+        openModal('🌱 30일 성지 성장', heading, beforeHtml, []);
+        setTimeout(() => {
+          const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
+          const afterHtml = '<div class="p-4 rounded-xl bg-[#fff8df] border border-[#c5a059] text-center space-y-2">' +
+            '<div class="text-xs font-black text-[#166534]">성장 후</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
+            '<div class="text-sm font-black text-[#9a6700]">LV.' + entry.endLevel + (levelUp ? ' <span class="inline-block animate-pulse text-[#b45309]">★ 등급 상승!</span>' : '') + '</div>' +
+            '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.endGold).toLocaleString() + '냥</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '</div></div>' +
+            '<div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.endTroops).toLocaleString() + '명</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '</div></div></div></div>';
+          openModal('🌱 30일 성지 성장', heading, afterHtml, []);
+          setTimeout(() => showCity(index + 1), 1000);
+        }, 1000);
+      };
+
+      if (entries.length === 0) showSummary();
+      else showCity(0);
+    }
+
     function processDailyGeneralRecovery() {
       let playerRecoveredNames = [];
       state.generals.forEach(gen => {
@@ -529,6 +629,8 @@
 
     function process15DaySettlement() {
       SoundFX.coin();
+      if (!state.monthlyGrowthLedger || typeof state.monthlyGrowthLedger !== 'object') state.monthlyGrowthLedger = createMonthlyGrowthLedger(Math.max(1, state.day - 15));
+      const monthlyLedger = state.monthlyGrowthLedger;
       addLog(`📜 <b>[${state.day - 1}일차 정기 결산]</b> 성지 규모·등급 성장률에 따라 병력과 금화가 증식하고 군주에게 배당금이 지급됩니다!`, 'text-[#b8862d] font-bold');
 
       const dividendByFaction = Object.keys(state.factions).reduce((acc, key) => { acc[key] = 0; return acc; }, { SHU: 0, WEI: 0, WU: 0 });
@@ -537,6 +639,9 @@
         if (!city.owner) return;
         const info = getCityGrowthInfo(city);
         const rate = info.totalRate / 100;
+        const beforeGold = city.gold;
+        const beforeTroops = city.troops;
+        const beforeLevel = city.level;
         const ownerF = state.factions[city.owner];
         if (!ownerF || ownerF.eliminated) return;
         const sealMult = (ownerF.treasures.includes('t_seal') ? 1.3 : 1.0) + ((Array.isArray(ownerF.replicas) && ownerF.replicas.includes('r_seal') && Math.random() < 0.70) ? 0.18 : 0);
@@ -546,6 +651,24 @@
         city.troops += addTroops;
         city.gold += addGold;
         recalcCityGrade(city);
+
+        const cityEntry = monthlyLedger.cityEntries[city.id] || (monthlyLedger.cityEntries[city.id] = {
+          cityId: city.id, cityName: city.name, ownerKey: city.owner, citySpan: city.span,
+          startGold: beforeGold, startTroops: beforeTroops, startLevel: beforeLevel,
+          endGold: city.gold, endTroops: city.troops, endLevel: city.level,
+          addedGold: 0, addedTroops: 0
+        });
+        cityEntry.cityName = city.name;
+        cityEntry.ownerKey = city.owner;
+        cityEntry.citySpan = city.span;
+        cityEntry.endGold = city.gold;
+        cityEntry.endTroops = city.troops;
+        cityEntry.endLevel = city.level;
+        cityEntry.addedGold += addGold;
+        cityEntry.addedTroops += addTroops;
+        const factionGrowth = monthlyLedger.factionTotals[city.owner] || (monthlyLedger.factionTotals[city.owner] = { gold: 0, troops: 0 });
+        factionGrowth.gold += addGold;
+        factionGrowth.troops += addTroops;
 
         const dividend = Math.round(200 * city.level * sealMult);
         ownerF.gold += dividend;
@@ -558,6 +681,12 @@
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
           addLog(`💰 <b>[결산 배당]</b> ${window.__GAME_FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
         }
+      });
+      Object.keys(dividendByFaction).forEach(fKey => {
+        const dividend = Number(dividendByFaction[fKey] || 0);
+        if (dividend <= 0) return;
+        const factionGrowth = monthlyLedger.factionTotals[fKey] || (monthlyLedger.factionTotals[fKey] = { gold: 0, troops: 0 });
+        factionGrowth.gold += dividend;
       });
       processGeneralLoyalty();
     }
