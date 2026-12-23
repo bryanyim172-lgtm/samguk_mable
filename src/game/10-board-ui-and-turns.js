@@ -700,7 +700,7 @@
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
           const castleInfo = isCore ? `
             <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
-              <div class="castle-info-stars" style="--castle-level-color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
+              <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]};font-size:13px;font-weight:1000;line-height:1;letter-spacing:1px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
                 <span class="castle-info-city">${city.name}</span>
