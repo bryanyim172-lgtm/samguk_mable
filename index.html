@@ -1918,7 +1918,7 @@ const WARLORDS_190_MAP = (() => {
   addUnitEdge(dongjunHorizontalRight,dongjunHorizontalLeft,'복양·동군 연결로');
   const chenliuExistingRoad=nodeByCoord[coordKey(27,23)];
   if(!chenliuExistingRoad||chenliuExistingRoad.tileType!=='road')throw new Error('Missing shared Chenliu road junction at 27:23');
-  edge(dongjunHorizontalLeft,chenliuExistingRoad,'복양·진류 분기 가도');
+  edge(dongjunHorizontalRight,chenliuExistingRoad,'복양·진류 분기 가도');
   // 동군 연결선은 성 노드 등록 이후 생성한다.
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
