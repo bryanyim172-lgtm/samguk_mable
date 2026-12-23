@@ -1831,10 +1831,9 @@
       });
       grid.insertBefore(svg, grid.firstChild);
 
-      // 개발용 좌표 오버레이: URL에 ?coords=1 이 있을 때만 지도 노드 좌표를 표시한다.
+      // 개발용 좌표 오버레이: 사용자가 해제 요청할 때까지 항상 표시한다.
       const priorCoords = document.getElementById('worldmap-coordinate-layer');
       if (priorCoords) priorCoords.remove();
-      if (new URLSearchParams(window.location.search).get('coords') === '1') {
         const coordSvg = document.createElementNS(ns, 'svg');
         coordSvg.id = 'worldmap-coordinate-layer';
         coordSvg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
@@ -1860,9 +1859,8 @@
           label.textContent = node.x + ',' + node.y;
           coordGroup.appendChild(label);
         });
-        coordSvg.appendChild(coordGroup);
-        grid.appendChild(coordSvg);
-      }
+      coordSvg.appendChild(coordGroup);
+      grid.appendChild(coordSvg);
     }
 
     // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
