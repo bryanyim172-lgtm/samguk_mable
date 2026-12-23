@@ -591,20 +591,28 @@
         const entry = entries[index];
         const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립' };
         const heading = (index + 1) + '/' + entries.length + ' · ' + entry.cityName + ' · ' + meta.name;
-        const beforeHtml = '<div class="p-4 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-center space-y-2">' +
-          '<div class="text-xs font-black text-[#786550]">성장 전</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
-          '<div class="text-sm">LV.' + entry.startLevel + '</div>' +
-          '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
-          '<div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.startTroops).toLocaleString() + '명</b></div></div></div>';
+        const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
+        const beforeHtml = '<div class="space-y-2">' +
+          '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
+          '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
+          '<div class="text-base font-black font-royal">' + entry.cityName + '</div></div>' +
+          '<div class="grid grid-cols-2 gap-2 items-stretch">' +
+          '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
+          '<div class="text-center text-xs font-black text-[#786550] border-b border-[#cbb99b] pb-1">변경 전</div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="text-sm text-[#4b5563]">LV.' + entry.startLevel + '</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.startTroops).toLocaleString() + '명</b></div></section>' +
+          '<section id="monthly-growth-after" class="min-w-0 p-2 rounded-xl bg-[#fff4d2] border border-[#c5a059] space-y-2 opacity-0 transition-opacity duration-500">' +
+          '<div class="text-center text-xs font-black text-[#8a5b13] border-b border-[#dfc27e] pb-1">변경 후</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="block text-sm text-[#9a6700]">LV.' + entry.endLevel + '</b>' +
+          (levelUp ? '<span class="inline-block mt-0.5 text-[9px] font-black text-[#b45309] animate-pulse">★ 등급 상승!</span>' : '') + '</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.endGold).toLocaleString() + '냥</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '냥</span></div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.endTroops).toLocaleString() + '명</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '명</span></div></section>' +
+          '</div></div>';
         openModal('🌱 30일 성지 성장', heading, beforeHtml, []);
         setTimeout(() => {
-          const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
-          const afterHtml = '<div class="p-4 rounded-xl bg-[#fff8df] border border-[#c5a059] text-center space-y-2">' +
-            '<div class="text-xs font-black text-[#166534]">성장 후</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
-            '<div class="text-sm font-black text-[#9a6700]">LV.' + entry.endLevel + (levelUp ? ' <span class="inline-block animate-pulse text-[#b45309]">★ 등급 상승!</span>' : '') + '</div>' +
-            '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.endGold).toLocaleString() + '냥</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '</div></div>' +
-            '<div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.endTroops).toLocaleString() + '명</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '</div></div></div></div>';
-          openModal('🌱 30일 성지 성장', heading, afterHtml, []);
+          const afterPanel = document.getElementById('monthly-growth-after');
+          if (afterPanel) { afterPanel.classList.remove('opacity-0'); afterPanel.classList.add('opacity-100'); }
           setTimeout(() => showCity(index + 1), 1000);
         }, 1000);
       };
