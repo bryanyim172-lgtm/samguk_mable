@@ -1022,30 +1022,55 @@
 .music-control-panel input[type="range"] { min-width: 0; }
 
 
-/* v180: 시작 화면에서 진단 로그를 바로 확인할 수 있는 고정 패널 */
+/* v204: 시작 화면과 게임 화면에서 접근 가능한 고풍스러운 진단 창 */
 #mobile-diagnostics {
   position: fixed !important;
-  top: 8px !important;
-  left: 8px !important;
-  right: 8px !important;
-  bottom: auto !important;
-  width: auto !important;
-  max-height: min(30dvh, 260px) !important;
-  z-index: 10000 !important;
-  display: none;
+  top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
+  transform: translate(-50%, -50%);
+  width: min(94vw, 460px) !important;
+  max-height: min(88dvh, 760px) !important;
+  z-index: 10000 !important; display: none; flex-direction: column;
+  overflow-y: auto !important; overscroll-behavior: contain;
+  border: 3px solid #392817 !important; border-radius: 5px !important;
+  background: linear-gradient(180deg, #fbf4e4 0%, #e8d8b8 100%) !important;
+  box-shadow: 0 0 0 100vmax rgba(20,13,7,.48), inset 0 0 0 2px #d5ae60, inset 0 0 0 5px #76512a, 0 14px 42px rgba(20,13,7,.58) !important;
 }
 #mobile-diagnostics.open { display:flex !important; }
-#mobile-diagnostics .md-head { min-height:34px; padding:6px 9px; font-size:11px; }
-#mobile-diagnostics .md-actions { padding:5px 7px; }
-#mobile-diagnostics .md-info { padding:5px 7px; gap:4px; }
-#mobile-diagnostics .md-cell { padding:4px 6px; font-size:10px; }
-#mobile-diagnostics .md-logs { min-height:54px; font-size:10px; }
+#mobile-diagnostics .md-head {
+  position: sticky; top: 0; z-index: 2; flex: 0 0 auto;
+  min-height:44px; padding:10px 12px; font-size:12px;
+  background: linear-gradient(90deg,#263b2c,#40583c 52%,#263b2c) !important;
+  border-bottom:2px solid #c5a059; color:#fff2cf;
+}
+#mobile-diagnostics .md-head strong { font-family:'Noto Serif KR',serif; letter-spacing:.02em; }
+#mobile-diagnostics .md-actions { flex:0 0 auto; padding:9px 10px; background:#eee2ca; }
+#mobile-diagnostics .md-actions button {
+  border:2px solid #76512a; border-radius:3px; padding:7px 10px;
+  background:linear-gradient(180deg,#fff9e9,#dfc99e); color:#392817;
+  box-shadow:inset 1px 1px 0 #fff, 0 2px 0 #76512a;
+}
+#mobile-diagnostics .md-info { flex:0 0 auto; padding:9px 10px; gap:6px; }
+#mobile-diagnostics .md-cell {
+  padding:7px 8px; border:1px solid #c7ad7d; border-radius:3px;
+  background:rgba(255,251,239,.82); font-size:11px;
+}
+#mobile-diagnostics .md-cell b { color:#76512a; }
+#mobile-diagnostics .md-logs {
+  flex:0 0 auto; min-height:110px; max-height:42dvh; overflow-y:auto !important;
+  padding:9px 11px 13px; font-size:10px; line-height:1.55;
+  background:#211f1b; color:#e8e1d5;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y;
+}
 #mobile-diagnostics-toggle {
-  display:block;
-  position:fixed;
-  right:10px;
-  bottom:10px;
-  z-index:10001;
+  display:block !important; position:fixed !important; right:12px; bottom:12px; z-index:10001;
+  padding:9px 13px !important; border:2px solid #c5a059 !important; border-radius:4px !important;
+  background:linear-gradient(180deg,#40583c,#263b2c) !important;
+  color:#fff2cf !important; font-size:11px !important; font-weight:900 !important;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.24),0 3px 0 #21180f,0 5px 12px rgba(0,0,0,.28) !important;
+}
+@media (max-width:360px) {
+  #mobile-diagnostics { width:96vw !important; max-height:90dvh !important; }
+  #mobile-diagnostics .md-logs { max-height:38dvh; }
 }
 </style>
 
@@ -12162,9 +12187,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   </script>
 
-  <!-- 진단 UI 임시 비활성화: 시작 화면과 게임 중 진단 버튼을 모두 숨긴다.
-  <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
-  <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
+  <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
+  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite">
     <div class="md-head"><strong>모바일 실행 진단 · v204</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
@@ -12176,9 +12200,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
       <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
     </div>
-    <div id="md-logs" class="md-logs" role="log">진단 기록이 여기에 표시됩니다.</div>
+    <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록">진단 기록이 여기에 표시됩니다.</div>
   </section>
-  -->
   <script>
   (() => {
     'use strict';
@@ -12262,7 +12285,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '🛠 진단 보기' : '🛠 진단 열기';
+      toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단 열기';
       toggle.style.display = open ? 'none' : 'block';
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
@@ -12303,8 +12326,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     window.addEventListener('resize', updateDeviceInfo, {passive:true});
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
-    setOpen(true);
-    addLog('info', '모바일 진단 패널이 시작되었습니다. 첫 화면 진단 모드입니다.');
+    setOpen(false);
+    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면과 게임 화면에서 진단 버튼으로 열 수 있습니다.');
     addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
     summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
