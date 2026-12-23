@@ -142,7 +142,8 @@
         saveModalTitle &&
         saveModalTitle.textContent.includes('천하 전황 저장')
       );
-      toggle.style.setProperty('display', (!onStartScreen && inSaveModal && !open) ? 'block' : 'none', 'important');
+      // 지도 로딩 중에도 오류를 확인할 수 있도록 시작 화면 밖에서는 진단 진입점을 유지한다.
+      toggle.style.setProperty('display', (!onStartScreen && !open) ? 'block' : 'none', 'important');
     };
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
