@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v197 · v197</title>
+  <title>삼국지 천하쟁패 261219 v198 · v198</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1379,7 +1379,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v197 · v197</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v198 · v198</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -5608,7 +5608,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
           const castleInfo = isCore ? `
             <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
-              <div class="castle-info-stars" style="--castle-level-color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
+              <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]};font-size:13px;font-weight:1000;line-height:1;letter-spacing:1px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
                 <span class="castle-info-city">${city.name}</span>
@@ -7222,20 +7222,28 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const entry = entries[index];
         const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립' };
         const heading = (index + 1) + '/' + entries.length + ' · ' + entry.cityName + ' · ' + meta.name;
-        const beforeHtml = '<div class="p-4 rounded-xl bg-[#f6efe2] border border-[#cbb99b] text-center space-y-2">' +
-          '<div class="text-xs font-black text-[#786550]">성장 전</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
-          '<div class="text-sm">LV.' + entry.startLevel + '</div>' +
-          '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
-          '<div class="p-2 rounded-lg bg-white/70"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.startTroops).toLocaleString() + '명</b></div></div></div>';
+        const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
+        const beforeHtml = '<div class="space-y-2">' +
+          '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
+          '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
+          '<div class="text-base font-black font-royal">' + entry.cityName + '</div></div>' +
+          '<div class="grid grid-cols-2 gap-2 items-stretch">' +
+          '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
+          '<div class="text-center text-xs font-black text-[#786550] border-b border-[#cbb99b] pb-1">변경 전</div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="text-sm text-[#4b5563]">LV.' + entry.startLevel + '</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.startTroops).toLocaleString() + '명</b></div></section>' +
+          '<section id="monthly-growth-after" class="min-w-0 p-2 rounded-xl bg-[#fff4d2] border border-[#c5a059] space-y-2 opacity-0 transition-opacity duration-500">' +
+          '<div class="text-center text-xs font-black text-[#8a5b13] border-b border-[#dfc27e] pb-1">변경 후</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="block text-sm text-[#9a6700]">LV.' + entry.endLevel + '</b>' +
+          (levelUp ? '<span class="inline-block mt-0.5 text-[9px] font-black text-[#b45309] animate-pulse">★ 등급 상승!</span>' : '') + '</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.endGold).toLocaleString() + '냥</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '냥</span></div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.endTroops).toLocaleString() + '명</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '명</span></div></section>' +
+          '</div></div>';
         openModal('🌱 30일 성지 성장', heading, beforeHtml, []);
         setTimeout(() => {
-          const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
-          const afterHtml = '<div class="p-4 rounded-xl bg-[#fff8df] border border-[#c5a059] text-center space-y-2">' +
-            '<div class="text-xs font-black text-[#166534]">성장 후</div><div class="text-lg font-black text-[#2d2218]">' + entry.cityName + '</div>' +
-            '<div class="text-sm font-black text-[#9a6700]">LV.' + entry.endLevel + (levelUp ? ' <span class="inline-block animate-pulse text-[#b45309]">★ 등급 상승!</span>' : '') + '</div>' +
-            '<div class="grid grid-cols-2 gap-2"><div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">성 금고</div><b>' + Number(entry.endGold).toLocaleString() + '냥</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '</div></div>' +
-            '<div class="p-2 rounded-lg bg-white/80"><div class="text-[10px] text-[#786550]">주둔 병력</div><b>' + Number(entry.endTroops).toLocaleString() + '명</b><div class="text-[10px] text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '</div></div></div></div>';
-          openModal('🌱 30일 성지 성장', heading, afterHtml, []);
+          const afterPanel = document.getElementById('monthly-growth-after');
+          if (afterPanel) { afterPanel.classList.remove('opacity-0'); afterPanel.classList.add('opacity-100'); }
           setTimeout(() => showCity(index + 1), 1000);
         }, 1000);
       };
@@ -12142,7 +12150,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   <!-- 진단 UI 임시 비활성화: 시작 화면과 게임 중 진단 버튼을 모두 숨긴다.
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
   <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v197</strong><button id="md-close" type="button">닫기</button></div>
+    <div class="md-head"><strong>모바일 실행 진단 · v198</strong><button id="md-close" type="button">닫기</button></div>
     <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
     <div class="md-info">
       <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
@@ -12251,7 +12259,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v197', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v198', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
