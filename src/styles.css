@@ -968,6 +968,8 @@
 }
 #board-grid .map-tile .castle-info-label-right { left:calc(100% + 7px); }
 #board-grid .map-tile .castle-info-label-left { right:calc(100% + 7px); }
+#board-grid .map-tile .castle-info-label-top { left:50%; bottom:calc(100% + 7px); transform:translateX(-50%) scale(var(--map-inverse-scale,1)); transform-origin:center bottom; }
+#board-grid .map-tile .castle-info-label-bottom { left:50%; top:calc(100% + 7px); transform:translateX(-50%) scale(var(--map-inverse-scale,1)); transform-origin:center top; }
 #board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
 #board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
 #board-grid .castle-info-flag::before {
