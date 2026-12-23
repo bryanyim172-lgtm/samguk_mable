@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v204 · v204</title>
+  <title>삼국지 천하쟁패 261219 v205 · v205</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -576,7 +576,7 @@
     #mobile-diagnostics .md-info { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px; }
     #mobile-diagnostics .md-cell { min-width:0; padding:7px; border-radius:7px; background:#f3ecdf; overflow-wrap:anywhere; }
     #mobile-diagnostics .md-cell b { display:block; color:#72552c; font-size:10px; margin-bottom:2px; }
-    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-overflow-scrolling:touch; }
+    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; overflow:visible !important; max-height:none; -webkit-overflow-scrolling:touch; }
     #mobile-diagnostics .md-log { padding:4px 0; border-bottom:1px solid rgba(255,255,255,.09); }
     #mobile-diagnostics .md-log.error { color:#ff9b91; }
     #mobile-diagnostics .md-log.warn { color:#ffd27d; }
@@ -1022,55 +1022,85 @@
 .music-control-panel input[type="range"] { min-width: 0; }
 
 
-/* v204: 시작 화면과 게임 화면에서 접근 가능한 고풍스러운 진단 창 */
+/* v205: 시작 화면 통합 진단 버튼과 확실한 모바일 스크롤 */
 #mobile-diagnostics {
-  position: fixed !important;
-  top: 50% !important; left: 50% !important; right: auto !important; bottom: auto !important;
-  transform: translate(-50%, -50%);
-  width: min(94vw, 460px) !important;
-  max-height: min(88dvh, 760px) !important;
-  z-index: 10000 !important; display: none; flex-direction: column;
-  overflow-y: auto !important; overscroll-behavior: contain;
-  border: 3px solid #392817 !important; border-radius: 5px !important;
-  background: linear-gradient(180deg, #fbf4e4 0%, #e8d8b8 100%) !important;
-  box-shadow: 0 0 0 100vmax rgba(20,13,7,.48), inset 0 0 0 2px #d5ae60, inset 0 0 0 5px #76512a, 0 14px 42px rgba(20,13,7,.58) !important;
+  position:fixed !important; top:50% !important; left:50% !important;
+  right:auto !important; bottom:auto !important; transform:translate(-50%,-50%);
+  display:none; flex-direction:column; width:min(94vw,460px) !important;
+  height:min(82dvh,700px); max-height:88dvh !important; min-height:0;
+  z-index:10000 !important; overflow:hidden !important;
+  border:3px solid #392817 !important; border-radius:5px !important;
+  background:linear-gradient(180deg,#fbf4e4 0%,#e8d8b8 100%) !important;
+  box-shadow:0 0 0 100vmax rgba(20,13,7,.52),inset 0 0 0 2px #d5ae60,inset 0 0 0 5px #76512a,0 14px 42px rgba(20,13,7,.58) !important;
+  color:#30271d; user-select:text; -webkit-user-select:text;
 }
 #mobile-diagnostics.open { display:flex !important; }
 #mobile-diagnostics .md-head {
-  position: sticky; top: 0; z-index: 2; flex: 0 0 auto;
-  min-height:44px; padding:10px 12px; font-size:12px;
-  background: linear-gradient(90deg,#263b2c,#40583c 52%,#263b2c) !important;
+  position:relative; z-index:2; flex:0 0 auto; min-height:46px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 12px; font-size:12px;
+  background:linear-gradient(90deg,#263b2c,#40583c 52%,#263b2c) !important;
   border-bottom:2px solid #c5a059; color:#fff2cf;
 }
 #mobile-diagnostics .md-head strong { font-family:'Noto Serif KR',serif; letter-spacing:.02em; }
-#mobile-diagnostics .md-actions { flex:0 0 auto; padding:9px 10px; background:#eee2ca; }
-#mobile-diagnostics .md-actions button {
-  border:2px solid #76512a; border-radius:3px; padding:7px 10px;
+#mobile-diagnostics .md-actions {
+  display:flex; flex:0 0 auto; flex-wrap:wrap; gap:6px;
+  padding:9px 10px; background:#eee2ca; border-bottom:1px solid #c7ad7d;
+}
+#mobile-diagnostics button {
+  min-height:34px; border:2px solid #76512a; border-radius:3px; padding:7px 10px;
   background:linear-gradient(180deg,#fff9e9,#dfc99e); color:#392817;
-  box-shadow:inset 1px 1px 0 #fff, 0 2px 0 #76512a;
+  font-weight:800; box-shadow:inset 1px 1px 0 #fff,0 2px 0 #76512a;
+  touch-action:manipulation;
 }
-#mobile-diagnostics .md-info { flex:0 0 auto; padding:9px 10px; gap:6px; }
+#mobile-diagnostics .md-head button {
+  border-color:#bda36f; background:#405b43; color:#fff3cf; box-shadow:none;
+}
+#mobile-diagnostics .md-scroll-area {
+  flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto;
+  padding-bottom:12px; overscroll-behavior:contain; touch-action:pan-y;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#9a7544 #e8dcc4;
+}
+#mobile-diagnostics .md-info {
+  display:grid; grid-template-columns:1fr 1fr; flex:0 0 auto;
+  gap:6px; padding:10px;
+}
 #mobile-diagnostics .md-cell {
-  padding:7px 8px; border:1px solid #c7ad7d; border-radius:3px;
-  background:rgba(255,251,239,.82); font-size:11px;
+  min-width:0; padding:8px; border:1px solid #c7ad7d; border-radius:3px;
+  background:rgba(255,251,239,.88); font-size:11px; overflow-wrap:anywhere;
 }
-#mobile-diagnostics .md-cell b { color:#76512a; }
+#mobile-diagnostics .md-cell b { display:block; color:#76512a; font-size:10px; margin-bottom:3px; }
 #mobile-diagnostics .md-logs {
-  flex:0 0 auto; min-height:110px; max-height:42dvh; overflow-y:auto !important;
-  padding:9px 11px 13px; font-size:10px; line-height:1.55;
-  background:#211f1b; color:#e8e1d5;
-  -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y;
+  min-height:110px; padding:9px 11px 13px; font-size:10px; line-height:1.55;
+  background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere;
 }
+#mobile-diagnostics .md-log { padding:5px 0; border-bottom:1px solid rgba(255,255,255,.09); }
+#mobile-diagnostics .md-log.error { color:#ff9b91; }
+#mobile-diagnostics .md-log.warn { color:#ffd27d; }
 #mobile-diagnostics-toggle {
-  display:block !important; position:fixed !important; right:12px; bottom:12px; z-index:10001;
-  padding:9px 13px !important; border:2px solid #c5a059 !important; border-radius:4px !important;
+  display:block !important; position:fixed !important; right:12px; bottom:12px;
+  z-index:10001 !important; padding:9px 13px !important;
+  border:2px solid #c5a059 !important; border-radius:4px !important;
   background:linear-gradient(180deg,#40583c,#263b2c) !important;
   color:#fff2cf !important; font-size:11px !important; font-weight:900 !important;
   box-shadow:inset 1px 1px 0 rgba(255,255,255,.24),0 3px 0 #21180f,0 5px 12px rgba(0,0,0,.28) !important;
 }
+#start-diagnostics-open {
+  display:flex; width:100%; align-items:center; justify-content:center; gap:8px;
+  min-height:42px; padding:8px 12px; border:2px solid #76512a;
+  border-radius:4px; background:linear-gradient(180deg,#f8edcf,#dfc99e);
+  color:#49351f; font-size:11px; font-weight:900;
+  box-shadow:inset 1px 1px 0 #fffdf4,0 3px 0 #76512a;
+}
+#start-diagnostics-open .start-diagnostics-hint { font-size:9px; font-weight:500; opacity:.8; }
+#start-diagnostics-open:active { transform:translateY(2px); }
 @media (max-width:360px) {
-  #mobile-diagnostics { width:96vw !important; max-height:90dvh !important; }
-  #mobile-diagnostics .md-logs { max-height:38dvh; }
+  #mobile-diagnostics { width:96vw !important; height:84dvh; max-height:90dvh !important; }
+  #mobile-diagnostics .md-info { padding:8px; gap:5px; }
+  #mobile-diagnostics .md-cell { padding:6px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #mobile-diagnostics, #mobile-diagnostics-toggle, #start-diagnostics-open { scroll-behavior:auto; transition:none !important; }
 }
 </style>
 
@@ -1404,7 +1434,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v204 · v204</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v205 · v205</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1462,6 +1492,9 @@
             <span id="start-continue-info" class="text-[11px] font-sans font-bold text-[#fce7b2]"></span>
           </button>
         </div>
+        <button type="button" id="start-diagnostics-open" aria-label="시작 전 실행 상태 진단">
+          <span aria-hidden="true">🛠</span><span>실행 상태 진단</span><span class="start-diagnostics-hint">시작 전 점검</span>
+        </button>
       </div>
     </div>
 
@@ -11414,7 +11447,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       openModal(
         '💾 천하 전황 저장 · 불러오기',
         '매 플레이어 턴마다 자동 저장되며, 수동 슬롯 3개 및 HTML 이력 파일 백업을 지원합니다.',
-        `<div id="diagnostics-dock"></div><div class="space-y-2">${noticeHtml}${listHtml}</div>`,
+        `<div class="space-y-2">${noticeHtml}${listHtml}</div>`,
         [
           {
             label: '📥 HTML 이력 파일 저장',
@@ -11428,28 +11461,6 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           }
         ]
       );
-      const diagnosticsDock = document.getElementById('diagnostics-dock');
-      const diagnosticsToggle = document.getElementById('mobile-diagnostics-toggle');
-      const diagnosticsPanel = document.getElementById('mobile-diagnostics');
-      if (diagnosticsDock && diagnosticsToggle && diagnosticsPanel) {
-        diagnosticsPanel.classList.remove('open');
-        diagnosticsToggle.setAttribute('aria-expanded', 'false');
-        diagnosticsToggle.textContent = '🛠 진단';
-        // v44: 강제 표시하고 저장/불러오기 모달 본문 최상단에 고정 배치
-        diagnosticsToggle.style.setProperty('display', 'inline-flex', 'important');
-        diagnosticsToggle.style.setProperty('visibility', 'visible', 'important');
-        diagnosticsToggle.style.setProperty('position', 'static', 'important');
-        diagnosticsToggle.style.setProperty('width', 'fit-content', 'important');
-        diagnosticsToggle.style.setProperty('z-index', '2', 'important');
-        diagnosticsPanel.style.setProperty('position', 'static', 'important');
-        diagnosticsPanel.style.setProperty('width', '100%', 'important');
-        diagnosticsDock.style.setProperty('display', 'flex', 'important');
-        diagnosticsDock.style.setProperty('visibility', 'visible', 'important');
-        // 이전 부모의 표시 상태에 영향을 받지 않도록 버튼과 패널을 직접 이동
-        diagnosticsDock.replaceChildren(diagnosticsToggle, diagnosticsPanel);
-        diagnosticsDock.insertAdjacentHTML('afterbegin',
-          '<div class="text-[11px] font-black text-[#6b4f2a]">🛠 모바일 실행 진단</div>');
-      }
     }
 
     /* ============================================================================
@@ -12188,19 +12199,25 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   </script>
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
-  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v204</strong><button id="md-close" type="button">닫기</button></div>
-    <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
-    <div class="md-info">
-      <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
-      <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
-      <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
-      <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
-      <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
-      <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
-      <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v205</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-actions">
+      <button id="md-run-start-check" type="button">시작 화면 점검</button>
+      <button id="md-copy" type="button">보고서 복사</button>
+      <button id="md-clear" type="button">기록 지우기</button>
     </div>
-    <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록">진단 기록이 여기에 표시됩니다.</div>
+    <div id="md-scroll-area" class="md-scroll-area">
+      <div class="md-info">
+        <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
+        <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
+        <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
+        <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
+        <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
+        <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
+        <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+      </div>
+      <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록" aria-live="polite">진단 기록이 여기에 표시됩니다.</div>
+    </div>
   </section>
   <script>
   (() => {
@@ -12220,8 +12237,11 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       const line = document.createElement('div');
       line.className = `md-log ${level}`;
       line.textContent = entry;
+      const scrollArea = document.getElementById('md-scroll-area');
+      const wasNearBottom = scrollArea && (scrollArea.scrollHeight - scrollArea.scrollTop - scrollArea.clientHeight < 90);
       logBox.appendChild(line);
       while (logBox.children.length > 100) logBox.removeChild(logBox.firstChild);
+      if (wasNearBottom) scrollArea.scrollTop = scrollArea.scrollHeight;
       document.getElementById('md-error-count').textContent = `${errorCount}건`;
       document.getElementById('md-log-count').textContent = `${entries.length}건`;
     };
@@ -12267,6 +12287,38 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       }, 0);
     }, true);
 
+    function runStartScreenDiagnostics() {
+      addLog('info', '========== 시작 화면 사전 점검 시작 ==========');
+      const check = (label, ok, detail='') => addLog(ok ? 'info' : 'error', (ok ? '정상: ' : '점검 필요: ') + label + (detail ? ' / ' + detail : ''));
+      const scenarioMeta = window.__GAME_SCENARIO_META || {};
+      const factionMeta = window.__GAME_FACTIONS_META || {};
+      const scenarioButtons = [...document.querySelectorAll('.scenario-pick-btn')];
+      const factionButtons = [...document.querySelectorAll('.faction-select-btn[data-faction]')];
+      const visibleFactions = factionButtons.filter(btn => !btn.classList.contains('hidden'));
+      const confirm = document.getElementById('btn-confirm-start');
+      const selectedScenario = window.selectedScenarioId || '';
+      const selectedFaction = window.__selectedStartFaction || '';
+      const selectedScenarioMeta = scenarioMeta[selectedScenario];
+      const selectedFactionMeta = factionMeta[selectedFaction];
+      const description = (document.getElementById('scenario-description')?.textContent || '').trim();
+      check('시작 화면 표시', isStartScreenVisible(), 'start-modal');
+      check('게임 메타데이터 초기화', window.__GAME_METADATA_READY === true, 'metadata ready=' + String(window.__GAME_METADATA_READY));
+      check('시나리오 버튼 구성', scenarioButtons.length === 4, scenarioButtons.length + '개 감지');
+      check('시나리오 메타데이터', ['warlords','guandu','redcliffs','three'].every(id => !!scenarioMeta[id]), '4개 시나리오 확인');
+      check('선택 시나리오 유효성', !!selectedScenarioMeta, selectedScenario || '선택값 없음');
+      check('시나리오 설명 표시', !!(selectedScenarioMeta && description.includes(selectedScenarioMeta.name)), description.slice(0,80) || '설명 없음');
+      check('군주 버튼 구성', visibleFactions.length === (selectedScenario === 'guandu' ? 4 : 3), visibleFactions.length + '개 표시');
+      check('선택 군주 메타데이터', !!selectedFactionMeta, selectedFaction || '선택값 없음');
+      const confirmText = (confirm?.textContent || '').trim();
+      const confirmMatches = !!(confirm && selectedFactionMeta && confirmText.includes(selectedFactionMeta.name) && confirmText.includes(selectedFactionMeta.lord) && confirm.dataset.selectedFaction === selectedFaction);
+      check('시작 버튼 문구/선택 군주 일치', confirmMatches, confirmText.slice(0,100));
+      const unbound = scenarioButtons.concat(factionButtons, confirm ? [confirm] : []).filter(btn => btn.dataset.startFlowBound !== '1' && !btn.getAttribute('onclick'));
+      check('시작 화면 버튼 이벤트 연결', unbound.length === 0, unbound.length ? unbound.map(btn => btn.id || btn.dataset.faction || '이름 없는 버튼').join(', ') : '모든 버튼 연결 확인');
+      scenarioButtons.forEach(btn => check('시나리오 선택 상태 ' + btn.id, btn.getAttribute('aria-pressed') === String(btn.id === 'scenario-' + selectedScenario), 'aria-pressed=' + btn.getAttribute('aria-pressed')));
+      addLog('info', '========== 시작 화면 사전 점검 완료 ==========');
+    }
+    window.runStartScreenDiagnostics = runStartScreenDiagnostics;
+
     const updateDeviceInfo = () => {
       const w = window.innerWidth || document.documentElement.clientWidth;
       const h = window.innerHeight || document.documentElement.clientHeight;
@@ -12282,14 +12334,35 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       document.getElementById('md-status').textContent = ready ? '화면 DOM 구성 완료' : '화면 구성 확인 중';
       return ready;
     };
+    const startButton = document.getElementById('start-diagnostics-open');
+    const startModal = document.getElementById('start-modal');
+    const isStartScreenVisible = () => !!(startModal && !startModal.classList.contains('hidden') && getComputedStyle(startModal).display !== 'none');
+    const syncDiagnosticsAccess = (open) => {
+      const onStartScreen = isStartScreenVisible();
+      if (startButton) startButton.style.display = onStartScreen ? 'flex' : 'none';
+      toggle.style.setProperty('display', (!onStartScreen && !open) ? 'block' : 'none', 'important');
+    };
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단 열기';
-      toggle.style.display = open ? 'none' : 'block';
+      syncDiagnosticsAccess(open);
+      if (open) {
+        const scrollArea = document.getElementById('md-scroll-area');
+        if (scrollArea) scrollArea.scrollTop = 0;
+      }
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    if (startButton) startButton.addEventListener('click', () => {
+      setOpen(true);
+      runStartScreenDiagnostics();
+    });
+    document.getElementById('md-run-start-check').addEventListener('click', runStartScreenDiagnostics);
     document.getElementById('md-close').addEventListener('click', () => setOpen(false));
+    if (startModal && typeof MutationObserver === 'function') {
+      new MutationObserver(() => syncDiagnosticsAccess(panel.classList.contains('open')))
+        .observe(startModal, {attributes:true,attributeFilter:['class','style']});
+    }
     document.getElementById('md-clear').addEventListener('click', () => {
       entries.length = 0; errorCount = 0; logBox.textContent = '기록을 지웠습니다.';
       document.getElementById('md-error-count').textContent = '0건';
@@ -12297,7 +12370,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v204', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v205', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
@@ -12327,7 +12400,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
     setOpen(false);
-    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면과 게임 화면에서 진단 버튼으로 열 수 있습니다.');
+    syncDiagnosticsAccess(false);
+    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면의 진단 버튼 또는 게임 화면 하단 버튼으로 열 수 있습니다.');
     addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
     summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
