@@ -235,7 +235,7 @@ const WARLORDS_190_MAP = (() => {
  connect('city-c_pingyuan','r_xuzhou_road','city-c_xuzhou','청주 남하로',1.05);
  connect('city-c_xuzhou','r_xiapi_road','city-c_xiapi','서주 남쪽 길',1);
  connect('city-c_pingyuan','r_puyang_road','city-c_puyang','복양 북동로',1);
- connect('city-c_puyang','r_chenliu_road','city-c_chenliu','연주 동서로',1);
+ // 복양-진류 연결은 동군 방향 가로도로의 중간 분기에서 구성한다.
  edge(nodeById['city-c_chenliu'],nodeById['r_xuchang_road'],'진류·허창 북쪽 관도');
  connect('city-c_chenliu','r_wancheng_road','city-c_wancheng','완성 북동로',1.1);
   // v191: 하비 남쪽 바다 방향으로 이어지던 회수 북안 우회 가도는 제거한다.
@@ -256,7 +256,13 @@ const WARLORDS_190_MAP = (() => {
   const removeRoadNode=(id)=>{
    const node=nodeById[id];if(!node)return;
    edges.splice(0,edges.length,...edges.filter(e=>e.from!==id&&e.to!==id));
-   nodes.splice(nodes.indexOf(node),1);delete nodeById[id];delete nodeByCoord[coordKey(node.x,node.y)];
+   for(const pair of Array.from(edgePairs)){
+    const [from,to]=pair.split('|');
+    if(from===id||to===id)edgePairs.delete(pair);
+   }
+   const index=nodes.indexOf(node);if(index>=0)nodes.splice(index,1);
+   delete nodeById[id];
+   if(nodeByCoord[coordKey(node.x,node.y)]===node)delete nodeByCoord[coordKey(node.x,node.y)];
   };
   const ensureRoadNode=(x,y,label)=>{
    const key=coordKey(x,y);let node=nodeByCoord[key];
@@ -264,13 +270,16 @@ const WARLORDS_190_MAP = (() => {
    if(node.tileType!=='road')throw new Error('Corner route collision at '+key);
    return node;
   };
-  // 동군과 복양 사이는 y=18 가로길로 직접 연결한다.
-  // 복양에서 진류 방향으로 내려가던 x=27 세로 가지(y=19~20)는 제거한다.
-  ['road-segment-27-19','road-segment-27-20','road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
+  // 동군과 복양 사이는 y=18 가로 직선으로 연결하고, 그 중간에서 진류 방향으로 분기한다.
+  // x=27의 세로 분기는 진류-허창 연결로의 기존 노드와 합류해 하나의 도로망을 공유한다.
+  ['road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
   const dongjunHorizontalRight=ensureRoadNode(28,18,'복양·동군 연결 가도');
   const dongjunHorizontalLeft=ensureRoadNode(27,18,'복양·동군 연결 가도');
   addUnitEdge(nodeById['city-c_puyang'],dongjunHorizontalRight,'복양·동군 연결로');
   addUnitEdge(dongjunHorizontalRight,dongjunHorizontalLeft,'복양·동군 연결로');
+  const chenliuExistingRoad=nodeByCoord[coordKey(27,23)];
+  if(!chenliuExistingRoad||chenliuExistingRoad.tileType!=='road')throw new Error('Missing shared Chenliu road junction at 27:23');
+  edge(dongjunHorizontalLeft,chenliuExistingRoad,'복양·진류 분기 가도');
   // 동군 연결선은 성 노드 등록 이후 생성한다.
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
@@ -299,8 +308,7 @@ const WARLORDS_190_MAP = (() => {
     if(neighbors.length!==1)continue;
     const neighbor=nodeById[neighbors[0]];
     if(!neighbor||neighbor.tileType!=='road'||(adjacency.get(neighbor.id)||new Set()).size<3)continue;
-    edges.splice(0,edges.length,...edges.filter(e=>e.from!==node.id&&e.to!==node.id));
-    nodes.splice(nodes.indexOf(node),1);delete nodeById[node.id];delete nodeByCoord[coordKey(node.x,node.y)];
+    removeRoadNode(node.id);
     prunedSingleRoad=true;break;
    }
   }
