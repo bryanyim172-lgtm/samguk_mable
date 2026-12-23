@@ -4,6 +4,7 @@ window.__GAME_METADATA_INIT_TRACE = { started: true, completed: false, startedAt
 window.__GAME_METADATA_READY = false;
 // Classic-script bundle uses hoisted bindings so earlier function declarations cannot hit a TDZ.
 window.__GAME_BOOT_PHASE = 'faction-metadata-build';
+if (window.__GAME_METADATA_INIT_TRACE) window.__GAME_METADATA_INIT_TRACE.stage = 'faction-metadata-build';
 var FACTIONS_META = {
   SHU: {
     id: 'SHU',
@@ -53,6 +54,7 @@ Object.assign(FACTIONS_META, NEUTRAL_FACTION_META);
 FACTIONS_META.YUANSHAO = { id:'YUANSHAO', name:'원소군', short:'원소', lord:'원소', text:'text-[#6b21a8]', bg:'bg-[#f3e8ff]', subBg:'bg-[#faf5ff]', border:'border-[#7e22ce]', badge:'bg-[#7e22ce]' };
 
 window.__GAME_BOOT_PHASE = 'scenario-metadata-build';
+if (window.__GAME_METADATA_INIT_TRACE) window.__GAME_METADATA_INIT_TRACE.stage = 'scenario-metadata-build';
 var SCENARIO_META = {
   warlords: {
     name:'군웅할거', period:'서기 190년 전후', desc:'관중에서 기주·연주·서주까지 이어지는 중원 북방 전장. 유비·조조·손권은 각각 평원·진류·하비를 본진으로 확보하며, 그 밖의 군주는 중립 수비 세력입니다.',
@@ -78,6 +80,7 @@ var SCENARIO_META = {
 };
 
 window.__GAME_BOOT_PHASE = 'metadata-publish';
+if (window.__GAME_METADATA_INIT_TRACE) window.__GAME_METADATA_INIT_TRACE.stage = 'metadata-publish';
 // 시작 화면 함수에서 전역 lexical binding의 TDZ 영향을 받지 않도록 명시적으로 노출한다.
 window.__GAME_FACTIONS_META = FACTIONS_META;
 window.__GAME_SCENARIO_META = SCENARIO_META;
