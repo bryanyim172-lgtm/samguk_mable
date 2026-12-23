@@ -454,6 +454,25 @@
 
   </div>
 
+  <!-- Capture errors from the game bundle before its script executes. -->
+  <script>
+    window.__GAME_BOOT_PHASE = 'before-game-script';
+    window.__EARLY_GAME_BOOT_ERRORS = [];
+    window.addEventListener('error', function(event) {
+      const detail = event.error && event.error.stack
+        ? event.error.stack
+        : (event.message || (event.target && event.target.src ? '리소스 로드 실패: ' + event.target.src : '알 수 없는 브라우저 오류'));
+      const where = event.filename ? ' (' + event.filename + ':' + (event.lineno || 0) + ':' + (event.colno || 0) + ')' : '';
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'error', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail) + where});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 20) window.__EARLY_GAME_BOOT_ERRORS.shift();
+    }, true);
+    window.addEventListener('unhandledrejection', function(event) {
+      const reason = event.reason;
+      const detail = reason && reason.stack ? reason.stack : reason && reason.message ? reason.message : String(reason);
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'unhandledrejection', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail)});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 20) window.__EARLY_GAME_BOOT_ERRORS.shift();
+    });
+  </script>
   <!-- BUILD:GAME_SCRIPT -->
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
