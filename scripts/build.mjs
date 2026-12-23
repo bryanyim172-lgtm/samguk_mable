@@ -34,7 +34,7 @@ for (const [key, relativePath] of Object.entries(strategicPointFiles)) {
   strategicPointImages[key] = 'data:image/png;base64,' + png.toString('base64');
 }
 const earlyBootCapture = `(function () {
-  const errors = window.__EARLY_GAME_BOOT_ERRORS = [];
+  const errors = Array.isArray(window.__EARLY_GAME_BOOT_ERRORS) ? window.__EARLY_GAME_BOOT_ERRORS : (window.__EARLY_GAME_BOOT_ERRORS = []);
   const capture = (kind, error) => {
     const message = error && error.stack ? error.stack : error && error.message ? error.message : String(error || '알 수 없는 오류');
     errors.push({ phase: window.__GAME_BOOT_PHASE || 'game-script-start', kind, message: String(message).slice(0, 3000), time: new Date().toISOString() });
