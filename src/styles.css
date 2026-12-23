@@ -569,7 +569,7 @@
     #mobile-diagnostics .md-info { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px; }
     #mobile-diagnostics .md-cell { min-width:0; padding:7px; border-radius:7px; background:#f3ecdf; overflow-wrap:anywhere; }
     #mobile-diagnostics .md-cell b { display:block; color:#72552c; font-size:10px; margin-bottom:2px; }
-    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-overflow-scrolling:touch; }
+    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; overflow:visible !important; max-height:none; -webkit-overflow-scrolling:touch; }
     #mobile-diagnostics .md-log { padding:4px 0; border-bottom:1px solid rgba(255,255,255,.09); }
     #mobile-diagnostics .md-log.error { color:#ff9b91; }
     #mobile-diagnostics .md-log.warn { color:#ffd27d; }
