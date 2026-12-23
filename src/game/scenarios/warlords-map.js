@@ -271,7 +271,7 @@ const WARLORDS_190_MAP = (() => {
   const dongjunHorizontalLeft=ensureRoadNode(27,18,'복양·동군 연결 가도');
   addUnitEdge(nodeById['city-c_puyang'],dongjunHorizontalRight,'복양·동군 연결로');
   addUnitEdge(dongjunHorizontalRight,dongjunHorizontalLeft,'복양·동군 연결로');
-  addUnitEdge(dongjunHorizontalLeft,nodeById['city-c_dongjun'],'복양·동군 연결로');
+  // 동군 연결선은 성 노드 등록 이후 생성한다.
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
   let xinfengBypassFrom=nodeById['road-segment-10-23'];
@@ -392,6 +392,8 @@ const WARLORDS_190_MAP = (() => {
   cities.push(tuple);
   return tuple;
  });
+ // 동군 성 노드가 등록된 뒤 복양에서 이어지는 가도에 연결한다.
+ addUnitEdge(dongjunHorizontalLeft,nodeById['city-c_dongjun'],'복양·동군 연결로');
  // 기존 본도로 연결망을 먼저 식별한다. 신규 성은 단독 연결로 끝내지 않고
  // 장애물(기존 성곽/성 노드)을 피해 가장 가까운 기존 연결 가도까지 실제 경로를 만든다.
  const connectedNetworkIds=new Set();
