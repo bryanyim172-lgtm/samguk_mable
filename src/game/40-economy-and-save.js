@@ -1306,7 +1306,7 @@
       openModal(
         '💾 천하 전황 저장 · 불러오기',
         '매 플레이어 턴마다 자동 저장되며, 수동 슬롯 3개 및 HTML 이력 파일 백업을 지원합니다.',
-        `<div id="diagnostics-dock"></div><div class="space-y-2">${noticeHtml}${listHtml}</div>`,
+        `<div class="space-y-2">${noticeHtml}${listHtml}</div>`,
         [
           {
             label: '📥 HTML 이력 파일 저장',
@@ -1320,28 +1320,6 @@
           }
         ]
       );
-      const diagnosticsDock = document.getElementById('diagnostics-dock');
-      const diagnosticsToggle = document.getElementById('mobile-diagnostics-toggle');
-      const diagnosticsPanel = document.getElementById('mobile-diagnostics');
-      if (diagnosticsDock && diagnosticsToggle && diagnosticsPanel) {
-        diagnosticsPanel.classList.remove('open');
-        diagnosticsToggle.setAttribute('aria-expanded', 'false');
-        diagnosticsToggle.textContent = '🛠 진단';
-        // v44: 강제 표시하고 저장/불러오기 모달 본문 최상단에 고정 배치
-        diagnosticsToggle.style.setProperty('display', 'inline-flex', 'important');
-        diagnosticsToggle.style.setProperty('visibility', 'visible', 'important');
-        diagnosticsToggle.style.setProperty('position', 'static', 'important');
-        diagnosticsToggle.style.setProperty('width', 'fit-content', 'important');
-        diagnosticsToggle.style.setProperty('z-index', '2', 'important');
-        diagnosticsPanel.style.setProperty('position', 'static', 'important');
-        diagnosticsPanel.style.setProperty('width', '100%', 'important');
-        diagnosticsDock.style.setProperty('display', 'flex', 'important');
-        diagnosticsDock.style.setProperty('visibility', 'visible', 'important');
-        // 이전 부모의 표시 상태에 영향을 받지 않도록 버튼과 패널을 직접 이동
-        diagnosticsDock.replaceChildren(diagnosticsToggle, diagnosticsPanel);
-        diagnosticsDock.insertAdjacentHTML('afterbegin',
-          '<div class="text-[11px] font-black text-[#6b4f2a]">🛠 모바일 실행 진단</div>');
-      }
     }
 
     /* ============================================================================
