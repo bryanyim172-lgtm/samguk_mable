@@ -4534,6 +4534,39 @@ window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'me
         }
       });
       grid.insertBefore(svg, grid.firstChild);
+
+      // 개발용 좌표 오버레이: URL에 ?coords=1 이 있을 때만 지도 노드 좌표를 표시한다.
+      const priorCoords = document.getElementById('worldmap-coordinate-layer');
+      if (priorCoords) priorCoords.remove();
+      if (new URLSearchParams(window.location.search).get('coords') === '1') {
+        const coordSvg = document.createElementNS(ns, 'svg');
+        coordSvg.id = 'worldmap-coordinate-layer';
+        coordSvg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
+        coordSvg.setAttribute('width', '100%');
+        coordSvg.setAttribute('height', '100%');
+        coordSvg.setAttribute('preserveAspectRatio', 'none');
+        coordSvg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:20;pointer-events:none;overflow:visible;';
+        const coordGroup = document.createElementNS(ns, 'g');
+        (state.worldMap.nodes || []).forEach(node => {
+          if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
+          const x = ((node.x - 0.5) / state.worldMap.size.columns) * boardSize.width;
+          const y = ((node.y - 0.5) / state.worldMap.size.rows) * boardSize.height;
+          const dot = document.createElementNS(ns, 'circle');
+          dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', '5');
+          dot.setAttribute('fill', node.kind === 'city' ? '#dc2626' : '#075985');
+          dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
+          coordGroup.appendChild(dot);
+          const label = document.createElementNS(ns, 'text');
+          label.setAttribute('x', x + 6); label.setAttribute('y', y - 6);
+          label.setAttribute('font-size', '11'); label.setAttribute('font-weight', '700');
+          label.setAttribute('fill', '#ffffff'); label.setAttribute('stroke', '#111827');
+          label.setAttribute('stroke-width', '2.8'); label.setAttribute('paint-order', 'stroke');
+          label.textContent = node.x + ',' + node.y;
+          coordGroup.appendChild(label);
+        });
+        coordSvg.appendChild(coordGroup);
+        grid.appendChild(coordSvg);
+      }
     }
 
     // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
