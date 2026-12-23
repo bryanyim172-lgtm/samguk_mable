@@ -16,8 +16,11 @@
       const line = document.createElement('div');
       line.className = `md-log ${level}`;
       line.textContent = entry;
+      const scrollArea = document.getElementById('md-scroll-area');
+      const wasNearBottom = scrollArea && (scrollArea.scrollHeight - scrollArea.scrollTop - scrollArea.clientHeight < 90);
       logBox.appendChild(line);
       while (logBox.children.length > 100) logBox.removeChild(logBox.firstChild);
+      if (wasNearBottom) scrollArea.scrollTop = scrollArea.scrollHeight;
       document.getElementById('md-error-count').textContent = `${errorCount}건`;
       document.getElementById('md-log-count').textContent = `${entries.length}건`;
     };
@@ -63,6 +66,38 @@
       }, 0);
     }, true);
 
+    function runStartScreenDiagnostics() {
+      addLog('info', '========== 시작 화면 사전 점검 시작 ==========');
+      const check = (label, ok, detail='') => addLog(ok ? 'info' : 'error', (ok ? '정상: ' : '점검 필요: ') + label + (detail ? ' / ' + detail : ''));
+      const scenarioMeta = window.__GAME_SCENARIO_META || {};
+      const factionMeta = window.__GAME_FACTIONS_META || {};
+      const scenarioButtons = [...document.querySelectorAll('.scenario-pick-btn')];
+      const factionButtons = [...document.querySelectorAll('.faction-select-btn[data-faction]')];
+      const visibleFactions = factionButtons.filter(btn => !btn.classList.contains('hidden'));
+      const confirm = document.getElementById('btn-confirm-start');
+      const selectedScenario = window.selectedScenarioId || '';
+      const selectedFaction = window.__selectedStartFaction || '';
+      const selectedScenarioMeta = scenarioMeta[selectedScenario];
+      const selectedFactionMeta = factionMeta[selectedFaction];
+      const description = (document.getElementById('scenario-description')?.textContent || '').trim();
+      check('시작 화면 표시', isStartScreenVisible(), 'start-modal');
+      check('게임 메타데이터 초기화', window.__GAME_METADATA_READY === true, 'metadata ready=' + String(window.__GAME_METADATA_READY));
+      check('시나리오 버튼 구성', scenarioButtons.length === 4, scenarioButtons.length + '개 감지');
+      check('시나리오 메타데이터', ['warlords','guandu','redcliffs','three'].every(id => !!scenarioMeta[id]), '4개 시나리오 확인');
+      check('선택 시나리오 유효성', !!selectedScenarioMeta, selectedScenario || '선택값 없음');
+      check('시나리오 설명 표시', !!(selectedScenarioMeta && description.includes(selectedScenarioMeta.name)), description.slice(0,80) || '설명 없음');
+      check('군주 버튼 구성', visibleFactions.length === (selectedScenario === 'guandu' ? 4 : 3), visibleFactions.length + '개 표시');
+      check('선택 군주 메타데이터', !!selectedFactionMeta, selectedFaction || '선택값 없음');
+      const confirmText = (confirm?.textContent || '').trim();
+      const confirmMatches = !!(confirm && selectedFactionMeta && confirmText.includes(selectedFactionMeta.name) && confirmText.includes(selectedFactionMeta.lord) && confirm.dataset.selectedFaction === selectedFaction);
+      check('시작 버튼 문구/선택 군주 일치', confirmMatches, confirmText.slice(0,100));
+      const unbound = scenarioButtons.concat(factionButtons, confirm ? [confirm] : []).filter(btn => btn.dataset.startFlowBound !== '1' && !btn.getAttribute('onclick'));
+      check('시작 화면 버튼 이벤트 연결', unbound.length === 0, unbound.length ? unbound.map(btn => btn.id || btn.dataset.faction || '이름 없는 버튼').join(', ') : '모든 버튼 연결 확인');
+      scenarioButtons.forEach(btn => check('시나리오 선택 상태 ' + btn.id, btn.getAttribute('aria-pressed') === String(btn.id === 'scenario-' + selectedScenario), 'aria-pressed=' + btn.getAttribute('aria-pressed')));
+      addLog('info', '========== 시작 화면 사전 점검 완료 ==========');
+    }
+    window.runStartScreenDiagnostics = runStartScreenDiagnostics;
+
     const updateDeviceInfo = () => {
       const w = window.innerWidth || document.documentElement.clientWidth;
       const h = window.innerHeight || document.documentElement.clientHeight;
@@ -78,14 +113,35 @@
       document.getElementById('md-status').textContent = ready ? '화면 DOM 구성 완료' : '화면 구성 확인 중';
       return ready;
     };
+    const startButton = document.getElementById('start-diagnostics-open');
+    const startModal = document.getElementById('start-modal');
+    const isStartScreenVisible = () => !!(startModal && !startModal.classList.contains('hidden') && getComputedStyle(startModal).display !== 'none');
+    const syncDiagnosticsAccess = (open) => {
+      const onStartScreen = isStartScreenVisible();
+      if (startButton) startButton.style.display = onStartScreen ? 'flex' : 'none';
+      toggle.style.setProperty('display', (!onStartScreen && !open) ? 'block' : 'none', 'important');
+    };
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.textContent = open ? '🛠 진단 닫기' : '🛠 진단 열기';
-      toggle.style.display = open ? 'none' : 'block';
+      syncDiagnosticsAccess(open);
+      if (open) {
+        const scrollArea = document.getElementById('md-scroll-area');
+        if (scrollArea) scrollArea.scrollTop = 0;
+      }
     };
     toggle.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    if (startButton) startButton.addEventListener('click', () => {
+      setOpen(true);
+      runStartScreenDiagnostics();
+    });
+    document.getElementById('md-run-start-check').addEventListener('click', runStartScreenDiagnostics);
     document.getElementById('md-close').addEventListener('click', () => setOpen(false));
+    if (startModal && typeof MutationObserver === 'function') {
+      new MutationObserver(() => syncDiagnosticsAccess(panel.classList.contains('open')))
+        .observe(startModal, {attributes:true,attributeFilter:['class','style']});
+    }
     document.getElementById('md-clear').addEventListener('click', () => {
       entries.length = 0; errorCount = 0; logBox.textContent = '기록을 지웠습니다.';
       document.getElementById('md-error-count').textContent = '0건';
@@ -93,7 +149,7 @@
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
@@ -123,7 +179,8 @@
     window.addEventListener('orientationchange', () => setTimeout(updateDeviceInfo, 150), {passive:true});
     updateDeviceInfo();
     setOpen(false);
-    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면과 게임 화면에서 진단 버튼으로 열 수 있습니다.');
+    syncDiagnosticsAccess(false);
+    addLog('info', '모바일 진단 기능이 준비되었습니다. 시작 화면의 진단 버튼 또는 게임 화면 하단 버튼으로 열 수 있습니다.');
     addLog('info', `문서 준비 상태: ${document.readyState}, 시작 모달: ${!!document.getElementById('start-modal')}`);
     summarizeStartButtons('진단 초기 점검');
     if (updateStatus()) addLog('info', '게임 화면 기본 DOM을 확인했습니다.');
