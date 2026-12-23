@@ -149,7 +149,7 @@
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v__APP_VERSION__', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
