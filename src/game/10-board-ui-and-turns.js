@@ -698,8 +698,14 @@
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
           const castleLevel = Math.max(1, Math.min(5, Number(city.level) || 1));
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
+          // 성 정보는 본영 타일 위를 피해서 성곽 바깥쪽에 배치한다.
+          // 오른쪽 공간이 부족한 지도 우측 성곽만 왼쪽으로 전환한다.
+          const mapColumns = Number(state.worldMap && state.worldMap.size && state.worldMap.size.columns) || 24;
+          const coreMapNode = state.worldMap && (state.worldMap.nodes || []).find(node =>
+            node.id === tile.mapNodeId || (node.cityId === city.id && node.zonePart === 'core'));
+          const castleInfoSide = coreMapNode && Number(coreMapNode.x) > mapColumns - 4 ? 'left' : 'right';
           const castleInfo = isCore ? `
-            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
+            <div class="castle-info-label castle-info-label-${castleInfoSide}" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
               <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]};font-size:13px;font-weight:1000;line-height:1;letter-spacing:1px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
