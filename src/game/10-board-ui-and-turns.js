@@ -837,50 +837,20 @@
       requestAnimationFrame(() => renderCharacterCanvas());
     }
 
-    // 확대 3단계부터 성 레이블을 실제 화면 배치 기준으로 검사해 가도/다른 성을 피한다.
-    window.positionCastleInfoLabels = function(scale) {
+    // 성 레이블의 방향은 지도 데이터로 정한 기본 방향을 유지한다.
+    // 화면 확대/축소 중 getBoundingClientRect()로 방향을 재계산하면
+    // 역배율 라벨과 카메라 transform의 측정값이 달라져 위치가 흔들린다.
+    window.positionCastleInfoLabels = function() {
       const grid = document.getElementById('board-grid');
       if (!grid) return;
-      const labels = Array.from(grid.querySelectorAll('.castle-info-label'));
-      // 모든 확대 단계에서 동일한 최적 위치를 사용한다.
-      const directions = ['right','left','top','bottom'];
-      const obstacles = Array.from(grid.querySelectorAll('.map-tile.worldmap-road-cell, .map-tile.worldmap-castle-cell'));
-      labels.forEach(label => {
-        const parent = label.closest('.map-tile');
-        const cityId = parent && parent.dataset.castleCityId;
-        const candidates = directions;
-        let best = null;
-        candidates.forEach(direction => {
-          label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
-          label.classList.add('castle-info-label-' + direction);
-          const rect = label.getBoundingClientRect();
-          let overlap = 0;
-          obstacles.forEach(obstacle => {
-            if (obstacle === parent || (cityId && obstacle.dataset.castleCityId === cityId)) return;
-            const other = obstacle.getBoundingClientRect();
-            const w = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
-            const h = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
-            overlap += w * h;
-          });
-          labels.forEach(otherLabel => {
-            if (otherLabel === label) return;
-            const other = otherLabel.getBoundingClientRect();
-            const w = Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left));
-            const h = Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top));
-            overlap += w * h * 1.5;
-          });
-          const score = overlap;
-          if (!best || score < best.score) best = {direction, score};
-          if (score === 0) return;
-        });
-        if (best) {
-          label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
-          label.classList.add('castle-info-label-' + best.direction);
-        }
+      grid.querySelectorAll('.castle-info-label').forEach(label => {
+        const side = label.dataset.defaultSide === 'left' ? 'left' : 'right';
+        label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
+        label.classList.add('castle-info-label-' + side);
       });
     };
 
-    function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
+(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
       const meta = window.__GAME_FACTIONS_META[activeKey];
       const badge = document.getElementById('center-turn-badge');
