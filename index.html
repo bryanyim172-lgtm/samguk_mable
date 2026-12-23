@@ -12584,8 +12584,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
         saveModalTitle &&
         saveModalTitle.textContent.includes('천하 전황 저장')
       );
-      // 지도 로딩 중에도 오류를 확인할 수 있도록 시작 화면 밖에서는 진단 진입점을 유지한다.
-      toggle.style.setProperty('display', (!onStartScreen && !open) ? 'block' : 'none', 'important');
+      // 시작 화면은 전용 버튼을 사용하고, 인게임 진단 버튼은 저장/불러오기 팝업 안에서만 표시한다.
+      toggle.style.setProperty('display', (!onStartScreen && inSaveModal && !open) ? 'block' : 'none', 'important');
     };
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
@@ -12623,10 +12623,19 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       if (isSaveModalOpen && saveModalFooter) {
         if (toggle.parentElement !== saveModalFooter) saveModalFooter.appendChild(toggle);
         toggle.classList.add('md-in-save-modal');
-        toggle.style.setProperty('display', 'block', 'important');
+        // 공통 CSS의 fixed 위치를 해제해 모달 하단 버튼 영역에 자연스럽게 배치한다.
+        toggle.style.setProperty('position', 'static', 'important');
+        toggle.style.setProperty('inset', 'auto', 'important');
+        toggle.style.setProperty('right', 'auto', 'important');
+        toggle.style.setProperty('bottom', 'auto', 'important');
+        toggle.style.setProperty('z-index', 'auto', 'important');
+        toggle.style.setProperty('margin-right', 'auto', 'important');
+        toggle.style.setProperty('display', panel.classList.contains('open') ? 'none' : 'block', 'important');
       } else {
         if (toggle.parentElement !== document.body) document.body.appendChild(toggle);
         toggle.classList.remove('md-in-save-modal');
+        // 팝업을 닫으면 버튼을 본래 위치/스타일로 복구하되, 인게임에서는 표시하지 않는다.
+        ['position','inset','right','bottom','z-index','margin-right'].forEach(prop => toggle.style.removeProperty(prop));
         syncDiagnosticsAccess(panel.classList.contains('open'));
       }
     };
