@@ -136,7 +136,13 @@
     const syncDiagnosticsAccess = (open) => {
       const onStartScreen = isStartScreenVisible();
       if (startButton) startButton.style.display = onStartScreen ? 'flex' : 'none';
-      toggle.style.setProperty('display', (!onStartScreen && !open) ? 'block' : 'none', 'important');
+      const inSaveModal = !!(
+        saveModalBackdrop &&
+        !saveModalBackdrop.classList.contains('hidden') &&
+        saveModalTitle &&
+        saveModalTitle.textContent.includes('천하 전황 저장')
+      );
+      toggle.style.setProperty('display', (!onStartScreen && inSaveModal && !open) ? 'block' : 'none', 'important');
     };
     const setOpen = (open) => {
       panel.classList.toggle('open', open);
