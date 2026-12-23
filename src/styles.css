@@ -956,16 +956,18 @@
 
 /* v133: 성 정보는 본영 중앙의 단일 화면고정 크기 라벨로 통합한다. */
 #board-grid .map-tile .castle-info-label {
-  position:absolute; left:50%; top:50%; z-index:70;
+  position:absolute; top:50%; z-index:70;
   display:flex; flex-direction:column; align-items:center; gap:2px;
   width:max-content; max-width:180px; padding:4px 7px 5px;
   border:1px solid rgba(83,58,31,.82); border-radius:6px;
   background:rgba(31,27,22,.9); color:#fff4d6;
   box-shadow:0 2px 7px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
   pointer-events:none; white-space:nowrap;
-  transform:translate(-50%,-50%) scale(var(--map-inverse-scale,1));
+  transform:translateY(-50%) scale(var(--map-inverse-scale,1));
   transform-origin:center center;
 }
+#board-grid .map-tile .castle-info-label-right { left:calc(100% + 7px); }
+#board-grid .map-tile .castle-info-label-left { right:calc(100% + 7px); }
 #board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
 #board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
 #board-grid .castle-info-flag::before {
