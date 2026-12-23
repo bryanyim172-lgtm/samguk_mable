@@ -268,18 +268,15 @@ const WARLORDS_190_MAP = (() => {
   ['road-segment-28-18','road-segment-28-20','road-segment-28-21'].forEach(removeRoadNode);
   const dongjunVertical=[
    ensureRoadNode(27,18,'동군 서쪽 세로 본도로'),
-   ensureRoadNode(27,19,'동군 서쪽 세로 본도로'),
-   ensureRoadNode(27,20,'동군 서쪽 세로 본도로')
+   ensureRoadNode(27,19,'동군 서쪽 세로 본도로')
   ];
   addUnitEdge(dongjunVertical[0],dongjunVertical[1],'동군 서쪽 세로 본도로');
-  addUnitEdge(dongjunVertical[1],dongjunVertical[2],'동군 서쪽 세로 본도로');
-  // 복양에서 진류로 이어지는 길은 동군 남쪽 한 칸을 돌아 세로 본도로에 합류시킨다.
-  const dongjunSouthTurn=ensureRoadNode(29,19,'복양·진류 남쪽 연결 가도');
-  const dongjunRightTurn=ensureRoadNode(28,19,'복양·진류 남쪽 연결 가도');
-  addUnitEdge(nodeById['city-c_puyang'],dongjunSouthTurn,'복양·진류 남쪽 연결로');
-  addUnitEdge(dongjunSouthTurn,dongjunRightTurn,'복양·진류 남쪽 연결로');
-  addUnitEdge(dongjunRightTurn,dongjunVertical[1],'복양·진류 남쪽 연결로');
-  addUnitEdge(dongjunVertical[2],nodeById['r_chenliu_road'],'동군 서쪽 세로 본도로');
+  // 복양에서 동군으로 이어지는 가로 연결만 유지하고, T자 아래쪽 갈림길은 제거한다.
+  const dongjunSouthTurn=ensureRoadNode(29,19,'복양·동군 연결 가도');
+  const dongjunRightTurn=ensureRoadNode(28,19,'복양·동군 연결 가도');
+  addUnitEdge(nodeById['city-c_puyang'],dongjunSouthTurn,'복양·동군 연결로');
+  addUnitEdge(dongjunSouthTurn,dongjunRightTurn,'복양·동군 연결로');
+  addUnitEdge(dongjunRightTurn,dongjunVertical[1],'복양·동군 연결로');
   // 신풍과 함께 갈림길에 붙은 한 칸 가도를 제거하고 서쪽 연결로를 우회시킨다.
   removeRoadNode('road-segment-11-23');
   let xinfengBypassFrom=nodeById['road-segment-10-23'];
