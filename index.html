@@ -7175,9 +7175,16 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const faction = state.factions[key];
           const meta = window.__GAME_FACTIONS_META[key] || { name: key, lord: '' };
           const cities = state.cities.filter(city => city.owner === key);
-          const large = cities.filter(city => Number(city.span) >= 9).length;
-          const medium = cities.filter(city => Number(city.span) > 2 && Number(city.span) < 9).length;
-          const small = cities.filter(city => Number(city.span) <= 2).length;
+          const getCitySizeValue = city => {
+            const footprint = Number(city.width || 0) * Number(city.height || 0);
+            return footprint > 0 ? footprint : Number(city.span || 0);
+          };
+          const large = cities.filter(city => {
+            const size = getCitySizeValue(city);
+            return size >= 9 || (Number(city.width || 0) * Number(city.height || 0) === 0 && size === 3);
+          }).length;
+          const small = cities.filter(city => getCitySizeValue(city) > 0 && getCitySizeValue(city) <= 2).length;
+          const medium = Math.max(0, cities.length - large - small);
           const totalGold = faction.gold + cities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
           const totalTroops = faction.troops + cities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
           const generalCount = getFactionGeneralCount(key);
