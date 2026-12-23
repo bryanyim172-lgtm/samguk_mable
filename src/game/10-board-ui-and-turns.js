@@ -447,6 +447,7 @@
       state.turnIndex = 0;
       state.roundCompletedFactions = new Set();
       state.day = 1;
+      state.monthlyGrowthLedger = { startDay: 1, cityEntries: {}, factionTotals: {} };
       state.phase = 'IDLE';
       state.redHarePreview = false;
       state.consecutiveDoubles = 0;
