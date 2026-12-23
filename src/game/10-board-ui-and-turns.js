@@ -842,14 +842,13 @@
       const grid = document.getElementById('board-grid');
       if (!grid) return;
       const labels = Array.from(grid.querySelectorAll('.castle-info-label'));
-      const isCollisionZoom = Number(scale) >= 1.06;
-      const baseSide = label => label.dataset.defaultSide || 'right';
+      // 모든 확대 단계에서 동일한 최적 위치를 사용한다.
       const directions = ['right','left','top','bottom'];
       const obstacles = Array.from(grid.querySelectorAll('.map-tile.worldmap-road-cell, .map-tile.worldmap-castle-cell'));
       labels.forEach(label => {
         const parent = label.closest('.map-tile');
         const cityId = parent && parent.dataset.castleCityId;
-        const candidates = isCollisionZoom ? directions : [baseSide(label)];
+        const candidates = directions;
         let best = null;
         candidates.forEach(direction => {
           label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
