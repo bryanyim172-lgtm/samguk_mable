@@ -182,7 +182,7 @@ const WARLORDS_190_MAP = (() => {
  cities.forEach(([id,name,x,y])=>addNode({id:'city-'+id,name,x,y,kind:'city',tileType:'city',cityId:id}));
  const addedCitySpecs=[
   
-    {id:'c_dongjun',name:'동군',x:26,y:18,gold:1350,troops:3300},
+    {id:'c_dongjun',name:'동군',x:27,y:18,gold:1350,troops:3300},
     {id:'c_xiaopei',name:'소패',x:39,y:19,gold:1300,troops:3300},
   {id:'c_runan',name:'여남',x:22,y:23,gold:1400,troops:3500},
  ];
@@ -334,7 +334,7 @@ const WARLORDS_190_MAP = (() => {
   c_dongping:{x:32,y:22,width:2,height:1},
   c_nanyang:{x:28,y:34,width:2,height:1},
   c_yingchuan:{x:34,y:28,width:2,height:1},
-  c_dongjun:{x:24,y:18,width:2,height:1},
+  c_dongjun:{x:25,y:18,width:2,height:1},
   c_xiaopei:{x:37,y:19,width:2,height:1},
   c_runan:{x:21,y:22,width:2,height:1}
  };
