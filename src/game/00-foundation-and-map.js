@@ -1233,6 +1233,7 @@
       turnIndex: 0,
       roundCompletedFactions: new Set(),
       day: 1,
+      monthlyGrowthLedger: { startDay: 1, cityEntries: {}, factionTotals: {} },
       speedMultiplier: 2,
       cameraFollow: true,
       redHarePreview: false,
