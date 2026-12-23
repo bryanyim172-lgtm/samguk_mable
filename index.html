@@ -2328,7 +2328,16 @@ const WARLORDS_190_MAP = (() => {
   {id:'label-bingzhou',kind:'label',label:'并州',x:510,y:180},
   {id:'label-youzhou',kind:'label',label:'幽州',x:1010,y:155},
   {id:'label-nanyang',kind:'label',label:'南陽',x:420,y:835}
- ];;
+ ];
+ // 도로 노드 제거/재배치가 끝난 최종 배열 기준으로 노드와 도시 인덱스를 재정렬한다.
+ // 중간 단계에서 저장한 legacyIndex는 노드 splice 이후 실제 배열 위치와 달라질 수 있다.
+ nodes.forEach((node,index)=>{node.legacyIndex=index;});
+ cityData.forEach(city=>{
+  const core=nodeById['city-core-'+city.id];
+  const centerIndex=nodes.indexOf(core);
+  if(centerIndex<0)throw new Error('Missing final castle core node: '+city.id);
+  city.centerIdx=centerIndex;
+ });
  return {id:'map-warlords-190-v1',schemaVersion:1,size:{columns,rows},nodes,edges,cities:cityData,
   terrain:{cellSize:1,columns,rows,cells},decor,artDataUri:WARLORDS_MAP_ART_DATA_URI,artUrl:WARLORDS_MAP_ART_URL,
   starts:{SHU:nodeById['city-c_pingyuan'].legacyIndex,WEI:nodeById['city-c_chenliu'].legacyIndex,WU:nodeById['city-c_xiapi'].legacyIndex},
