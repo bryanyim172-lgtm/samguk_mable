@@ -501,6 +501,7 @@
       const activeF = state.factions[activeKey];
       const meta = window.__GAME_FACTIONS_META[activeKey];
       if (!activeF || !meta || activeF.eliminated) return;
+      state.phase = 'TURN_ENDING';
 
       if (activeF.illDays > 0) {
         activeF.illDays -= 1;
