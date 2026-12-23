@@ -583,19 +583,26 @@
           [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => { closeModal(); continueActiveFactionTurn(activeKey); } }]);
       };
 
+      let cityTimer = null;
       const showCity = index => {
+        if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
         if (index >= entries.length) {
           showSummary();
           return;
         }
         const entry = entries[index];
-        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립' };
-        const heading = (index + 1) + '/' + entries.length + ' · ' + entry.cityName + ' · ' + meta.name;
+        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립', lord: '중립' };
+        const lordName = meta.lord || meta.name || '중립';
+        const flagColors = { SHU:'#16a34a', WEI:'#2563eb', WU:'#dc2626' };
+        const flagColor = flagColors[entry.ownerKey] || '#9ca3af';
+        const heading = (index + 1) + '/' + entries.length;
         const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
         const beforeHtml = '<div class="space-y-2">' +
           '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
           '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
-          '<div class="text-base font-black font-royal">' + entry.cityName + '</div></div>' +
+          '<div class="flex items-center justify-center gap-2 text-base font-black font-royal">' +
+          '<span class="castle-info-flag" style="--castle-flag-color:' + flagColor + '"><i></i></span>' +
+          '<span>' + entry.cityName + '</span><span class="text-xs text-[#d8bd83]">· ' + lordName + '</span></div></div>' +
           '<div class="grid grid-cols-2 gap-2 items-stretch">' +
           '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
           '<div class="text-center text-xs font-black text-[#786550] border-b border-[#cbb99b] pb-1">변경 전</div>' +
@@ -609,11 +616,17 @@
           '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.endGold).toLocaleString() + '냥</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '냥</span></div>' +
           '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.endTroops).toLocaleString() + '명</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '명</span></div></section>' +
           '</div></div>';
-        openModal('🌱 30일 성지 성장', heading, beforeHtml, []);
-        setTimeout(() => {
+        openModal('🌱 30일 성지 성장', heading, beforeHtml, [
+          { label: '다음 성으로 스킵', cls: 'imperial-seal-btn font-bold', action: () => {
+            if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
+            closeModal();
+            showCity(index + 1);
+          } }
+        ]);
+        cityTimer = setTimeout(() => {
           const afterPanel = document.getElementById('monthly-growth-after');
           if (afterPanel) { afterPanel.classList.remove('opacity-0'); afterPanel.classList.add('opacity-100'); }
-          setTimeout(() => showCity(index + 1), 1000);
+          cityTimer = setTimeout(() => { cityTimer = null; showCity(index + 1); }, 2000);
         }, 1000);
       };
 
