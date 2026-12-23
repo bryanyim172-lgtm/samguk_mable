@@ -538,7 +538,15 @@ const WARLORDS_190_MAP = (() => {
    candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
   };
   applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
-  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),3);
+  // 동군 성곽 오른쪽에 붙은 단일 가도 타일을 제거한다.
+  const dongjunParts=nodes.filter(node=>node.cityId==='c_dongjun'&&(node.zonePart==='core'||node.zonePart==='wall'));
+  const dongjunRight=Math.max(...dongjunParts.map(node=>node.x));
+  const dongjunTop=Math.min(...dongjunParts.map(node=>node.y));
+  const dongjunBottom=Math.max(...dongjunParts.map(node=>node.y));
+  const dongjunRightRoad=nodes.filter(node=>node.tileType==='road'&&node.x===dongjunRight+1&&node.y>=dongjunTop-1&&node.y<=dongjunBottom+1)
+    .sort((a,b)=>a.y-b.y)[0];
+  if(dongjunRightRoad)removeRoadNode(dongjunRightRoad.id);
+  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),2);
   // 여남·남피·서주·복양은 성곽에 직접 닿는 가도만 성 이벤트로 지정한다.
   for(const cityId of ['c_runan','c_nanpi','c_xuzhou','c_puyang']){
    applyExplicitCityEventRoads(cityId,(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),Infinity);
