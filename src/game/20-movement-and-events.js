@@ -601,7 +601,7 @@
           '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
           '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
           '<div class="flex items-center justify-center gap-2 text-base font-black font-royal">' +
-          '<span class="castle-info-flag" style="--castle-flag-color:' + flagColor + '"><i></i></span>' +
+          '<span aria-hidden="true" style="display:inline-block;color:' + flagColor + ';font-size:18px;line-height:1">⚑</span>' +
           '<span>' + entry.cityName + '</span><span class="text-xs text-[#d8bd83]">· ' + lordName + '</span></div></div>' +
           '<div class="grid grid-cols-2 gap-2 items-stretch">' +
           '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
