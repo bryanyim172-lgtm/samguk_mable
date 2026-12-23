@@ -941,6 +941,7 @@
       const payload = {
         savedAt: Date.now(),
         day: state.day,
+        monthlyGrowthLedger: JSON.parse(JSON.stringify(state.monthlyGrowthLedger || { startDay: state.day, cityEntries: {}, factionTotals: {} })),
         playerFaction: state.playerFaction,
         scenarioId: state.scenarioId || 'three',
         turnOrder: [...state.turnOrder],
@@ -1046,6 +1047,7 @@
       state.turnIndex = typeof saved.turnIndex === 'number' ? saved.turnIndex : 0;
       state.roundCompletedFactions = new Set(Array.isArray(saved.roundCompletedFactions) ? saved.roundCompletedFactions.map(k => String(k).toUpperCase()) : []);
       state.day = saved.day || 1;
+      state.monthlyGrowthLedger = saved.monthlyGrowthLedger && typeof saved.monthlyGrowthLedger === 'object' ? JSON.parse(JSON.stringify(saved.monthlyGrowthLedger)) : { startDay: state.day, cityEntries: {}, factionTotals: {} };
       state.cameraFollow = saved.cameraFollow !== undefined ? Boolean(saved.cameraFollow) : true;
       state.consecutiveDoubles = typeof saved.consecutiveDoubles === 'number' ? saved.consecutiveDoubles : 0;
       state.hasDoubleBonus = Boolean(saved.hasDoubleBonus);
