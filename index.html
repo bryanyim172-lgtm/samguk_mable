@@ -1597,6 +1597,7 @@
       window.__EARLY_GAME_BOOT_ERRORS.push({type:'unhandledrejection', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail), capturedAt:new Date().toISOString()});
       if (window.__EARLY_GAME_BOOT_ERRORS.length > 30) window.__EARLY_GAME_BOOT_ERRORS.shift();
     });
+    window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED = true;
   </script>
   <script>(function () {
   const errors = Array.isArray(window.__EARLY_GAME_BOOT_ERRORS) ? window.__EARLY_GAME_BOOT_ERRORS : (window.__EARLY_GAME_BOOT_ERRORS = []);
@@ -12327,6 +12328,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     window.__mobileDiagLog = addLog;
     const earlyBootErrors = Array.isArray(window.__EARLY_GAME_BOOT_ERRORS) ? window.__EARLY_GAME_BOOT_ERRORS.slice() : [];
     addLog('info', '게임 초기화 단계: ' + String(window.__GAME_BOOT_PHASE || '단계 정보 없음'));
+    addLog(window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED ? 'info' : 'error', '초기 오류 수집기 설치: ' + Boolean(window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED));
     addLog('info', '메타데이터 상태: ready=' + String(window.__GAME_METADATA_READY) +
       ', factions=' + Boolean(window.__GAME_FACTIONS_META) +
       ', scenarios=' + Boolean(window.__GAME_SCENARIO_META));
