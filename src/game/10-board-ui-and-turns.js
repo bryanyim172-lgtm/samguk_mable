@@ -705,7 +705,7 @@
             node.id === tile.mapNodeId || (node.cityId === city.id && node.zonePart === 'core'));
           const castleInfoSide = coreMapNode && Number(coreMapNode.x) > mapColumns - 4 ? 'left' : 'right';
           const castleInfo = isCore ? `
-            <div class="castle-info-label castle-info-label-${castleInfoSide}" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
+            <div class="castle-info-label castle-info-label-${castleInfoSide}" data-default-side="${castleInfoSide}" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
               <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]};font-size:13px;font-weight:1000;line-height:1;letter-spacing:1px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
@@ -843,7 +843,7 @@
       if (!grid) return;
       const labels = Array.from(grid.querySelectorAll('.castle-info-label'));
       const isCollisionZoom = Number(scale) >= 1.06;
-      const baseSide = label => label.classList.contains('castle-info-label-left') ? 'left' : 'right';
+      const baseSide = label => label.dataset.defaultSide || 'right';
       const directions = ['right','left','top','bottom'];
       const obstacles = Array.from(grid.querySelectorAll('.map-tile.worldmap-road-cell, .map-tile.worldmap-castle-cell'));
       labels.forEach(label => {
