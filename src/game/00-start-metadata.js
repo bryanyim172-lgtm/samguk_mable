@@ -1,4 +1,5 @@
 /* Start-screen metadata is initialized before foundation/game modules. */
+window.__GAME_BOOT_PHASE = 'start-metadata-build';
 window.__GAME_METADATA_READY = false;
 // Classic-script bundle uses hoisted bindings so earlier function declarations cannot hit a TDZ.
 var FACTIONS_META = {
@@ -79,3 +80,5 @@ window.__GAME_SCENARIO_META = SCENARIO_META;
 window.__GAME_METADATA_READY = Boolean(window.__GAME_FACTIONS_META && window.__GAME_SCENARIO_META);
 if (window.__GAME_METADATA_READY) window.dispatchEvent(new Event('game-metadata-ready'));
 
+
+window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'metadata-incomplete';
