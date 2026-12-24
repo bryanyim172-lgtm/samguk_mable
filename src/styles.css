@@ -1129,3 +1129,5 @@
 /* v212: rebuild standalone output with same-city entrance routing enabled. */
 
 /* v213: fix stale entrance reservation map reference. */
+
+/* v214: default background music is disabled to preserve external mobile audio. */
