@@ -1116,3 +1116,5 @@
 @media (prefers-reduced-motion:reduce) {
   #mobile-diagnostics, #mobile-diagnostics-toggle, #start-diagnostics-open { scroll-behavior:auto; transition:none !important; }
 }
+
+/* v207: rebuild standalone output with the current version metadata. */
