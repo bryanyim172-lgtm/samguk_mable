@@ -632,6 +632,7 @@ const WARLORDS_190_MAP = (() => {
  // 장안은 순환로의 지정 9칸으로 확정하고, 낙양·하내는 기존 진입로에 지정 좌표를 추가한다.
  const explicitEntranceCoords={
   c_changan:[[7,23],[8,23],[9,23],[6,22],[6,21],[6,20],[7,19],[8,19],[9,19]],
+  c_hongnong:[[11,21],[12,21],[13,21],[14,21]],
   c_luoyang:[[21,15],[21,19],[17,19]],
   c_henei:[[23,11],[23,14]]
  };
@@ -645,7 +646,7 @@ const WARLORDS_190_MAP = (() => {
    }
    return {x,y};
   });
-  if(assignment.city.id==='c_changan'){
+  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'){
    assignment.selected.forEach(cell=>{
     const key=coordKey(cell.x,cell.y);
     if(claimedEntranceOwners.get(key)===assignment.city.id)claimedEntranceOwners.delete(key);
