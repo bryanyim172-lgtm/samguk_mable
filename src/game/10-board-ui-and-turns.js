@@ -279,8 +279,8 @@
     const BACKGROUND_MUSIC_VOLUME_KEY = 'samgukji_background_music_volume_v1';
 
     function isBackgroundMusicEnabled() {
-      try { return localStorage.getItem(BACKGROUND_MUSIC_PREF_KEY) !== 'false'; }
-      catch (e) { return true; }
+      try { return localStorage.getItem(BACKGROUND_MUSIC_PREF_KEY) === 'true'; }
+      catch (e) { return false; }
     }
 
     function setBackgroundMusicVolume(value) {
