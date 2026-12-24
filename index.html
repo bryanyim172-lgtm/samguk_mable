@@ -1970,7 +1970,7 @@ const WARLORDS_190_MAP = (() => {
   c_ye:{x:30,y:12,width:3,height:2},
   c_nanpi:{x:37,y:8,width:2,height:1},
   c_beiping:{x:42,y:4,width:2,height:1},
-  c_pingyuan:{x:36,y:16,width:2,height:2},
+  c_pingyuan:{x:37,y:16,width:2,height:2},
   c_puyang:{x:30,y:18,width:2,height:1},
   c_chenliu:{x:24,y:21,width:3,height:2},
   c_xuchang:{x:29,y:27,width:3,height:2},
@@ -2298,7 +2298,8 @@ const WARLORDS_190_MAP = (() => {
   c_luoyang:[[21,15],[21,19],[17,19]],
   c_henei:[[23,11],[23,14]],
   c_ye:[[29,11],[29,12],[29,13],[30,11],[31,11],[32,11]],
-  c_taiyuan:[[21,4],[19,5]]
+  c_taiyuan:[[21,4],[19,5]],
+  c_pingyuan:[[37,15],[38,15],[39,16],[39,17]]
  };
  entranceAssignments.forEach(assignment=>{
   const coords=explicitEntranceCoords[assignment.city.id];
@@ -2310,7 +2311,7 @@ const WARLORDS_190_MAP = (() => {
    }
    return {x,y};
   });
-  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'||assignment.city.id==='c_ye'){
+  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'||assignment.city.id==='c_ye'||assignment.city.id==='c_pingyuan'){
    assignment.selected.forEach(cell=>{
     const key=coordKey(cell.x,cell.y);
     if(claimedEntranceOwners.get(key)===assignment.city.id)claimedEntranceOwners.delete(key);
