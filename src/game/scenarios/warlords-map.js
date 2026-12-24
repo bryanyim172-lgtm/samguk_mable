@@ -544,6 +544,8 @@ const WARLORDS_190_MAP = (() => {
  // 성곽 면적만큼 외벽에 직접 접한 진입로를 확보한다.
  // 기존 도로가 부족하면 성곽 바깥의 빈 인접 칸에 진입로를 만들고,
  // 가장 가까운 기존 도로망까지 짧은 연결 가도를 생성한다.
+ const otherCastleParts=cityData.map(city=>({id:city.id,parts:nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'))}));
+ const isOtherCastleBuffer=(x,y,cityId)=>otherCastleParts.some(entry=>entry.id!==cityId&&entry.parts.some(part=>Math.max(Math.abs(part.x-x),Math.abs(part.y-y))<=1));
  const castleEntrances=cityData.map(city=>{
   const parts=nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'));
   if(parts.length!==city.span)throw new Error('Castle footprint mismatch for '+city.id+': '+parts.length+'/'+city.span);
@@ -557,6 +559,8 @@ const WARLORDS_190_MAP = (() => {
   });
   const perimeter=Array.from(perimeterMap.values()).filter(cell=>{
    if(cell.x<1||cell.x>columns||cell.y<1||cell.y>rows)return false;
+   // 다른 성곽의 footprint 및 1칸 완충구역 안쪽은 진입로 후보에서 제외한다.
+   if(isOtherCastleBuffer(cell.x,cell.y,city.id))return false;
    const node=nodeByCoord[coordKey(cell.x,cell.y)];
    return !node||(node.tileType==='road'&&!node.facilityType&&!node.eventOwner);
   });
@@ -585,8 +589,6 @@ const WARLORDS_190_MAP = (() => {
   return {city,parts,selected:selected.map(item=>item.cell)};
  });
  const baseConnectedRoadIds=new Set(nodes.filter(node=>node.tileType==='road'&&edges.some(edge=>edge.from===node.id||edge.to===node.id)).map(node=>node.id));
- const otherCastleParts=cityData.map(city=>({id:city.id,parts:nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'))}));
- const isOtherCastleBuffer=(x,y,cityId)=>otherCastleParts.some(entry=>entry.id!==cityId&&entry.parts.some(part=>Math.max(Math.abs(part.x-x),Math.abs(part.y-y))<=1));
  entranceAssignments.forEach(({city,selected})=>{
   selected.forEach((cell,index)=>{
    const key=coordKey(cell.x,cell.y);
