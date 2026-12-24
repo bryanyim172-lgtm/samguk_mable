@@ -1124,3 +1124,4 @@
 /* v209: castle entrance count follows castle footprint area. */
 
 /* v210: generate connected adjacent castle entrances by footprint area. */
+/* v211: keep castle entrances outside neighboring castle buffers. */
