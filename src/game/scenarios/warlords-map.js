@@ -662,7 +662,7 @@ const WARLORDS_190_MAP = (() => {
    }
    return {x,y};
   });
-  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'){
+  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'||assignment.city.id==='c_ye'){
    assignment.selected.forEach(cell=>{
     const key=coordKey(cell.x,cell.y);
     if(claimedEntranceOwners.get(key)===assignment.city.id)claimedEntranceOwners.delete(key);
