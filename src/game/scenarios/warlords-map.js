@@ -326,7 +326,7 @@ const WARLORDS_190_MAP = (() => {
   c_pingyuan:{x:36,y:16,width:2,height:2},
   c_puyang:{x:30,y:18,width:2,height:1},
   c_chenliu:{x:24,y:21,width:3,height:2},
-  c_xuchang:{x:28,y:30,width:3,height:2},
+  c_xuchang:{x:29,y:27,width:3,height:2},
   c_wancheng:{x:15,y:32,width:2,height:2},
   c_xuzhou:{x:38,y:24,width:3,height:2},
   c_xiapi:{x:41,y:31,width:2,height:1},
