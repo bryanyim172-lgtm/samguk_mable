@@ -654,7 +654,8 @@ const WARLORDS_190_MAP = (() => {
   c_taiyuan:[[21,4],[19,5]],
   c_pingyuan:[[37,15],[38,15],[39,16],[39,17]],
   c_wancheng:[[17,31],[17,32],[18,33],[19,33]],
-  c_chenliu:[[27,23]]
+  c_chenliu:[[27,23]],
+  c_xuchang:[[28,29]]
  };
  entranceAssignments.forEach(assignment=>{
   const coords=explicitEntranceCoords[assignment.city.id];
