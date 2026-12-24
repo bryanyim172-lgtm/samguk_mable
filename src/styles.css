@@ -1125,3 +1125,5 @@
 
 /* v210: generate connected adjacent castle entrances by footprint area. */
 /* v211: keep castle entrances outside neighboring castle buffers. */
+
+/* v212: rebuild standalone output with same-city entrance routing enabled. */
