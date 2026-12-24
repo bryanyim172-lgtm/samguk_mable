@@ -5828,21 +5828,15 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
           const castleLevel = Math.max(1, Math.min(5, Number(city.level) || 1));
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
-          // 성 정보는 본영 타일 위를 피해서 성곽 바깥쪽에 배치한다.
-          // 오른쪽 공간이 부족한 지도 우측 성곽만 왼쪽으로 전환한다.
-          const mapColumns = Number(state.worldMap && state.worldMap.size && state.worldMap.size.columns) || 24;
-          const coreMapNode = state.worldMap && (state.worldMap.nodes || []).find(node =>
-            node.id === tile.mapNodeId || (node.cityId === city.id && node.zonePart === 'core'));
-          const castleInfoSide = coreMapNode && Number(coreMapNode.x) > mapColumns - 4 ? 'left' : 'right';
+          // 성 레이블은 성 기준좌표의 1×1 타일 안에만 표시한다.
           const castleInfo = isCore ? `
-            <div class="castle-info-label castle-info-label-${castleInfoSide}" data-default-side="${castleInfoSide}" aria-label="${city.name}, ${lordName}, ${castleLevel}등급, 병력 ${troopCount}">
-              <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]};font-size:13px;font-weight:1000;line-height:1;letter-spacing:1px;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)">${'★'.repeat(castleLevel)}</div>
+            <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급">
+              <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
                 <span class="castle-info-city">${city.name}</span>
               </div>
               <div class="castle-info-detail castle-info-lord">${lordName}</div>
-              <div class="castle-info-detail castle-info-troops">병력 ${troopCount}</div>
             </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
@@ -5967,18 +5961,8 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       requestAnimationFrame(() => renderCharacterCanvas());
     }
 
-    // 성 레이블의 방향은 지도 데이터로 정한 기본 방향을 유지한다.
-    // 화면 확대/축소 중 getBoundingClientRect()로 방향을 재계산하면
-    // 역배율 라벨과 카메라 transform의 측정값이 달라져 위치가 흔들린다.
-    window.positionCastleInfoLabels = function() {
-      const grid = document.getElementById('board-grid');
-      if (!grid) return;
-      grid.querySelectorAll('.castle-info-label').forEach(label => {
-        const side = label.dataset.defaultSide === 'left' ? 'left' : 'right';
-        label.classList.remove('castle-info-label-right','castle-info-label-left','castle-info-label-top','castle-info-label-bottom');
-        label.classList.add('castle-info-label-' + side);
-      });
-    };
+    // 성 레이블은 각 성의 기준좌표 타일 내부에 고정하며 방향 재배치를 하지 않는다.
+    window.positionCastleInfoLabels = function() {};
 
     function updateCenterStatus(title, sub, diceDisplay = null, isDouble = false) {
       const activeKey = state.turnOrder[state.turnIndex];
