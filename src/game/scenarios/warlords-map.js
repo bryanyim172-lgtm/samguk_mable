@@ -541,51 +541,90 @@ const WARLORDS_190_MAP = (() => {
    road.cityId=null;
   }
  });
+ // 성곽 면적만큼 외벽에 직접 접한 진입로를 확보한다.
+ // 기존 도로가 부족하면 성곽 바깥의 빈 인접 칸에 진입로를 만들고,
+ // 가장 가까운 기존 도로망까지 짧은 연결 가도를 생성한다.
  const castleEntrances=cityData.map(city=>{
   const parts=nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'));
   if(parts.length!==city.span)throw new Error('Castle footprint mismatch for '+city.id+': '+parts.length+'/'+city.span);
-  const targetCount=city.span;
-  const candidates=nodes.filter(road=>
-   road.tileType==='road'&&!road.facilityType&&!road.eventOwner&&
-   parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1)&&
-   edges.some(edge=>(edge.from===road.id||edge.to===road.id))
-  );
-  return {city,parts,targetCount,candidates};
+  const occupied=new Set(parts.map(part=>coordKey(part.x,part.y)));
+  const perimeterMap=new Map();
+  parts.forEach(part=>{
+   [[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy])=>{
+    const x=part.x+dx,y=part.y+dy,key=coordKey(x,y);
+    if(!occupied.has(key))perimeterMap.set(key,{x,y});
+   });
+  });
+  const perimeter=Array.from(perimeterMap.values()).filter(cell=>{
+   if(cell.x<1||cell.x>columns||cell.y<1||cell.y>rows)return false;
+   const node=nodeByCoord[coordKey(cell.x,cell.y)];
+   return !node||(node.tileType==='road'&&!node.facilityType&&!node.eventOwner);
+  });
+  return {city,parts,targetCount:city.span,perimeter};
  });
- // 선택지가 적은 성부터 배정해 인접 도로를 여러 성이 동시에 차지하는 상황을 줄인다.
- castleEntrances.sort((a,b)=>(a.candidates.length-a.targetCount)-(b.candidates.length-b.targetCount)||b.targetCount-a.targetCount||a.city.id.localeCompare(b.city.id));
- const claimedCastleRoads=new Set();
- castleEntrances.forEach(({city,parts,targetCount,candidates})=>{
-  const available=candidates.filter(road=>!claimedCastleRoads.has(road.id));
-  if(available.length<targetCount){
-   throw new Error('Insufficient adjacent entrance roads for '+city.id+': '+available.length+'/'+targetCount+' (castle '+city.width+'x'+city.height+').');
-  }
+ castleEntrances.sort((a,b)=>(a.perimeter.length-a.targetCount)-(b.perimeter.length-b.targetCount)||b.targetCount-a.targetCount||a.city.id.localeCompare(b.city.id));
+ const claimedEntranceCoords=new Set();
+ const entranceAssignments=castleEntrances.map(({city,parts,targetCount,perimeter})=>{
+  const available=perimeter.filter(cell=>!claimedEntranceCoords.has(coordKey(cell.x,cell.y)));
+  if(available.length<targetCount)throw new Error('Insufficient adjacent entrance cells for '+city.id+': '+available.length+'/'+targetCount+' (castle '+city.width+'x'+city.height+').');
   const centerX=parts.reduce((sum,node)=>sum+node.x,0)/parts.length;
   const centerY=parts.reduce((sum,node)=>sum+node.y,0)/parts.length;
-  const ranked=available.map(road=>({
-   road,angle:Math.atan2(road.y-centerY,road.x-centerX),
-   distance:Math.hypot(road.x-centerX,road.y-centerY)
-  })).sort((a,b)=>a.angle-b.angle||a.distance-b.distance||a.road.y-b.road.y||a.road.x-b.road.x);
+  const ranked=available.map(cell=>({cell,angle:Math.atan2(cell.y-centerY,cell.x-centerX),distance:Math.hypot(cell.x-centerX,cell.y-centerY)}));
   const selected=[];
   while(selected.length<targetCount){
-   const remaining=ranked.filter(item=>!selected.some(chosen=>chosen.road.id===item.road.id));
+   const remaining=ranked.filter(item=>!selected.some(chosen=>coordKey(chosen.cell.x,chosen.cell.y)===coordKey(item.cell.x,item.cell.y)));
    remaining.sort((a,b)=>{
-    const spread=item=>{
-     if(!selected.length)return 0;
-     return Math.min(...selected.map(chosen=>{
-      const delta=Math.abs(item.angle-chosen.angle);
-      return Math.min(delta,Math.PI*2-delta);
-     }));
-    };
-    return spread(b)-spread(a)||a.distance-b.distance||a.road.y-b.road.y||a.road.x-b.road.x;
+    const spread=item=>selected.length?Math.min(...selected.map(chosen=>{
+     const delta=Math.abs(item.angle-chosen.angle);return Math.min(delta,Math.PI*2-delta);
+    })):0;
+    return spread(b)-spread(a)||a.distance-b.distance||a.cell.y-b.cell.y||a.cell.x-b.cell.x;
    });
    selected.push(remaining[0]);
   }
-  selected.forEach(({road})=>{
-   claimedCastleRoads.add(road.id);
-   road.cityApproach=true;road.cityId=city.id;road.zonePart='approach';
-   road.eventOwner={type:'city',id:city.id};road.eventId='city:'+city.id;
-   road.name=road.name+' · '+city.name+' 성 진입로';
+  selected.forEach(({cell})=>claimedEntranceCoords.add(coordKey(cell.x,cell.y)));
+  return {city,parts,selected:selected.map(item=>item.cell)};
+ });
+ const baseConnectedRoadIds=new Set(nodes.filter(node=>node.tileType==='road'&&edges.some(edge=>edge.from===node.id||edge.to===node.id)).map(node=>node.id));
+ const otherCastleParts=cityData.map(city=>({id:city.id,parts:nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'))}));
+ const isOtherCastleBuffer=(x,y,cityId)=>otherCastleParts.some(entry=>entry.id!==cityId&&entry.parts.some(part=>Math.max(Math.abs(part.x-x),Math.abs(part.y-y))<=1));
+ entranceAssignments.forEach(({city,selected})=>{
+  selected.forEach((cell,index)=>{
+   const key=coordKey(cell.x,cell.y);
+   let entrance=nodeByCoord[key];
+   if(!entrance){
+    entrance={id:'city-entrance-'+city.id+'-'+(index+1),name:city.name+' 성 진입로',x:cell.x,y:cell.y,kind:'road',tileType:'road',cityId:null,legacyIndex:nodes.length};
+    nodes.push(entrance);nodeById[entrance.id]=entrance;nodeByCoord[key]=entrance;
+   }
+   if(!baseConnectedRoadIds.has(entrance.id)){
+    const queue=[{x:entrance.x,y:entrance.y,path:[]}],visited=new Set([key]);
+    let found=null;
+    for(let qi=0;qi<queue.length&&!found;qi++){
+     const item=queue[qi],current=nodeByCoord[coordKey(item.x,item.y)];
+     if(item.path.length&&current&&baseConnectedRoadIds.has(current.id)){found=item;break;}
+     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=item.x+dx,y=item.y+dy,nextKey=coordKey(x,y);
+      if(x<1||x>columns||y<1||y>rows||visited.has(nextKey)||claimedEntranceCoords.has(nextKey))continue;
+      if(isOtherCastleBuffer(x,y,city.id))continue;
+      const next=nodeByCoord[nextKey];
+      if(next&&(next.tileType!=='road'||next.facilityType||(next.eventOwner&&!baseConnectedRoadIds.has(next.id))))continue;
+      visited.add(nextKey);queue.push({x,y,path:item.path.concat([{x,y}])});
+     }
+    }
+    if(!found)throw new Error('Unable to connect castle entrance to road network: '+city.id+' at '+key);
+    let current=entrance;
+    found.path.forEach(({x,y})=>{
+     const pathKey=coordKey(x,y);
+     let next=nodeByCoord[pathKey];
+     if(!next){
+      next={id:'road-castle-link-'+city.id+'-'+x+'-'+y,name:city.name+' 연결 가도',x,y,kind:'road',tileType:'road',cityId:null,legacyIndex:nodes.length};
+      nodes.push(next);nodeById[next.id]=next;nodeByCoord[pathKey]=next;
+     }
+     addUnitEdge(current,next,city.name+' 성 진입 연결로');current=next;
+    });
+   }
+   entrance.cityApproach=true;entrance.cityId=city.id;entrance.zonePart='approach';
+   entrance.eventOwner={type:'city',id:city.id};entrance.eventId='city:'+city.id;
+   entrance.name=city.name+' 성 진입로';
   });
  });
  const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
