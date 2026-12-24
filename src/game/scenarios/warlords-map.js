@@ -285,35 +285,6 @@ const WARLORDS_190_MAP = (() => {
    const bypassTo=ensureRoadNode(x,y,'관중 남동 우회 가도');
    addUnitEdge(xinfengBypassFrom,bypassTo,'관중 남동 우회 가도');xinfengBypassFrom=bypassTo;
   }
-  // v216: 장안 성곽의 아래쪽 가도를 왼쪽·위쪽으로 우회시켜 홍농 방면 본도로에 재합류한다.
-  // 성곽 외곽의 9개 타일만 장안 진입 이벤트로 지정하고, 연결용 모서리 타일은 일반 가도로 둔다.
-  const connectCoordinatePath=(points,label)=>{
-   let current=nodeByCoord[coordKey(points[0][0],points[0][1])];
-   if(!current||current.tileType!=='road')throw new Error('Missing route start at '+coordKey(points[0][0],points[0][1]));
-   for(let i=1;i<points.length;i++){
-    const [x,y]=points[i],next=ensureRoadNode(x,y,label);
-    addUnitEdge(current,next,label);current=next;
-   }
-   return current;
-  };
-  const changanLoopPath=[
-   [7,23],[6,23],[6,22],[6,21],[6,20],[6,19],
-   [7,19],[8,19],[9,19],[10,19],[10,20],[10,21],
-   [11,21],[12,21],[13,21]
-  ];
-  connectCoordinatePath(changanLoopPath,'장안 성곽 서·북쪽 순환 가도');
-  // 홍농의 기존 직결 연결은 제거하고, 13.21 → 10.21 → 10.22 경유로 구성한다.
-  const removeUnitEdge=(a,b)=>{
-   if(!a||!b)return;
-   edges.splice(0,edges.length,...edges.filter(edge=>!((edge.from===a.id&&edge.to===b.id)||(edge.from===b.id&&edge.to===a.id))));
-   edgePairs.delete([a.id,b.id].sort().join('|'));
-  };
-  const hongnongApproach=nodeByCoord[coordKey(13,21)];
-  const hongnongSouthRoad=ensureRoadNode(10,22,'홍농 남쪽 연결 가도');
-  const hongnongTurn=nodeByCoord[coordKey(10,21)];
-  if(!hongnongApproach||!hongnongTurn)throw new Error('Missing Hongnong route waypoint at 13:21 or 10:21');
-  removeUnitEdge(hongnongApproach,hongnongSouthRoad);
-  addUnitEdge(hongnongTurn,hongnongSouthRoad,'홍농 남쪽 연결 가도');
   // 허창 북쪽 접근로는 시설에서 오른쪽으로 꺾어 성으로 진입하는 ㄴ자 경로로 바꾼다.
   removeRoadNode('road-segment-27-28');
   let xuchangCornerFrom=nodeById['r_xuchang_road'];
@@ -488,6 +459,36 @@ const WARLORDS_190_MAP = (() => {
   });
  });
  addedCityTuples.forEach(tuple=>cityData.push(createCityData(tuple)));
+
+  // v216: 장안 성곽의 아래쪽 가도를 왼쪽·위쪽으로 우회시켜 홍농 방면 본도로에 재합류한다.
+  // 성곽 외곽의 9개 타일만 장안 진입 이벤트로 지정하고, 연결용 모서리 타일은 일반 가도로 둔다.
+  const connectCoordinatePath=(points,label)=>{
+   let current=nodeByCoord[coordKey(points[0][0],points[0][1])];
+   if(!current||current.tileType!=='road')throw new Error('Missing route start at '+coordKey(points[0][0],points[0][1]));
+   for(let i=1;i<points.length;i++){
+    const [x,y]=points[i],next=ensureRoadNode(x,y,label);
+    addUnitEdge(current,next,label);current=next;
+   }
+   return current;
+  };
+  const changanLoopPath=[
+   [7,23],[6,23],[6,22],[6,21],[6,20],[6,19],
+   [7,19],[8,19],[9,19],[10,19],[10,20],[10,21],
+   [11,21],[12,21],[13,21]
+  ];
+  connectCoordinatePath(changanLoopPath,'장안 성곽 서·북쪽 순환 가도');
+  // 홍농의 기존 직결 연결은 제거하고, 13.21 → 10.21 → 10.22 경유로 구성한다.
+  const removeUnitEdge=(a,b)=>{
+   if(!a||!b)return;
+   edges.splice(0,edges.length,...edges.filter(edge=>!((edge.from===a.id&&edge.to===b.id)||(edge.from===b.id&&edge.to===a.id))));
+   edgePairs.delete([a.id,b.id].sort().join('|'));
+  };
+  const hongnongApproach=nodeByCoord[coordKey(13,21)];
+  const hongnongSouthRoad=ensureRoadNode(10,22,'홍농 남쪽 연결 가도');
+  const hongnongTurn=nodeByCoord[coordKey(10,21)];
+  if(!hongnongApproach||!hongnongTurn)throw new Error('Missing Hongnong route waypoint at 13:21 or 10:21');
+  removeUnitEdge(hongnongApproach,hongnongSouthRoad);
+  addUnitEdge(hongnongTurn,hongnongSouthRoad,'홍농 남쪽 연결 가도');
 
  // 사용자가 지정한 불필요 가도 좌표를 그래프와 타일 데이터에서 함께 제거한다.
  const removeRoadAt=(x,y)=>{
