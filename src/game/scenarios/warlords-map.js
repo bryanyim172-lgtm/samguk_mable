@@ -523,68 +523,72 @@ const WARLORDS_190_MAP = (() => {
  });
 
 
- // 성에 실제로 접한 일반 가도도 같은 성 이벤트에 귀속한다.
- // 성 접근 가도끼리 겹치거나 시설 노드를 덮어쓰지 않도록 단일 eventOwner만 허용한다.
- const cityByApproachNode=new Map(cities.map(([id])=>['city-'+id,id]));
- for(const [cityNodeId,cityId] of cityByApproachNode){
-  for(const e of edges){
-   if(e.from!==cityNodeId&&e.to!==cityNodeId)continue;
-   const otherId=e.from===cityNodeId?e.to:e.from;
-   const road=nodeById[otherId];
-   if(!road||road.tileType!=='road'||road.facilityType||road.cityApproach)continue;
-   if(road.eventOwner)continue;
-   road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
-   road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
-   road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
-  }
- }
- // 성곽의 실제 외벽에 접한 모든 일반 가도를 해당 성 이벤트로 독점 귀속한다.
- const castleRoadClaims=new Map();
- nodes.filter(node=>node.zonePart==='core'||node.zonePart==='wall').forEach(part=>{
-  for(const road of nodes){
-   if(road.tileType!=='road'||road.facilityType||road.zonePart==='core'||road.zonePart==='wall')continue;
-   if(Math.abs(road.x-part.x)+Math.abs(road.y-part.y)!==1)continue;
-   if(!castleRoadClaims.has(road.id))castleRoadClaims.set(road.id,new Set());
-   castleRoadClaims.get(road.id).add(part.cityId);
-  }
- });
- for(const [roadId,cityIds] of castleRoadClaims){
-  const road=nodeById[roadId];
-  // 명시적으로 다른 이벤트에 귀속된 도로는 기존 소유권을 보존한다.
-  // 인접한 성곽 외벽이 그 도로에 닿더라도 기존 성 접근로/시설 이벤트를 덮어쓰거나
-  // 지도 정의 전체를 중단시키지 않는다.
-  if(cityIds.size!==1||road.eventOwner)continue;
-  const cityId=Array.from(cityIds)[0];
-  road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';
-  road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;
-  road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';
- }
- const applyExplicitCityEventRoads=(cityId,selector,count)=>{
-   const parts=nodes.filter(n=>n.cityId===cityId&&(n.zonePart==='core'||n.zonePart==='wall'));
-   if(!parts.length)throw new Error('Missing castle parts for event override: '+cityId);
-   nodes.forEach(road=>{if(road.tileType==='road'&&road.eventOwner?.type==='city'&&road.eventOwner.id===cityId){delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;road.cityId=null;}});
-   const candidates=nodes.filter(road=>road.tileType==='road'&&!road.facilityType&&!road.eventOwner&&selector(road,parts));
-   candidates.sort((a,b)=>Math.abs(a.x-(parts.reduce((v,p)=>v+p.x,0)/parts.length))-Math.abs(b.x-(parts.reduce((v,p)=>v+p.x,0)/parts.length))||a.y-b.y||a.x-b.x);
-   if(count!==Infinity&&candidates.length<count)throw new Error('Not enough adjacent event roads for '+cityId+': '+candidates.length+'/'+count);
-   candidates.slice(0,count).forEach(road=>{road.cityApproach=true;road.cityId=cityId;road.zonePart='approach';road.eventOwner={type:'city',id:cityId};road.eventId='city:'+cityId;road.name=road.name+' · '+(cities.find(c=>c[0]===cityId)?.[1]||'성')+' 성 접근로';});
-  };
-  applyExplicitCityEventRoads('c_xiaopei',(road,parts)=>{const right=Math.max(...parts.map(p=>p.x)),top=Math.min(...parts.map(p=>p.y)),bottom=Math.max(...parts.map(p=>p.y));return road.x===right+1&&road.y>=top-1&&road.y<=bottom+1;},3);
-  // 동군 가도 이벤트 타일은 복원된 세로 본도로 중 성곽에 실제 접한 타일만 지정한다.
-  applyExplicitCityEventRoads('c_dongjun',(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),1);
-  // 여남·남피·서주·복양은 성곽에 직접 닿는 가도만 성 이벤트로 지정한다.
-  for(const cityId of ['c_runan','c_nanpi','c_xuzhou','c_puyang']){
-   applyExplicitCityEventRoads(cityId,(road,parts)=>parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1),Infinity);
-  }
-  // 지정 좌표는 가도 자체와 이동 간선을 유지하고, 성 진입 이벤트 소유권만 해제한다.
-  const releaseCityEntrance=(x,y)=>{
-   const road=nodeByCoord[coordKey(x,y)];
-   if(!road||road.tileType!=='road')throw new Error('Expected city entrance road at '+x+':'+y);
-   if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Unexpected non-city event at entrance '+x+':'+y);
+ // 성곽 크기와 동일한 수의 진입 도로만 성 이벤트에 귀속한다.
+ // 실제 외벽에 직접 닿는 일반 도로만 사용하고 시설 이벤트는 보존한다.
+ const releaseCityEntrance=(x,y)=>{
+  const road=nodeByCoord[coordKey(x,y)];
+  if(!road||road.tileType!=='road')throw new Error('Expected city entrance road at '+x+':'+y);
+  if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Unexpected non-city event at entrance '+x+':'+y);
+  delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;
+  road.cityId=null;
+ };
+ [[31,10],[24,13],[18,33],[30,33],[37,14]].forEach(([x,y])=>releaseCityEntrance(x,y));
+
+ // 이전 자동 지정된 성 진입 이벤트만 초기화한다. 시설 이벤트는 보존한다.
+ nodes.forEach(road=>{
+  if(road.tileType==='road'&&road.eventOwner?.type==='city'){
    delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;
    road.cityId=null;
-  };
-  [[31,10],[24,13],[18,33],[30,33],[37,14]].forEach(([x,y])=>releaseCityEntrance(x,y));
-  const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
+  }
+ });
+ const castleEntrances=cityData.map(city=>{
+  const parts=nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'));
+  if(parts.length!==city.span)throw new Error('Castle footprint mismatch for '+city.id+': '+parts.length+'/'+city.span);
+  const targetCount=city.span;
+  const candidates=nodes.filter(road=>
+   road.tileType==='road'&&!road.facilityType&&!road.eventOwner&&
+   parts.some(part=>Math.abs(road.x-part.x)+Math.abs(road.y-part.y)===1)&&
+   edges.some(edge=>(edge.from===road.id||edge.to===road.id))
+  );
+  return {city,parts,targetCount,candidates};
+ });
+ // 선택지가 적은 성부터 배정해 인접 도로를 여러 성이 동시에 차지하는 상황을 줄인다.
+ castleEntrances.sort((a,b)=>(a.candidates.length-a.targetCount)-(b.candidates.length-b.targetCount)||b.targetCount-a.targetCount||a.city.id.localeCompare(b.city.id));
+ const claimedCastleRoads=new Set();
+ castleEntrances.forEach(({city,parts,targetCount,candidates})=>{
+  const available=candidates.filter(road=>!claimedCastleRoads.has(road.id));
+  if(available.length<targetCount){
+   throw new Error('Insufficient adjacent entrance roads for '+city.id+': '+available.length+'/'+targetCount+' (castle '+city.width+'x'+city.height+').');
+  }
+  const centerX=parts.reduce((sum,node)=>sum+node.x,0)/parts.length;
+  const centerY=parts.reduce((sum,node)=>sum+node.y,0)/parts.length;
+  const ranked=available.map(road=>({
+   road,angle:Math.atan2(road.y-centerY,road.x-centerX),
+   distance:Math.hypot(road.x-centerX,road.y-centerY)
+  })).sort((a,b)=>a.angle-b.angle||a.distance-b.distance||a.road.y-b.road.y||a.road.x-b.road.x);
+  const selected=[];
+  while(selected.length<targetCount){
+   const remaining=ranked.filter(item=>!selected.some(chosen=>chosen.road.id===item.road.id));
+   remaining.sort((a,b)=>{
+    const spread=item=>{
+     if(!selected.length)return 0;
+     return Math.min(...selected.map(chosen=>{
+      const delta=Math.abs(item.angle-chosen.angle);
+      return Math.min(delta,Math.PI*2-delta);
+     }));
+    };
+    return spread(b)-spread(a)||a.distance-b.distance||a.road.y-b.road.y||a.road.x-b.road.x;
+   });
+   selected.push(remaining[0]);
+  }
+  selected.forEach(({road})=>{
+   claimedCastleRoads.add(road.id);
+   road.cityApproach=true;road.cityId=city.id;road.zonePart='approach';
+   road.eventOwner={type:'city',id:city.id};road.eventId='city:'+city.id;
+   road.name=road.name+' · '+city.name+' 성 진입로';
+  });
+ });
+ const rivers={huanghe:[[1,8],[4,8],[7,9],[10,9],[13,8],[16,8],[19,9],[22,9],[24,10]],yangtze:[[1,17],[4,16],[7,16],[10,17],[13,17],[16,16],[19,17],[22,18],[24,18]],huai:[[7,19],[10,18],[13,18],[16,18],[20,19],[24,19]],wei:[[2,14],[4,13],[6,13],[8,12],[10,11]],han:[[8,19],[9,17],[11,16],[13,16],[15,17]],xiang:[[14,20],[15,18],[16,17],[17,16]]};
  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);};
  const lineDist=(x,y,pts)=>{let d=Infinity;for(let i=1;i<pts.length;i++)d=Math.min(d,segDist([x,y],pts[i-1],pts[i]));return d;};
  const inPolygon=(px,py,points)=>{
