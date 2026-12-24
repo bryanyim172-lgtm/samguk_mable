@@ -1127,3 +1127,5 @@
 /* v211: keep castle entrances outside neighboring castle buffers. */
 
 /* v212: rebuild standalone output with same-city entrance routing enabled. */
+
+/* v213: fix stale entrance reservation map reference. */
