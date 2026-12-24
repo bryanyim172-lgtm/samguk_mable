@@ -961,30 +961,28 @@
 /* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
 @media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
 
-/* v133: 성 정보는 본영 중앙의 단일 화면고정 크기 라벨로 통합한다. */
+/* v207: 성 레이블은 기준좌표의 1×1 타일 안에 표시한다. */
 #board-grid .map-tile .castle-info-label {
-  position:absolute; top:50%; z-index:70;
-  display:flex; flex-direction:column; align-items:center; gap:2px;
-  width:max-content; max-width:180px; padding:4px 7px 5px;
-  border:1px solid rgba(83,58,31,.82); border-radius:6px;
-  background:rgba(31,27,22,.9); color:#fff4d6;
-  box-shadow:0 2px 7px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
-  pointer-events:none; white-space:nowrap;
-  transform:translateY(-50%) scale(var(--map-inverse-scale,1));
-  transform-origin:center center;
+  position:absolute; inset:0; z-index:70;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  box-sizing:border-box; width:100%; height:100%; max-width:100%; padding:1px;
+  border:1px solid rgba(83,58,31,.82); border-radius:3px;
+  background:rgba(31,27,22,.88); color:#fff4d6;
+  box-shadow:0 1px 3px rgba(0,0,0,.45);
+  pointer-events:none; overflow:hidden; white-space:normal;
 }
-#board-grid .map-tile .castle-info-label-right { left:calc(100% + 7px); }
-#board-grid .map-tile .castle-info-label-left { right:calc(100% + 7px); }
-#board-grid .map-tile .castle-info-label-top { left:50%; top:auto; bottom:calc(100% + 7px); transform:translateX(-50%) scale(var(--map-inverse-scale,1)); transform-origin:center bottom; }
-#board-grid .map-tile .castle-info-label-bottom { left:50%; bottom:auto; top:calc(100% + 7px); transform:translateX(-50%) scale(var(--map-inverse-scale,1)); transform-origin:center top; }
-#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
-#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
+#board-grid .castle-info-stars {
+  flex:0 0 auto; font-size:7px; font-weight:1000; line-height:1; letter-spacing:0;
+  text-align:center; text-shadow:0 1px 1px rgba(0,0,0,.95);
+}
+#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:1px; width:100%; min-width:0; }
+#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 7px; width:7px; height:9px; }
 #board-grid .castle-info-flag::before {
-  content:''; position:absolute; left:2px; top:0; width:2px; height:18px;
+  content:''; position:absolute; left:1px; top:0; width:1px; height:9px;
   background:#e8d7ad; box-shadow:1px 0 1px rgba(0,0,0,.45);
 }
 #board-grid .castle-info-flag i {
-  position:absolute; left:4px; top:1px; width:12px; height:9px;
+  position:absolute; left:2px; top:1px; width:5px; height:5px;
   background:var(--castle-flag-color,#a8967c);
   clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);
   border:1px solid rgba(255,255,255,.5);
@@ -992,22 +990,13 @@
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));
 }
 #board-grid .castle-info-city {
-  max-width:145px; overflow:hidden; text-overflow:ellipsis;
-  color:#fff1c7; font-family:serif; font-size:14px; font-weight:950; line-height:1.15;
-  text-shadow:0 1px 2px #000,0 0 3px #000;
+  display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:clip;
+  color:#fff1c7; font-family:serif; font-size:7px; font-weight:950; line-height:1;
+  text-align:center; text-shadow:0 1px 1px #000;
 }
-#board-grid .castle-info-detail { display:block; font-weight:850; line-height:1.1; text-shadow:0 1px 2px #000; }
-#board-grid .castle-info-lord { color:#e8d6ae; font-size:11px; }
-#board-grid .castle-info-troops {
-  margin-top:1px; padding:2px 6px; border-radius:4px;
-  background:rgba(10,10,10,.78); color:#ffe08a; font-size:12px;
-  border:1px solid rgba(255,224,138,.45);
-}
-#board-grid.zoom-far .castle-info-label { padding:3px 6px; }
-#board-grid.zoom-far .castle-info-detail { display:none !important; }
-#board-grid.zoom-far .castle-info-city { font-size:14px !important; }
+#board-grid .castle-info-detail { display:block; max-width:100%; overflow:hidden; font-weight:850; line-height:1; text-align:center; text-shadow:0 1px 1px #000; }
+#board-grid .castle-info-lord { color:#e8d6ae; font-size:6px; }
 @media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
-
 
 /* v134 background music controls */
 .music-control-panel {
