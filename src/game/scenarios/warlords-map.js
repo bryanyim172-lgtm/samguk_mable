@@ -569,7 +569,7 @@ const WARLORDS_190_MAP = (() => {
  castleEntrances.sort((a,b)=>(a.perimeter.length-a.targetCount)-(b.perimeter.length-b.targetCount)||b.targetCount-a.targetCount||a.city.id.localeCompare(b.city.id));
  const claimedEntranceOwners=new Map();
  const entranceAssignments=castleEntrances.map(({city,parts,targetCount,perimeter})=>{
-  const available=perimeter.filter(cell=>!claimedEntranceCoords.has(coordKey(cell.x,cell.y)));
+  const available=perimeter.filter(cell=>!claimedEntranceOwners.has(coordKey(cell.x,cell.y)));
   if(available.length<targetCount)throw new Error('Insufficient adjacent entrance cells for '+city.id+': '+available.length+'/'+targetCount+' (castle '+city.width+'x'+city.height+').');
   const centerX=parts.reduce((sum,node)=>sum+node.x,0)/parts.length;
   const centerY=parts.reduce((sum,node)=>sum+node.y,0)/parts.length;
