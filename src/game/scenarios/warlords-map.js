@@ -490,6 +490,20 @@ const WARLORDS_190_MAP = (() => {
   removeUnitEdge(hongnongApproach,hongnongSouthRoad);
   addUnitEdge(hongnongTurn,hongnongSouthRoad,'홍농 남쪽 연결 가도');
 
+  // v217: 홍농 아래쪽 11.22~13.22를 잇는 우회 가도 구간을 제거한다.
+  [[11,22],[12,22],[12,23],[13,23],[13,22]].forEach(([x,y])=>{
+   const node=nodeByCoord[coordKey(x,y)];
+   if(node&&node.tileType==='road')removeRoadNode(node.id);
+  });
+
+  // v217: 업 남쪽 진입은 29.11 → 29.12 → 29.13 → 28.13 → 27.13으로 우회 연결한다.
+  // 기존 27.13 → 27.12 → 27.11 → 28.11 → 29.11 구간은 제거한다.
+  const yeNorthRoad=nodeByCoord[coordKey(29,11)];
+  const yeWestRoad=nodeByCoord[coordKey(27,13)];
+  if(!yeNorthRoad||!yeWestRoad)throw new Error('Missing Ye route endpoints at 29:11 or 27:13');
+  ['road-segment-27-12','r_yetaihang','road-segment-28-11'].forEach(removeRoadNode);
+  connectCoordinatePath([[29,11],[29,12],[29,13],[28,13],[27,13]],'업 남쪽 우회 가도');
+
  // 사용자가 지정한 불필요 가도 좌표를 그래프와 타일 데이터에서 함께 제거한다.
  const removeRoadAt=(x,y)=>{
   const node=nodeByCoord[coordKey(x,y)];
@@ -514,7 +528,7 @@ const WARLORDS_190_MAP = (() => {
   {site:'tavern-central',type:'tavern',name:'객잔',count:2,anchor:'r_puyang_road'},
   {site:'tavern-east',type:'tavern',name:'객잔',count:2,anchor:'r_xiapi_road'},
   {site:'blackmarket-wancheng-nanyang',type:'blackmarket',name:'암시장',count:3,anchor:'road-segment-21-33',layoutNodeIds:['road-segment-20-33','road-segment-21-33','road-segment-22-33']},
-  {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'r_yetaihang',layoutNodeIds:['r_yetaihang','road-segment-28-11']},
+  {site:'fortune-north',type:'fortune',name:'점술소',count:2,anchor:'road-segment-25-13',layoutNodeIds:['road-segment-25-13','road-segment-26-13']},
  ];
  const facilityAdjacency=new Map();
  edges.forEach(edge=>{
@@ -635,7 +649,8 @@ const WARLORDS_190_MAP = (() => {
   c_changan:[[7,23],[8,23],[9,23],[6,22],[6,21],[6,20],[7,19],[8,19],[9,19]],
   c_hongnong:[[11,21],[12,21],[13,21],[14,21]],
   c_luoyang:[[21,15],[21,19],[17,19]],
-  c_henei:[[23,11],[23,14]]
+  c_henei:[[23,11],[23,14]],
+  c_ye:[[29,11],[29,12],[29,13]]
  };
  entranceAssignments.forEach(assignment=>{
   const coords=explicitEntranceCoords[assignment.city.id];
