@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v214 · v214</title>
+  <title>삼국지 천하쟁패 261219 v216 · v216</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1470,7 +1470,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v214 · v214</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v216 · v216</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1932,6 +1932,35 @@ const WARLORDS_190_MAP = (() => {
    const bypassTo=ensureRoadNode(x,y,'관중 남동 우회 가도');
    addUnitEdge(xinfengBypassFrom,bypassTo,'관중 남동 우회 가도');xinfengBypassFrom=bypassTo;
   }
+  // v216: 장안 성곽의 아래쪽 가도를 왼쪽·위쪽으로 우회시켜 홍농 방면 본도로에 재합류한다.
+  // 성곽 외곽의 9개 타일만 장안 진입 이벤트로 지정하고, 연결용 모서리 타일은 일반 가도로 둔다.
+  const connectCoordinatePath=(points,label)=>{
+   let current=nodeByCoord[coordKey(points[0][0],points[0][1])];
+   if(!current||current.tileType!=='road')throw new Error('Missing route start at '+coordKey(points[0][0],points[0][1]));
+   for(let i=1;i<points.length;i++){
+    const [x,y]=points[i],next=ensureRoadNode(x,y,label);
+    addUnitEdge(current,next,label);current=next;
+   }
+   return current;
+  };
+  const changanLoopPath=[
+   [7,23],[6,23],[6,22],[6,21],[6,20],[6,19],
+   [7,19],[8,19],[9,19],[10,19],[10,20],[10,21],
+   [11,21],[12,21],[13,21]
+  ];
+  connectCoordinatePath(changanLoopPath,'장안 성곽 서·북쪽 순환 가도');
+  // 홍농의 기존 직결 연결은 제거하고, 13.21 → 10.21 → 10.22 경유로 구성한다.
+  const removeUnitEdge=(a,b)=>{
+   if(!a||!b)return;
+   edges.splice(0,edges.length,...edges.filter(edge=>!((edge.from===a.id&&edge.to===b.id)||(edge.from===b.id&&edge.to===a.id))));
+   edgePairs.delete([a.id,b.id].sort().join('|'));
+  };
+  const hongnongApproach=nodeByCoord[coordKey(13,21)];
+  const hongnongSouthRoad=ensureRoadNode(10,22,'홍농 남쪽 연결 가도');
+  const hongnongTurn=nodeByCoord[coordKey(10,21)];
+  if(!hongnongApproach||!hongnongTurn)throw new Error('Missing Hongnong route waypoint at 13:21 or 10:21');
+  removeUnitEdge(hongnongApproach,hongnongSouthRoad);
+  addUnitEdge(hongnongTurn,hongnongSouthRoad,'홍농 남쪽 연결 가도');
   // 허창 북쪽 접근로는 시설에서 오른쪽으로 꺾어 성으로 진입하는 ㄴ자 경로로 바꾼다.
   removeRoadNode('road-segment-27-28');
   let xuchangCornerFrom=nodeById['r_xuchang_road'];
@@ -2245,6 +2274,41 @@ const WARLORDS_190_MAP = (() => {
   }
   selected.forEach(({cell})=>claimedEntranceOwners.set(coordKey(cell.x,cell.y),city.id));
   return {city,selected:selected.map(item=>item.cell),required:targetCount,assigned:assignedCount};
+ });
+ // v216: 사용자가 지정한 성 진입 좌표를 자동 선택 결과에 반영한다.
+ // 장안은 순환로의 지정 9칸으로 확정하고, 낙양·하내는 기존 진입로에 지정 좌표를 추가한다.
+ const explicitEntranceCoords={
+  c_changan:[[7,23],[8,23],[9,23],[6,22],[6,21],[6,20],[7,19],[8,19],[9,19]],
+  c_hongnong:[[11,21],[12,21],[13,21],[14,21]],
+  c_luoyang:[[21,15],[21,19],[17,19]],
+  c_henei:[[23,11],[23,14]]
+ };
+ entranceAssignments.forEach(assignment=>{
+  const coords=explicitEntranceCoords[assignment.city.id];
+  if(!coords)return;
+  const explicit=coords.map(([x,y])=>{
+   const node=nodeByCoord[coordKey(x,y)];
+   if(!node||node.tileType!=='road'||!baseConnectedRoadIds.has(node.id)||node.facilityType){
+    throw new Error('Invalid explicit city entrance: '+assignment.city.id+' at '+coordKey(x,y));
+   }
+   return {x,y};
+  });
+  if(assignment.city.id==='c_changan'||assignment.city.id==='c_hongnong'){
+   assignment.selected.forEach(cell=>{
+    const key=coordKey(cell.x,cell.y);
+    if(claimedEntranceOwners.get(key)===assignment.city.id)claimedEntranceOwners.delete(key);
+   });
+   assignment.selected=explicit;
+  }else{
+   const merged=new Map(assignment.selected.map(cell=>[coordKey(cell.x,cell.y),cell]));
+   explicit.forEach(cell=>merged.set(coordKey(cell.x,cell.y),cell));
+   assignment.selected=Array.from(merged.values());
+  }
+  assignment.selected.forEach(cell=>{
+   const key=coordKey(cell.x,cell.y),owner=claimedEntranceOwners.get(key);
+   if(owner&&owner!==assignment.city.id)throw new Error('Explicit city entrance already claimed: '+key+' by '+owner);
+   claimedEntranceOwners.set(key,assignment.city.id);
+  });
  });
  entranceAssignments.forEach(({city,selected})=>{
   selected.forEach(cell=>{
@@ -12396,7 +12460,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v214</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v216</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -12635,7 +12699,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v214', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v216', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
