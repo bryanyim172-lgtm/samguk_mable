@@ -698,15 +698,17 @@
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
           const castleLevel = Math.max(1, Math.min(5, Number(city.level) || 1));
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
-          // 성 레이블은 성 기준좌표의 1×1 타일 안에만 표시한다.
+          // 성 이름과 군주 이름은 글자 수에 따라 1×1 타일 너비에 맞춰 크기를 조정한다.
+          const cityLabelFont = Math.max(8, Math.min(12, 36 / Math.max(1, Array.from(String(city.name || '')).length)));
+          const lordLabelFont = Math.max(8, Math.min(12, 42 / Math.max(1, Array.from(String(lordName || '')).length)));
           const castleInfo = isCore ? `
             <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급">
               <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
-                <span class="castle-info-city">${city.name}</span>
+                <span class="castle-info-city" style="font-size:${cityLabelFont}px">${city.name}</span>
               </div>
-              <div class="castle-info-detail castle-info-lord">${lordName}</div>
+              <div class="castle-info-detail castle-info-lord" style="font-size:${lordLabelFont}px">${lordName}</div>
             </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
