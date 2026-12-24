@@ -567,7 +567,7 @@ const WARLORDS_190_MAP = (() => {
   return {city,parts,targetCount:city.span,perimeter};
  });
  castleEntrances.sort((a,b)=>(a.perimeter.length-a.targetCount)-(b.perimeter.length-b.targetCount)||b.targetCount-a.targetCount||a.city.id.localeCompare(b.city.id));
- const claimedEntranceCoords=new Set();
+ const claimedEntranceOwners=new Map();
  const entranceAssignments=castleEntrances.map(({city,parts,targetCount,perimeter})=>{
   const available=perimeter.filter(cell=>!claimedEntranceCoords.has(coordKey(cell.x,cell.y)));
   if(available.length<targetCount)throw new Error('Insufficient adjacent entrance cells for '+city.id+': '+available.length+'/'+targetCount+' (castle '+city.width+'x'+city.height+').');
@@ -585,7 +585,7 @@ const WARLORDS_190_MAP = (() => {
    });
    selected.push(remaining[0]);
   }
-  selected.forEach(({cell})=>claimedEntranceCoords.add(coordKey(cell.x,cell.y)));
+  selected.forEach(({cell})=>claimedEntranceOwners.set(coordKey(cell.x,cell.y),city.id));
   return {city,parts,selected:selected.map(item=>item.cell)};
  });
  const baseConnectedRoadIds=new Set(nodes.filter(node=>node.tileType==='road'&&edges.some(edge=>edge.from===node.id||edge.to===node.id)).map(node=>node.id));
@@ -605,10 +605,11 @@ const WARLORDS_190_MAP = (() => {
      if(item.path.length&&current&&baseConnectedRoadIds.has(current.id)){found=item;break;}
      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=item.x+dx,y=item.y+dy,nextKey=coordKey(x,y);
-      if(x<1||x>columns||y<1||y>rows||visited.has(nextKey)||claimedEntranceCoords.has(nextKey))continue;
+      const claimedOwner=claimedEntranceOwners.get(nextKey);
+      if(x<1||x>columns||y<1||y>rows||visited.has(nextKey)||(claimedOwner&&claimedOwner!==city.id))continue;
       if(isOtherCastleBuffer(x,y,city.id))continue;
       const next=nodeByCoord[nextKey];
-      if(next&&(next.tileType!=='road'||next.facilityType||(next.eventOwner&&!baseConnectedRoadIds.has(next.id))))continue;
+      if(next&&(next.tileType!=='road'||next.facilityType||(next.eventOwner&&!baseConnectedRoadIds.has(next.id)&&!(next.eventOwner.type==='city'&&next.eventOwner.id===city.id))))continue;
       visited.add(nextKey);queue.push({x,y,path:item.path.concat([{x,y}])});
      }
     }
