@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v207 · v207</title>
+  <title>삼국지 천하쟁패 261219 v208 · v208</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -964,7 +964,7 @@
 /* v207: 성 레이블은 기준좌표의 1×1 타일 안에 표시한다. */
 #board-grid .map-tile .castle-info-label {
   position:absolute; inset:0; z-index:70;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
   box-sizing:border-box; width:100%; height:100%; max-width:100%; padding:1px;
   border:1px solid rgba(83,58,31,.82); border-radius:3px;
   background:rgba(31,27,22,.88); color:#fff4d6;
@@ -972,10 +972,10 @@
   pointer-events:none; overflow:hidden; white-space:normal;
 }
 #board-grid .castle-info-stars {
-  flex:0 0 auto; font-size:7px; font-weight:1000; line-height:1; letter-spacing:0;
+  flex:0 0 auto; font-size:9px; font-weight:1000; line-height:1; letter-spacing:0;
   text-align:center; text-shadow:0 1px 1px rgba(0,0,0,.95);
 }
-#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:1px; width:100%; min-width:0; }
+#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:1px; width:100%; min-width:0; min-height:12px; }
 #board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 7px; width:7px; height:9px; }
 #board-grid .castle-info-flag::before {
   content:''; position:absolute; left:1px; top:0; width:1px; height:9px;
@@ -991,11 +991,11 @@
 }
 #board-grid .castle-info-city {
   display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:clip;
-  color:#fff1c7; font-family:serif; font-size:7px; font-weight:950; line-height:1;
+  color:#fff1c7; font-family:serif; font-size:11px; font-weight:950; line-height:1.05;
   text-align:center; text-shadow:0 1px 1px #000;
 }
 #board-grid .castle-info-detail { display:block; max-width:100%; overflow:hidden; font-weight:850; line-height:1; text-align:center; text-shadow:0 1px 1px #000; }
-#board-grid .castle-info-lord { color:#e8d6ae; font-size:6px; }
+#board-grid .castle-info-lord { color:#e8d6ae; font-size:10px; line-height:1.05; }
 @media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
 
 /* v134 background music controls */
@@ -1125,6 +1125,8 @@
 }
 
 /* v207: rebuild standalone output with the current version metadata. */
+
+/* v208: rebuild standalone output with adjusted castle label typography. */
 </style>
 
   </head>
@@ -1457,7 +1459,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v207 · v207</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v208 · v208</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -5819,15 +5821,17 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
           const troopCount = Math.max(0, Math.floor(Number(city.troops) || 0)).toLocaleString('ko-KR');
           const castleLevel = Math.max(1, Math.min(5, Number(city.level) || 1));
           const castleLevelColors = { 1:'#9ca3af', 2:'#22c55e', 3:'#3b82f6', 4:'#a855f7', 5:'#f59e0b' };
-          // 성 레이블은 성 기준좌표의 1×1 타일 안에만 표시한다.
+          // 성 이름과 군주 이름은 글자 수에 따라 1×1 타일 너비에 맞춰 크기를 조정한다.
+          const cityLabelFont = Math.max(8, Math.min(12, 36 / Math.max(1, Array.from(String(city.name || '')).length)));
+          const lordLabelFont = Math.max(8, Math.min(12, 42 / Math.max(1, Array.from(String(lordName || '')).length)));
           const castleInfo = isCore ? `
             <div class="castle-info-label" aria-label="${city.name}, ${lordName}, ${castleLevel}등급">
               <div class="castle-info-stars" style="color:${castleLevelColors[castleLevel]}">${'★'.repeat(castleLevel)}</div>
               <div class="castle-info-name-row">
                 <span class="castle-info-flag" style="--castle-flag-color:${flagColor}"><i></i></span>
-                <span class="castle-info-city">${city.name}</span>
+                <span class="castle-info-city" style="font-size:${cityLabelFont}px">${city.name}</span>
               </div>
-              <div class="castle-info-detail castle-info-lord">${lordName}</div>
+              <div class="castle-info-detail castle-info-lord" style="font-size:${lordLabelFont}px">${lordName}</div>
             </div>` : '';
           if (useAtlasCastle) {
             borderCls = 'worldmap-castle-cell';
@@ -12357,7 +12361,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v207</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v208</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -12596,7 +12600,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v207', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v208', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
