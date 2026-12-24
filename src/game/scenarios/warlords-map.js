@@ -525,6 +525,21 @@ const WARLORDS_190_MAP = (() => {
  });
 
 
+ // 이전 자동 지정된 성 진입 이벤트를 초기화한다. 시설 이벤트는 보존한다.
+ const releaseCityEntrance=(x,y)=>{
+  const road=nodeByCoord[coordKey(x,y)];
+  if(!road||road.tileType!=='road')throw new Error('Expected city entrance road at '+x+':'+y);
+  if(road.eventOwner&&road.eventOwner.type!=='city')throw new Error('Unexpected non-city event at entrance '+x+':'+y);
+  delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;
+  road.cityId=null;
+ };
+ [[31,10],[24,13],[18,33],[30,33],[37,14]].forEach(([x,y])=>releaseCityEntrance(x,y));
+ nodes.forEach(road=>{
+  if(road.tileType==='road'&&road.eventOwner?.type==='city'){
+   delete road.eventOwner;delete road.eventId;delete road.cityApproach;delete road.zonePart;
+   road.cityId=null;
+  }
+ });
  // 성 진입로는 기존에 연결된 인접 가도만 사용한다.
  // 부족한 수량을 채우기 위한 신규 도로/연결 경로는 절대 생성하지 않는다.
  const otherCastleParts=cityData.map(city=>({id:city.id,parts:nodes.filter(node=>node.cityId===city.id&&(node.zonePart==='core'||node.zonePart==='wall'))}));
