@@ -364,7 +364,7 @@
       openEnemyCityModal(city, state.tiles[pF.pos]);
     }
 
-    function resolveStratagemExecution(attKey, defKey, stratId, city) {
+    function resolveStratagemExecution(attKey, defKey, stratId, city, options = {}) {
       const attF = state.factions[attKey];
       const defF = state.factions[defKey];
       const attMeta = window.__GAME_FACTIONS_META[attKey];
@@ -385,7 +385,7 @@
         return;
       }
 
-      const canDefReflect = (defKey !== state.playerFaction) || isItemToggleOn('reflect');
+      const canDefReflect = !options.skipDefense && ((defKey !== state.playerFaction) || isItemToggleOn('reflect'));
       const reflectIdx = canDefReflect ? defF.stratagems.indexOf('reflect') : -1;
       if (reflectIdx !== -1) {
         defF.stratagems.splice(reflectIdx, 1);
@@ -396,7 +396,7 @@
         return;
       }
 
-      const canDefCounter = (defKey !== state.playerFaction) || isItemToggleOn('counter');
+      const canDefCounter = !options.skipDefense && ((defKey !== state.playerFaction) || isItemToggleOn('counter'));
       const counterIdx = canDefCounter ? defF.stratagems.indexOf('counter') : -1;
       if (counterIdx !== -1) {
         defF.stratagems.splice(counterIdx, 1);
