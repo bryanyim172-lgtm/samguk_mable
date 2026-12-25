@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v219 · v219</title>
+  <title>삼국지 천하쟁패 261219 v220 · v220</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1470,7 +1470,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v219 · v219</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v220 · v220</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -3407,7 +3407,7 @@ window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'me
       { id: 'fire',       name: '화공 계책',   cost: 1800, tag: '공성', desc: '총공격 시 자동 발동해 방어력 약화 및 공격력 증폭(지력 비례)' },
       { id: 'ambush',     name: '복병계',      cost: 1900, tag: '기습', desc: '적 성지 도착 시 시전하여 매복 기습으로 적 주둔 병력 30~50% 타격' },
       { id: 'plot',       name: '이간계',      cost: 2000, tag: '계략', desc: '적 성지 도착 시 시전하여 상대 주둔 병력 대폭 감소(지력 비례)' },
-      { id: 'steal',      name: '금고 탈취',   cost: 1900, tag: '계략', desc: '적 성지 도착 시 시전하여 상대 군주 금화 약탈(지력 비례)' },
+      { id: 'steal',      name: '금고 탈취',   cost: 1900, tag: '계략', desc: '적 성지 도착 시 성 금고의 일정 비율을 탈취(지력 비례)' },
       { id: 'counter',    name: '간파의 진',   cost: 1500, tag: '방어', desc: '상대의 방해 계략(이간계·금고 탈취·연환계·미인계·복병계) 100% 무효화' },
       { id: 'reflect',    name: '반사경',      cost: 2400, tag: '반사', desc: '상대 방해 계략을 막고 아군 참모 지력을 더해 상대에게 반사' },
       { id: 'empty',      name: '공성계',      cost: 2200, tag: '수비', desc: '적의 총공격 방어 시 자동 발동해 성지 방어력 대폭 상승(지력 비례)' },
@@ -3649,23 +3649,11 @@ window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'me
 
     function chooseAIForkEdge(factionKey, edges) {
       if (!Array.isArray(edges) || edges.length <= 1) return edges && edges[0];
-      const f = state.factions[factionKey];
-      const style = getAILordStyle(factionKey);
-      const ranked = edges.map(edge => {
-        const immediate = scoreAIDestination(factionKey, edge.to);
-        const nextEdges = getForwardEdges(edge.to, f ? f.pos : null);
-        const lookAhead = nextEdges.length
-          ? Math.max(...nextEdges.map(next => scoreAIDestination(factionKey, next.to)))
-          : 0;
-        const tieBreak = Math.random() * 0.8;
-        return { edge, score: immediate + lookAhead * 0.32 + tieBreak };
-      });
-      ranked.sort((a, b) => b.score - a.score);
-      const picked = ranked[0];
-      const tile = state.tiles[picked.edge.to];
-      const tileName = tile ? tile.name : `${picked.edge.to + 1}번 길`;
-      addLog(`🧠 <b>[${window.__GAME_FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
-      return picked.edge;
+      const picked = edges[Math.floor(Math.random() * edges.length)];
+      const tile = state.tiles[picked.to];
+      const tileName = tile ? tile.name : `${picked.to + 1}번 길`;
+      addLog(`🎲 <b>[${window.__GAME_FACTIONS_META[factionKey].lord} 군주]</b> 갈림길에서 무작위로 <b>[${tileName}]</b> 방향을 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
+      return picked;
     }
 
     function computeReachableMapBFS(startIdx, maxSteps, startPrevIdx = null) {
@@ -4693,36 +4681,9 @@ window.__GAME_BOOT_PHASE = window.__GAME_METADATA_READY ? 'metadata-ready' : 'me
       });
       grid.insertBefore(svg, grid.firstChild);
 
-      // 개발용 좌표 오버레이: 사용자가 해제 요청할 때까지 항상 표시한다.
+      // 개발용 좌표 오버레이를 제거하고, 이전 렌더에서 남은 레이어도 정리한다.
       const priorCoords = document.getElementById('worldmap-coordinate-layer');
       if (priorCoords) priorCoords.remove();
-        const coordSvg = document.createElementNS(ns, 'svg');
-        coordSvg.id = 'worldmap-coordinate-layer';
-        coordSvg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
-        coordSvg.setAttribute('width', '100%');
-        coordSvg.setAttribute('height', '100%');
-        coordSvg.setAttribute('preserveAspectRatio', 'none');
-        coordSvg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:20;pointer-events:none;overflow:visible;';
-        const coordGroup = document.createElementNS(ns, 'g');
-        (state.worldMap.nodes || []).forEach(node => {
-          if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
-          const x = ((node.x - 0.5) / state.worldMap.size.columns) * boardSize.width;
-          const y = ((node.y - 0.5) / state.worldMap.size.rows) * boardSize.height;
-          const dot = document.createElementNS(ns, 'circle');
-          dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', '5');
-          dot.setAttribute('fill', node.kind === 'city' ? '#dc2626' : '#075985');
-          dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
-          coordGroup.appendChild(dot);
-          const label = document.createElementNS(ns, 'text');
-          label.setAttribute('x', x + 6); label.setAttribute('y', y - 6);
-          label.setAttribute('font-size', '11'); label.setAttribute('font-weight', '700');
-          label.setAttribute('fill', '#ffffff'); label.setAttribute('stroke', '#111827');
-          label.setAttribute('stroke-width', '2.8'); label.setAttribute('paint-order', 'stroke');
-          label.textContent = node.x + ',' + node.y;
-          coordGroup.appendChild(label);
-        });
-      coordSvg.appendChild(coordGroup);
-      grid.appendChild(coordSvg);
     }
 
     // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.
@@ -9148,13 +9109,16 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             action: () => {
               const newCityTroops = parseInt(document.getElementById('slider-city-troops').value, 10);
               const newCityGold = parseInt(document.getElementById('slider-city-gold').value, 10);
+              const previousGrade = city.level;
+              const previousTroops = city.troops;
+              const previousGold = city.gold;
               city.troops = newCityTroops;
               pF.troops = totalTroops - newCityTroops;
               city.gold = newCityGold;
               pF.gold = totalGold - newCityGold;
               recalcCityGrade(city);
               SoundFX.coin();
-              addLog(`🏰 [${city.name} ★${city.level}] 재배분 완료 (성지 병사 ${city.troops.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🏰 <b>[성 자원 재배치]</b> [${city.name}] 병력 ${previousTroops.toLocaleString()}→${city.troops.toLocaleString()}명 · 금고 ${previousGold.toLocaleString()}→${city.gold.toLocaleString()}냥 · 등급 ★${previousGrade}→★${city.level}`, 'text-[#166534] font-bold', state.playerFaction);
               endTurn();
             }
           }
@@ -9451,10 +9415,16 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         }
       } else if (stratId === 'steal') {
         const rate = Math.min(0.55, 0.22 * mult);
-        const stolen = Math.min(loseF.gold, Math.max(800, Math.round(loseF.gold * rate)));
-        loseF.gold -= stolen;
+        const treasury = city ? city.gold : loseF.gold;
+        const stolen = Math.min(treasury, Math.max(800, Math.round(treasury * rate)));
+        if (city) {
+          city.gold = Math.max(0, city.gold - stolen);
+          recalcCityGrade(city);
+        } else {
+          loseF.gold = Math.max(0, loseF.gold - stolen);
+        }
         winF.gold += stolen;
-        addLog(`💰 금고 탈취로 ${loseMeta.name}에서 금화 ${stolen.toLocaleString()}냥을 약탈했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+        addLog(`💰 <b>[금고 탈취]</b> ${loseMeta.name}의 ${city ? `[${city.name}] 성 금고` : '군주 금고'}에서 ${stolen.toLocaleString()}냥을 탈취했습니다.${city ? ` (성 잔액 ${city.gold.toLocaleString()}냥 · 현재 ★${city.level})` : ''}`, 'text-[#b8862d] font-bold', winnerKey);
       } else if (stratId === 'chain') {
         const targetTroops = city ? city.troops : loseF.troops;
         const dmg = Math.round(targetTroops * Math.min(0.55, 0.25 * mult));
@@ -10475,8 +10445,33 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
             </div>
           `;
         }).join('');
-
-        openModal('무기점 · 명품 병기 구매', '구매한 무기는 무기고에 저장되어 언제든 장착·교체할 수 있습니다.', `<div class="space-y-2">${html}</div>`, [
+        const ownedCounts = pF.weapons.reduce((counts, id) => {
+          counts[id] = (counts[id] || 0) + 1;
+          return counts;
+        }, {});
+        const ownedHtml = Object.keys(ownedCounts).map(id => {
+          const w = WEAPON_CATALOG.find(item => item.id === id);
+          if (!w) return '';
+          const sellPrice = Math.floor(w.cost * 0.5);
+          return `
+            <div class="p-2.5 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getWeaponIconHtml(w.id, 'w-5 h-5')}
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-[#3a2e23]">${w.name} <span class="text-[10px] text-[#6b5b4b]">보유 ${ownedCounts[id]}개</span></div>
+                  <div class="text-[10px] text-[#6b5b4b]">판매 대금 ${sellPrice.toLocaleString()}냥 · 구매가의 50%</div>
+                </div>
+              </div>
+              <button type="button" onclick="sellWeapon('${w.id}')" class="px-3 py-2 rounded-lg text-xs font-black shrink-0 bg-[#166534] hover:bg-[#14532d] text-white">1개 판매</button>
+            </div>
+          `;
+        }).join('');
+        openModal('무기점 · 병기 거래', '무기를 구매하거나 무기고에 보관된 무기를 구매가의 50%에 판매할 수 있습니다. 장착 중인 무기는 먼저 해제해 주세요.', `
+          <div class="space-y-3">
+            <section class="space-y-2"><div class="text-xs font-black text-[#92400e]">🗡️ 무기 구매</div>${html}</section>
+            <section class="space-y-2 border-t border-[#cbb99b] pt-3"><div class="text-xs font-black text-[#166534]">💰 보유 무기 판매</div>${ownedHtml || '<div class="text-xs text-[#6b5b4b] text-center py-3">판매할 수 있는 보관 무기가 없습니다.</div>'}</section>
+          </div>
+        `, [
           { label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }
         ]);
       } else if (tile.subtype === 'strategy') {
@@ -10734,6 +10729,20 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       pF.weapons.push(w.id);
       SoundFX.coin();
       addLog(`🗡️ <b>[${w.name}]</b>을(를) 구매해 무기고에 보관했습니다.`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function sellWeapon(weaponId) {
+      const pF = state.factions[state.playerFaction];
+      const w = WEAPON_CATALOG.find(item => item.id === weaponId);
+      const inventoryIndex = pF.weapons.indexOf(weaponId);
+      if (!w || inventoryIndex === -1) return;
+      const sellPrice = Math.floor(w.cost * 0.5);
+      pF.weapons.splice(inventoryIndex, 1);
+      pF.gold += sellPrice;
+      SoundFX.coin();
+      addLog(`💰 <b>[무기 판매]</b> ${w.name} 1개를 무기점에 판매해 ${sellPrice.toLocaleString()}냥을 받았습니다. (구매가의 50%)`, 'text-[#166534] font-bold', state.playerFaction);
       renderAll();
       openFacilityModal(state.tiles[pF.pos]);
     }
@@ -11063,14 +11072,16 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         if (take > 0) {
           city.troops -= take;
           f.troops += take;
-          addLog(`🏰 ${meta.name}가 [${city.name}]에서 병력 ${take.toLocaleString()}명을 본대로 징발했습니다.`, 'text-[#3a2e23]', aiKey);
+          recalcCityGrade(city);
+          addLog(`🏰 ${meta.name}가 [${city.name}]에서 병력 ${take.toLocaleString()}명을 본대로 징발했습니다. (성 주둔 ${city.troops.toLocaleString()}명 · ★${city.level})`, 'text-[#3a2e23]', aiKey);
         }
       } else if (f.troops > 6500 && city.troops < minGarrison) {
         const give = Math.min(f.troops - 5000, minGarrison - city.troops);
         if (give > 0) {
           f.troops -= give;
           city.troops += give;
-          addLog(`🏰 ${meta.name}가 [${city.name}]에 수비병 ${give.toLocaleString()}명을 배치했습니다.`, 'text-[#3a2e23]', aiKey);
+          recalcCityGrade(city);
+          addLog(`🏰 ${meta.name}가 [${city.name}]에 수비병 ${give.toLocaleString()}명을 배치했습니다. (성 주둔 ${city.troops.toLocaleString()}명 · ★${city.level})`, 'text-[#3a2e23]', aiKey);
         }
       }
 
@@ -11078,8 +11089,9 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         const collect = city.gold - 1000;
         city.gold -= collect;
         f.gold += collect;
+        recalcCityGrade(city);
+        addLog(`🪙 <b>[성 금고 징수]</b> ${meta.name}가 [${city.name}]에서 ${collect.toLocaleString()}냥을 징수했습니다. (성 금고 잔액 ${city.gold.toLocaleString()}냥 · ★${city.level})`, 'text-[#b8862d] font-bold', aiKey);
       }
-      recalcCityGrade(city);
       setTimeout(() => endTurn(), getStepDelay(650));
     }
 
@@ -12485,7 +12497,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v219</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v220</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -12724,7 +12736,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v219', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v220', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
