@@ -545,7 +545,7 @@
       { id: 'fire',       name: '화공 계책',   cost: 1800, tag: '공성', desc: '총공격 시 자동 발동해 방어력 약화 및 공격력 증폭(지력 비례)' },
       { id: 'ambush',     name: '복병계',      cost: 1900, tag: '기습', desc: '적 성지 도착 시 시전하여 매복 기습으로 적 주둔 병력 30~50% 타격' },
       { id: 'plot',       name: '이간계',      cost: 2000, tag: '계략', desc: '적 성지 도착 시 시전하여 상대 주둔 병력 대폭 감소(지력 비례)' },
-      { id: 'steal',      name: '금고 탈취',   cost: 1900, tag: '계략', desc: '적 성지 도착 시 시전하여 상대 군주 금화 약탈(지력 비례)' },
+      { id: 'steal',      name: '금고 탈취',   cost: 1900, tag: '계략', desc: '적 성지 도착 시 성 금고의 일정 비율을 탈취(지력 비례)' },
       { id: 'counter',    name: '간파의 진',   cost: 1500, tag: '방어', desc: '상대의 방해 계략(이간계·금고 탈취·연환계·미인계·복병계) 100% 무효화' },
       { id: 'reflect',    name: '반사경',      cost: 2400, tag: '반사', desc: '상대 방해 계략을 막고 아군 참모 지력을 더해 상대에게 반사' },
       { id: 'empty',      name: '공성계',      cost: 2200, tag: '수비', desc: '적의 총공격 방어 시 자동 발동해 성지 방어력 대폭 상승(지력 비례)' },
@@ -787,23 +787,11 @@
 
     function chooseAIForkEdge(factionKey, edges) {
       if (!Array.isArray(edges) || edges.length <= 1) return edges && edges[0];
-      const f = state.factions[factionKey];
-      const style = getAILordStyle(factionKey);
-      const ranked = edges.map(edge => {
-        const immediate = scoreAIDestination(factionKey, edge.to);
-        const nextEdges = getForwardEdges(edge.to, f ? f.pos : null);
-        const lookAhead = nextEdges.length
-          ? Math.max(...nextEdges.map(next => scoreAIDestination(factionKey, next.to)))
-          : 0;
-        const tieBreak = Math.random() * 0.8;
-        return { edge, score: immediate + lookAhead * 0.32 + tieBreak };
-      });
-      ranked.sort((a, b) => b.score - a.score);
-      const picked = ranked[0];
-      const tile = state.tiles[picked.edge.to];
-      const tileName = tile ? tile.name : `${picked.edge.to + 1}번 길`;
-      addLog(`🧠 <b>[${window.__GAME_FACTIONS_META[factionKey].lord}의 ${style.name} 전략]</b> 갈림길에서 <b>[${tileName}]</b> 방면을 우선 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
-      return picked.edge;
+      const picked = edges[Math.floor(Math.random() * edges.length)];
+      const tile = state.tiles[picked.to];
+      const tileName = tile ? tile.name : `${picked.to + 1}번 길`;
+      addLog(`🎲 <b>[${window.__GAME_FACTIONS_META[factionKey].lord} 군주]</b> 갈림길에서 무작위로 <b>[${tileName}]</b> 방향을 선택했습니다.`, 'text-[#7e22ce] font-bold', factionKey);
+      return picked;
     }
 
     function computeReachableMapBFS(startIdx, maxSteps, startPrevIdx = null) {
@@ -1831,36 +1819,9 @@
       });
       grid.insertBefore(svg, grid.firstChild);
 
-      // 개발용 좌표 오버레이: 사용자가 해제 요청할 때까지 항상 표시한다.
+      // 개발용 좌표 오버레이를 제거하고, 이전 렌더에서 남은 레이어도 정리한다.
       const priorCoords = document.getElementById('worldmap-coordinate-layer');
       if (priorCoords) priorCoords.remove();
-        const coordSvg = document.createElementNS(ns, 'svg');
-        coordSvg.id = 'worldmap-coordinate-layer';
-        coordSvg.setAttribute('viewBox', '0 0 ' + boardSize.width + ' ' + boardSize.height);
-        coordSvg.setAttribute('width', '100%');
-        coordSvg.setAttribute('height', '100%');
-        coordSvg.setAttribute('preserveAspectRatio', 'none');
-        coordSvg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:20;pointer-events:none;overflow:visible;';
-        const coordGroup = document.createElementNS(ns, 'g');
-        (state.worldMap.nodes || []).forEach(node => {
-          if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
-          const x = ((node.x - 0.5) / state.worldMap.size.columns) * boardSize.width;
-          const y = ((node.y - 0.5) / state.worldMap.size.rows) * boardSize.height;
-          const dot = document.createElementNS(ns, 'circle');
-          dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('r', '5');
-          dot.setAttribute('fill', node.kind === 'city' ? '#dc2626' : '#075985');
-          dot.setAttribute('stroke', '#ffffff'); dot.setAttribute('stroke-width', '1.5');
-          coordGroup.appendChild(dot);
-          const label = document.createElementNS(ns, 'text');
-          label.setAttribute('x', x + 6); label.setAttribute('y', y - 6);
-          label.setAttribute('font-size', '11'); label.setAttribute('font-weight', '700');
-          label.setAttribute('fill', '#ffffff'); label.setAttribute('stroke', '#111827');
-          label.setAttribute('stroke-width', '2.8'); label.setAttribute('paint-order', 'stroke');
-          label.textContent = node.x + ',' + node.y;
-          coordGroup.appendChild(label);
-        });
-      coordSvg.appendChild(coordGroup);
-      grid.appendChild(coordSvg);
     }
 
     // 모바일 실기에서 실제 지도 렌더링 경로를 확인할 수 있도록 최소 진단 배지를 표시한다.

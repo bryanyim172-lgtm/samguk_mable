@@ -138,13 +138,16 @@
             action: () => {
               const newCityTroops = parseInt(document.getElementById('slider-city-troops').value, 10);
               const newCityGold = parseInt(document.getElementById('slider-city-gold').value, 10);
+              const previousGrade = city.level;
+              const previousTroops = city.troops;
+              const previousGold = city.gold;
               city.troops = newCityTroops;
               pF.troops = totalTroops - newCityTroops;
               city.gold = newCityGold;
               pF.gold = totalGold - newCityGold;
               recalcCityGrade(city);
               SoundFX.coin();
-              addLog(`🏰 [${city.name} ★${city.level}] 재배분 완료 (성지 병사 ${city.troops.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🏰 <b>[성 자원 재배치]</b> [${city.name}] 병력 ${previousTroops.toLocaleString()}→${city.troops.toLocaleString()}명 · 금고 ${previousGold.toLocaleString()}→${city.gold.toLocaleString()}냥 · 등급 ★${previousGrade}→★${city.level}`, 'text-[#166534] font-bold', state.playerFaction);
               endTurn();
             }
           }
@@ -441,10 +444,16 @@
         }
       } else if (stratId === 'steal') {
         const rate = Math.min(0.55, 0.22 * mult);
-        const stolen = Math.min(loseF.gold, Math.max(800, Math.round(loseF.gold * rate)));
-        loseF.gold -= stolen;
+        const treasury = city ? city.gold : loseF.gold;
+        const stolen = Math.min(treasury, Math.max(800, Math.round(treasury * rate)));
+        if (city) {
+          city.gold = Math.max(0, city.gold - stolen);
+          recalcCityGrade(city);
+        } else {
+          loseF.gold = Math.max(0, loseF.gold - stolen);
+        }
         winF.gold += stolen;
-        addLog(`💰 금고 탈취로 ${loseMeta.name}에서 금화 ${stolen.toLocaleString()}냥을 약탈했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+        addLog(`💰 <b>[금고 탈취]</b> ${loseMeta.name}의 ${city ? `[${city.name}] 성 금고` : '군주 금고'}에서 ${stolen.toLocaleString()}냥을 탈취했습니다.${city ? ` (성 잔액 ${city.gold.toLocaleString()}냥 · 현재 ★${city.level})` : ''}`, 'text-[#b8862d] font-bold', winnerKey);
       } else if (stratId === 'chain') {
         const targetTroops = city ? city.troops : loseF.troops;
         const dmg = Math.round(targetTroops * Math.min(0.55, 0.25 * mult));

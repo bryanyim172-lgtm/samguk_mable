@@ -49,8 +49,33 @@
             </div>
           `;
         }).join('');
-
-        openModal('무기점 · 명품 병기 구매', '구매한 무기는 무기고에 저장되어 언제든 장착·교체할 수 있습니다.', `<div class="space-y-2">${html}</div>`, [
+        const ownedCounts = pF.weapons.reduce((counts, id) => {
+          counts[id] = (counts[id] || 0) + 1;
+          return counts;
+        }, {});
+        const ownedHtml = Object.keys(ownedCounts).map(id => {
+          const w = WEAPON_CATALOG.find(item => item.id === id);
+          if (!w) return '';
+          const sellPrice = Math.floor(w.cost * 0.5);
+          return `
+            <div class="p-2.5 rounded-xl bg-[#fffdf8] border border-[#cbb99b] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getWeaponIconHtml(w.id, 'w-5 h-5')}
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-[#3a2e23]">${w.name} <span class="text-[10px] text-[#6b5b4b]">보유 ${ownedCounts[id]}개</span></div>
+                  <div class="text-[10px] text-[#6b5b4b]">판매 대금 ${sellPrice.toLocaleString()}냥 · 구매가의 50%</div>
+                </div>
+              </div>
+              <button type="button" onclick="sellWeapon('${w.id}')" class="px-3 py-2 rounded-lg text-xs font-black shrink-0 bg-[#166534] hover:bg-[#14532d] text-white">1개 판매</button>
+            </div>
+          `;
+        }).join('');
+        openModal('무기점 · 병기 거래', '무기를 구매하거나 무기고에 보관된 무기를 구매가의 50%에 판매할 수 있습니다. 장착 중인 무기는 먼저 해제해 주세요.', `
+          <div class="space-y-3">
+            <section class="space-y-2"><div class="text-xs font-black text-[#92400e]">🗡️ 무기 구매</div>${html}</section>
+            <section class="space-y-2 border-t border-[#cbb99b] pt-3"><div class="text-xs font-black text-[#166534]">💰 보유 무기 판매</div>${ownedHtml || '<div class="text-xs text-[#6b5b4b] text-center py-3">판매할 수 있는 보관 무기가 없습니다.</div>'}</section>
+          </div>
+        `, [
           { label: exitLabel, cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold', action: () => endTurn() }
         ]);
       } else if (tile.subtype === 'strategy') {
@@ -308,6 +333,20 @@
       pF.weapons.push(w.id);
       SoundFX.coin();
       addLog(`🗡️ <b>[${w.name}]</b>을(를) 구매해 무기고에 보관했습니다.`, 'text-[#b8862d] font-bold', state.playerFaction);
+      renderAll();
+      openFacilityModal(state.tiles[pF.pos]);
+    }
+
+    function sellWeapon(weaponId) {
+      const pF = state.factions[state.playerFaction];
+      const w = WEAPON_CATALOG.find(item => item.id === weaponId);
+      const inventoryIndex = pF.weapons.indexOf(weaponId);
+      if (!w || inventoryIndex === -1) return;
+      const sellPrice = Math.floor(w.cost * 0.5);
+      pF.weapons.splice(inventoryIndex, 1);
+      pF.gold += sellPrice;
+      SoundFX.coin();
+      addLog(`💰 <b>[무기 판매]</b> ${w.name} 1개를 무기점에 판매해 ${sellPrice.toLocaleString()}냥을 받았습니다. (구매가의 50%)`, 'text-[#166534] font-bold', state.playerFaction);
       renderAll();
       openFacilityModal(state.tiles[pF.pos]);
     }
@@ -637,14 +676,16 @@
         if (take > 0) {
           city.troops -= take;
           f.troops += take;
-          addLog(`🏰 ${meta.name}가 [${city.name}]에서 병력 ${take.toLocaleString()}명을 본대로 징발했습니다.`, 'text-[#3a2e23]', aiKey);
+          recalcCityGrade(city);
+          addLog(`🏰 ${meta.name}가 [${city.name}]에서 병력 ${take.toLocaleString()}명을 본대로 징발했습니다. (성 주둔 ${city.troops.toLocaleString()}명 · ★${city.level})`, 'text-[#3a2e23]', aiKey);
         }
       } else if (f.troops > 6500 && city.troops < minGarrison) {
         const give = Math.min(f.troops - 5000, minGarrison - city.troops);
         if (give > 0) {
           f.troops -= give;
           city.troops += give;
-          addLog(`🏰 ${meta.name}가 [${city.name}]에 수비병 ${give.toLocaleString()}명을 배치했습니다.`, 'text-[#3a2e23]', aiKey);
+          recalcCityGrade(city);
+          addLog(`🏰 ${meta.name}가 [${city.name}]에 수비병 ${give.toLocaleString()}명을 배치했습니다. (성 주둔 ${city.troops.toLocaleString()}명 · ★${city.level})`, 'text-[#3a2e23]', aiKey);
         }
       }
 
@@ -652,8 +693,9 @@
         const collect = city.gold - 1000;
         city.gold -= collect;
         f.gold += collect;
+        recalcCityGrade(city);
+        addLog(`🪙 <b>[성 금고 징수]</b> ${meta.name}가 [${city.name}]에서 ${collect.toLocaleString()}냥을 징수했습니다. (성 금고 잔액 ${city.gold.toLocaleString()}냥 · ★${city.level})`, 'text-[#b8862d] font-bold', aiKey);
       }
-      recalcCityGrade(city);
       setTimeout(() => endTurn(), getStepDelay(650));
     }
 
