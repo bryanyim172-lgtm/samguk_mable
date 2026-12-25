@@ -715,11 +715,77 @@
         const idx = aiF.stratagems.indexOf(pid);
         if (idx !== -1) {
           aiF.stratagems.splice(idx, 1);
+          const playerDefending = defKey === state.playerFaction;
+          const counterIdx = playerDefending && isItemToggleOn('counter') ? state.factions[defKey].stratagems.indexOf('counter') : -1;
+          const reflectIdx = playerDefending && isItemToggleOn('reflect') ? state.factions[defKey].stratagems.indexOf('reflect') : -1;
+          if (playerDefending && (counterIdx !== -1 || reflectIdx !== -1)) {
+            openPlayerStratagemDefenseModal(aiKey, pid, city);
+            return;
+          }
           resolveStratagemExecution(aiKey, defKey, pid, city);
           break;
         }
       }
 
+      continueAIEnemyCityAfterPlot(aiKey, city);
+    }
+
+    function openPlayerStratagemDefenseModal(aiKey, stratId, city) {
+      const playerKey = state.playerFaction;
+      const playerFaction = state.factions[playerKey];
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
+      const item = STRATAGEM_CATALOG.find(s => s.id === stratId);
+      const counterIdx = isItemToggleOn('counter') ? playerFaction.stratagems.indexOf('counter') : -1;
+      const reflectIdx = isItemToggleOn('reflect') ? playerFaction.stratagems.indexOf('reflect') : -1;
+      const options = [];
+      if (counterIdx !== -1) options.push({
+        label: '🛡️ 간파의 진 사용',
+        cls: 'bg-[#dbeafe] hover:bg-[#bfdbfe] text-[#1e3a8a] border border-[#1e40af]/50 font-black',
+        action: () => {
+          playerFaction.stratagems.splice(playerFaction.stratagems.indexOf('counter'), 1);
+          const info = getStrategistInfo(playerKey);
+          if (info.gen) grantGeneralExp(info.gen, 35);
+          SoundFX.click();
+          addLog(`🛡️ <b>[간파의 진 발동!]</b> 플레이어가 ${aiMeta.name}의 [${item.name}]을(를) 무효화했습니다.`, 'text-[#1e40af] font-bold', playerKey);
+          renderAll();
+          continueAIEnemyCityAfterPlot(aiKey, city);
+        }
+      });
+      if (reflectIdx !== -1) options.push({
+        label: '🪞 반사경 사용',
+        cls: 'bg-[#fef3c7] hover:bg-[#fde68a] text-[#92400e] border border-[#c5a059] font-black',
+        action: () => {
+          playerFaction.stratagems.splice(playerFaction.stratagems.indexOf('reflect'), 1);
+          const info = getStrategistInfo(playerKey);
+          if (info.gen) grantGeneralExp(info.gen, 45);
+          SoundFX.battle();
+          addLog(`🪞 <b>[반사경 발동!]</b> 플레이어가 ${aiMeta.name}의 [${item.name}]을(를) 반사했습니다!`, 'text-[#b8862d] font-bold', playerKey);
+          applyDebuffStratagem(playerKey, aiKey, stratId, null, info.mult);
+          renderAll();
+          continueAIEnemyCityAfterPlot(aiKey, city);
+        }
+      });
+      options.push({
+        label: '사용하지 않는다',
+        cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold',
+        action: () => {
+          resolveStratagemExecution(aiKey, playerKey, stratId, city, { skipDefense: true });
+          continueAIEnemyCityAfterPlot(aiKey, city);
+        }
+      });
+      openModal(
+        '🛡️ 책략 방어',
+        `${aiMeta.name}가 [${city.name}]에 ${item ? item.name : '방해 책략'}을(를) 시전했습니다. 방어 책략을 선택하십시오.`,
+        `<div class="p-3 rounded-xl bg-[#eff6ff] border border-[#1e40af]/40 space-y-2"><div class="font-black text-[#1e3a8a]">${item ? item.name : '적 책략'} 발동 직전</div><div class="text-xs text-[#3a2e23]">보유한 방어 책략을 사용하면 효과를 막을 수 있습니다. 반사경은 적에게 책략을 되돌립니다.</div><div class="text-xs text-[#6b5b4b]">방어 책략을 사용하지 않으면 원래 효과가 적용됩니다.</div></div>`,
+        options
+      );
+    }
+
+    function continueAIEnemyCityAfterPlot(aiKey, city) {
+      const aiF = state.factions[aiKey];
+      const defKey = city.owner;
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
+      const toll = calculateToll(city);
       const canPayToll = aiF.gold >= toll;
       const canBattle = aiF.troops > 0;
       const hasPass = aiF.stratagems.includes('pass');
