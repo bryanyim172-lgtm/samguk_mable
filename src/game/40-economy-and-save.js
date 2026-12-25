@@ -716,9 +716,7 @@
         if (idx !== -1) {
           aiF.stratagems.splice(idx, 1);
           const playerDefending = defKey === state.playerFaction;
-          const counterIdx = playerDefending && isItemToggleOn('counter') ? state.factions[defKey].stratagems.indexOf('counter') : -1;
-          const reflectIdx = playerDefending && isItemToggleOn('reflect') ? state.factions[defKey].stratagems.indexOf('reflect') : -1;
-          if (playerDefending && (counterIdx !== -1 || reflectIdx !== -1)) {
+          if (playerDefending) {
             openPlayerStratagemDefenseModal(aiKey, pid, city);
             return;
           }
