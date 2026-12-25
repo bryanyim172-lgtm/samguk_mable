@@ -1404,7 +1404,10 @@
 
       SoundFX.coin();
       spawnFloatingEffect(tileIdx, `+${taxInfo.totalGain.toLocaleString()}냥`, 'gold');
-      addLog(`🪙 <b>[통과 징수]</b> ${meta.name} 군주가 아군 <b>[${city.name} ★${city.level}]</b> 본영을 지나며 세금 <b>+${taxInfo.totalGain.toLocaleString()}냥</b>을 징수했습니다! (성지 금고 보존 · 30일 주기)`, 'text-[#b8862d] font-bold', factionKey);
+      const collectorLabel = factionKey === state.playerFaction
+        ? `플레이어 군주 ${meta.lord || meta.name}`
+        : `${meta.lord || meta.name} 군주`;
+      addLog(`🪙 <b>[통과 징수]</b> ${collectorLabel}가 아군 <b>[${city.name} ★${city.level}]</b> 본영 통과로 세금 <b>+${taxInfo.totalGain.toLocaleString()}냥</b>을 징수했습니다! (군주 금화 ${(f.gold - taxInfo.totalGain).toLocaleString()}→${f.gold.toLocaleString()}냥 · 성지 금고 보존 · 30일 주기)`, 'text-[#b8862d] font-bold', factionKey);
     }
 
     function inspectTile(idx) {

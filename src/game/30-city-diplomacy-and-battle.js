@@ -421,10 +421,12 @@
       if (stratId === 'ambush') {
         const rate = Math.min(0.55, 0.30 * mult);
         if (city && city.troops > 0) {
-          const dmg = Math.max(150, Math.round(city.troops * rate));
-          city.troops = Math.max(0, city.troops - dmg);
+          const beforeTroops = city.troops;
+          const dmg = Math.min(beforeTroops, Math.max(150, Math.round(beforeTroops * rate)));
+          city.troops = Math.max(0, beforeTroops - dmg);
           recalcCityGrade(city);
-          addLog(`🏹 복병계 매복 기습으로 [${city.name}] 성지 수비병 ${dmg.toLocaleString()}명을 섬멸했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`🏹 <b>${strategistName}의 복병계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 (${dmg.toLocaleString()}명 감소)`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           const dmg = Math.max(150, Math.round(loseF.troops * rate));
           loseF.troops = Math.max(0, loseF.troops - dmg);
@@ -433,10 +435,12 @@
       } else if (stratId === 'plot') {
         const rate = Math.min(0.65, 0.25 * mult);
         if (city && city.troops > 0) {
-          const dmg = Math.round(city.troops * rate);
-          city.troops = Math.max(0, city.troops - dmg);
+          const beforeTroops = city.troops;
+          const dmg = Math.min(beforeTroops, Math.round(beforeTroops * rate));
+          city.troops = Math.max(0, beforeTroops - dmg);
           recalcCityGrade(city);
-          addLog(`🔥 이간계로 [${city.name}] 주둔 병력 ${dmg.toLocaleString()}명이 붕괴했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`🔥 <b>${strategistName}의 이간계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 (${dmg.toLocaleString()}명 와해)`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           const dmg = Math.round(loseF.troops * rate);
           loseF.troops = Math.max(0, loseF.troops - dmg);
@@ -446,22 +450,28 @@
         const rate = Math.min(0.55, 0.22 * mult);
         const treasury = city ? city.gold : loseF.gold;
         const stolen = Math.min(treasury, Math.max(800, Math.round(treasury * rate)));
+        const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
         if (city) {
+          const beforeGold = city.gold;
           city.gold = Math.max(0, city.gold - stolen);
           recalcCityGrade(city);
+          addLog(`💰 <b>${strategistName}의 금화 탈취</b>로 [${city.name}] 성 금고에서 ${stolen.toLocaleString()}냥을 탈취했습니다. (금고 ${beforeGold.toLocaleString()}→${city.gold.toLocaleString()}냥 · ★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           loseF.gold = Math.max(0, loseF.gold - stolen);
+          addLog(`💰 <b>${strategistName}의 금화 탈취</b>로 ${loseMeta.name} 군주 금화 ${stolen.toLocaleString()}냥을 빼앗았습니다.`, 'text-[#b8862d] font-bold', winnerKey);
         }
         winF.gold += stolen;
-        addLog(`💰 <b>[금고 탈취]</b> ${loseMeta.name}의 ${city ? `[${city.name}] 성 금고` : '군주 금고'}에서 ${stolen.toLocaleString()}냥을 탈취했습니다.${city ? ` (성 잔액 ${city.gold.toLocaleString()}냥 · 현재 ★${city.level})` : ''}`, 'text-[#b8862d] font-bold', winnerKey);
       } else if (stratId === 'chain') {
         const targetTroops = city ? city.troops : loseF.troops;
         const dmg = Math.round(targetTroops * Math.min(0.55, 0.25 * mult));
         if (city) {
+          const beforeTroops = city.troops;
+          const beforeGold = city.gold;
           city.troops = Math.max(0, city.troops - dmg);
           city.gold = Math.max(0, Math.round(city.gold * 0.75));
           recalcCityGrade(city);
-          addLog(`⛓️ 연환계 화염으로 [${city.name}] 병력 ${dmg.toLocaleString()}명 및 금고 피해를 입혔습니다! (현재 ★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`⛓️ <b>${strategistName}의 연환계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 · 금고 ${beforeGold.toLocaleString()}→${city.gold.toLocaleString()}냥 (★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           loseF.troops = Math.max(0, loseF.troops - dmg);
           addLog(`⛓️ 연환계 화염으로 병력 ${dmg.toLocaleString()}명 피해를 입혔습니다!`, 'text-[#b8862d] font-bold', winnerKey);
