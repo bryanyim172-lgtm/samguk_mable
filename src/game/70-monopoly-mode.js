@@ -365,7 +365,31 @@
   window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
   window.__monopolyManage=manageProperties;
-  window.__monopolyTileInfo=i=>{const t=state.tiles[i];if(t.type==='land'){const owner=t.owner?LORDS.find(x=>x.id===t.owner).name:'무주 성';dialog(t.name,esc(t.region)+' · '+owner+' · '+['땅','소성','중성','대성'][t.level]+'<br>통행료 '+money(rentFor(t)),[{label:'확인',run:render}]);}};
+  window.__monopolyTileInfo=i=>{
+    const t=state.tiles[i];if(!t)return;
+    let body='';
+    if(t.type==='land'){
+      const owner=t.owner?LORDS.find(x=>x.id===t.owner).name:'무주 성';
+      const rent=rentFor(t);
+      body='<b>'+esc(t.region)+'</b> · '+owner+'<br>현재 단계: '+['땅','소성','중성','대성'][t.level]+'<br>매입가: '+money(t.price)+'<br>현재 통행료: '+money(rent);
+      if(t.level<3)body+='<br>다음 발전 비용: '+money(t.buildCosts[t.level]||0);
+      if(state.festival&&state.festival.tile===t.name)body+='<br><b>황제 축제 배수: ×'+state.festival.mult+'</b>';
+    }else{
+      const descriptions={
+        start:'낙양에서 출발합니다. 출발 칸을 통과하거나 도착하면 월급 '+money(SALARY)+'을 받습니다.',
+        luck:'천운 시험에서 앞뒤 맞추기에 도전합니다. 성공 단계에 따라 금화를 얻지만, 도전 중 실패하면 누적 획득금을 반납합니다.',
+        card:'천명패를 뽑아 운명에 따른 사건을 해결합니다.',
+        tax:'조정에 고정 공납 '+money(t.amount||0)+'을 납부합니다.',
+        festival:'금화를 지불하고 자신의 성 하나에 황제 축제 효과를 적용하거나 배수를 높입니다.',
+        travel:'천리마를 타고 원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',
+        island:'유배지에서 3턴 동안 머무릅니다. 더블을 굴리면 탈출할 수 있습니다.',
+        inn:'객잔입니다. 현재 별도의 금화 변동은 없습니다.',
+        fund:'공동 국고에 모인 금화를 환급받습니다.'
+      };
+      body=descriptions[t.type]||'특수 효과가 적용되는 칸입니다.';
+    }
+    dialog(t.name,body,[{label:'확인',run:render}]);
+  };
   window.__monopolyExit=()=>{state.active=false;const root=document.getElementById('monopoly-mode');if(root)root.classList.add('hidden');document.querySelectorAll('#app-shell > header,#app-shell > section,#app-shell > footer').forEach(x=>x.style.visibility='');const log=document.getElementById('game-log-panel');if(log)log.style.visibility='';const start=document.getElementById('start-modal');if(start){start.classList.remove('hidden');start.style.display='flex';}showStartControls(window.selectedScenarioId);};
   window.__monopolyDialogTest=()=>festival(getPlayer());
   window.stopMonopolyGame=window.__monopolyExit;
