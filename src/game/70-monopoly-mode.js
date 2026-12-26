@@ -199,7 +199,7 @@
       if(t.owner===p.id){
         if(t.level<3){
           const cost=t.buildCosts[t.level]||0;
-          if(p.id!==window.__selectedStartFaction){if(p.gold>=cost&&Math.random()<0.58){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 발전시켰습니다.');}return finishTurn(p);}
+          if(p.id!==window.__selectedStartFaction){return finishTurn(p);}
           dialog(t.name+' 발전', '현재 '+['땅','소성','중성','대성'][t.level]+' · 발전 비용 '+money(cost),[
             {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}finishTurn(p);}},
             {label:'다음',run:()=>finishTurn(p)}
@@ -300,7 +300,41 @@
     render();
     if(ai){setTimeout(()=>afterArrival(p),350);}else afterArrival(p);
   }
-  function aiTurn(p){if(!state.active||!p||!p.alive)return;roll(p,true);}
+  function manageProperties(){
+    const p=getPlayer();
+    if(!state.active||!p||p.id!==window.__selectedStartFaction||state.busy)return;
+    const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
+    if(!owned.length){dialog('성 관리','아직 보유한 성이 없습니다.',[{label:'닫기',run:render}]);return;}
+    const actions=[];
+    owned.forEach(t=>{
+      if(t.level<3){
+        const cost=t.buildCosts[t.level]||0;
+        actions.push({label:t.name+' · '+['땅','소성','중성','대성'][t.level]+' → '+['소성','중성','대성'][t.level]+' · 증축 '+money(cost),run:()=>{
+          if(p.gold>=cost){p.gold-=cost;t.level++;addLog(t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}
+          else addLog('금화가 부족해 '+t.name+'을 증축하지 못했습니다.');
+          render();manageProperties();
+        }});
+      }
+      if(t.level>0){
+        const refund=t.buildCosts[t.level-1]||0;
+        actions.push({label:t.name+' · '+['','소성','중성','대성'][t.level]+' 매각 +'+money(refund),run:()=>{
+          t.level--;p.gold+=refund;addLog(t.name+'의 성곽 단계를 매각해 '+money(refund)+'을 회수했습니다.');
+          render();manageProperties();
+        }});
+      }
+    });
+    actions.push({label:'닫기',run:render});
+    dialog('성 관리 · 증축과 매각','자기 차례에는 현재 위치와 관계없이 보유 성을 발전시키거나 건설물을 매각할 수 있습니다. 건설물은 매입 당시 비용으로 은행에 되팔 수 있습니다.',actions);
+  }
+  function aiTurn(p){
+    if(!state.active||!p||!p.alive)return;
+    const investments=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id&&t.level<3)
+      .map(t=>({tile:t,cost:t.buildCosts[t.level]||0,score:(rentFor({...t,level:t.level+1})-rentFor(t))/Math.max(1,t.buildCosts[t.level]||1)}))
+      .filter(x=>p.gold>=x.cost+15000)
+      .sort((a,b)=>b.score-a.score);
+    if(investments.length&&Math.random()<0.45){const t=investments[0].tile,cost=investments[0].cost;p.gold-=cost;t.level++;addLog(p.name+' 군주가 차례 중 '+t.name+'을 발전시켰습니다.');}
+    roll(p,true);
+  }
   function finishGameStart(playerId,aiIds){
     buildState(playerId,aiIds);createRoot();render();
     const start=document.getElementById('start-modal');if(start){start.classList.add('hidden');start.style.display='none';}
@@ -312,6 +346,7 @@
   window.syncMonopolyAISelection=syncAISelection;
   window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
+  window.__monopolyManage=manageProperties;
   window.__monopolyTileInfo=i=>{const t=state.tiles[i];if(t.type==='land'){const owner=t.owner?LORDS.find(x=>x.id===t.owner).name:'무주 성';dialog(t.name,esc(t.region)+' · '+owner+' · '+['땅','소성','중성','대성'][t.level]+'<br>통행료 '+money(rentFor(t)),[{label:'확인',run:render}]);}};
   window.__monopolyExit=()=>{state.active=false;const root=document.getElementById('monopoly-mode');if(root)root.classList.add('hidden');document.querySelectorAll('#app-shell > header,#app-shell > section,#app-shell > footer').forEach(x=>x.style.visibility='');const log=document.getElementById('game-log-panel');if(log)log.style.visibility='';const start=document.getElementById('start-modal');if(start){start.classList.remove('hidden');start.style.display='flex';}showStartControls(window.selectedScenarioId);};
   window.__monopolyDialogTest=()=>festival(getPlayer());
