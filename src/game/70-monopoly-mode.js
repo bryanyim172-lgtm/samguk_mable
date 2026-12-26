@@ -110,7 +110,7 @@
   function getPlayer() { return state.players[state.turn]; }
   function tileIndex(index) { return (index+TILES.length)%TILES.length; }
   function rentFor(tile) {
-    const reg=REGIONS[tile.region], base=reg.rent[Math.min(3,tile.level)];
+    const base=tile.rents[Math.min(3,tile.level)]||0;
     const ownsRegion=state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
     return base*(ownsRegion?2:1)*(state.festival&&state.festival.tile===tile.name?state.festival.mult:1);
   }
@@ -179,7 +179,7 @@
       if(!t.owner){
         if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}return finishTurn(p);}
         dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(t.price)+'</b><br>보유 금화: '+money(p.gold),[
-          {label:'매입',run:()=>{if(p.gold>=REGIONS[t.region].price){p.gold-=REGIONS[t.region].price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}finishTurn(p);}},
+          {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
         ]);return;
       }
@@ -228,7 +228,7 @@
     if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return;}
     if(p.id!==window.__selectedStartFaction){const target=owned.sort((a,b)=>rentFor(b.t)-rentFor(a.t))[0].t;const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===target.name;const next=same?Math.min(5,state.festival.mult+1):2;const cost=next*5000;if(p.gold>=cost){p.gold-=cost;state.festival={owner:p.id,tile:target.name,mult:next};addLog(p.name+' 군주가 '+target.name+'에 황제 축제 ×'+next+'를 적용했습니다.');}return finishTurn(p);}
     const current=state.festival&&state.festival.owner===p.id?state.festival.mult:1;
-    const options=owned.map(x=>x.t.name+' ('+money(REGIONS[x.t.region].rent[x.t.level])+' 기본)');
+    const options=owned.map(x=>x.t.name+' ('+money(x.t.rents[x.t.level])+' 기본)');
     dialog('황제 축제', '금화를 지불하고 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 기존 축제는 새 성으로 이전됩니다.',[
       ...owned.slice(0,6).map(({t})=>({label:t.name+' · '+(current>1?'배수 상승':'축제 적용'),run:()=>{
         const target=state.tiles.find(x=>x.name===t.name);
