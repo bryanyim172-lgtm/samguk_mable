@@ -837,6 +837,62 @@
       }
     }
 
+    function showGameOver(isVictory, message) {
+      const modal = document.getElementById('gameover-modal');
+      if (!modal || !modal.classList.contains('hidden')) return;
+      const playerKey = state.playerFaction;
+      const faction = state.factions[playerKey] || {};
+      const ownedCities = state.cities.filter(city => city.owner === playerKey);
+      const sizeOf = city => {
+        const footprint = Number(city.width || 0) * Number(city.height || 0);
+        return footprint > 0 ? footprint : Number(city.span || 0);
+      };
+      const isLarge = city => sizeOf(city) >= 9 || (Number(city.width || 0) * Number(city.height || 0) === 0 && sizeOf(city) === 3);
+      const isSmall = city => sizeOf(city) > 0 && sizeOf(city) <= 2;
+      const largeCities = ownedCities.filter(isLarge);
+      const smallCities = ownedCities.filter(isSmall);
+      const mediumCities = ownedCities.filter(city => !isLarge(city) && !isSmall(city));
+      const totalGold = Number(faction.gold || 0) + ownedCities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
+      const totalTroops = Number(faction.troops || 0) + ownedCities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
+      const generals = state.generals.filter(gen => gen.faction === playerKey).sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'));
+      const cityRows = (cities) => cities.slice().sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'))
+        .map(city => '<span class="gameover-city-chip">' + escapeResultText(city.name) + ' <b>★' + Math.max(1, Number(city.level) || 1) + '</b></span>').join('');
+      const generalsHtml = generals.length
+        ? generals.map(gen => '<div class="gameover-general-row"><span class="min-w-0 truncate">' + escapeResultText(gen.name) + '</span><b>Lv.' + Math.max(1, Number(gen.level) || 1) + '</b><span class="gameover-duel-record">⚔ ' + (Number(gen.duelWins) || 0) + '승 ' + (Number(gen.duelLosses) || 0) + '패</span></div>').join('')
+        : '<div class="text-center text-[11px] text-[#786550] py-2">기록된 장수가 없습니다.</div>';
+      const citySection = (label, cities, color) => '<section class="gameover-stat-panel"><div class="gameover-section-title"><span>' + label + '</span><b>' + cities.length + '성</b></div><div class="gameover-city-list">' + (cityRows(cities) || '<span class="text-[10px] text-[#9b8b76]">없음</span>') + '</div></section>';
+      const details = document.getElementById('gameover-details');
+      if (details) {
+        details.innerHTML =
+          '<div class="gameover-total-grid">' +
+            '<div class="gameover-total-card"><span>총 보유 금화</span><b>💰 ' + totalGold.toLocaleString() + '냥</b></div>' +
+            '<div class="gameover-total-card"><span>총 병력</span><b>⚔ ' + totalTroops.toLocaleString() + '명</b></div>' +
+            '<div class="gameover-total-card"><span>장수</span><b>👥 ' + generals.length + '명</b></div>' +
+            '<div class="gameover-total-card"><span>점령 성지</span><b>🏯 ' + ownedCities.length + ' / ' + state.cities.length + '</b></div>' +
+          '</div>' +
+          '<div class="gameover-section-heading">🏯 천하 영토 기록</div>' +
+          citySection('대성', largeCities, 'gold') +
+          citySection('중성', mediumCities, 'blue') +
+          citySection('소성', smallCities, 'green') +
+          '<div class="gameover-section-heading">⚔ 장수 무훈록</div>' +
+          '<section class="gameover-stat-panel"><div class="gameover-general-list">' + generalsHtml + '</div></section>';
+      }
+      const badge = document.getElementById('gameover-badge');
+      const title = document.getElementById('gameover-title');
+      const desc = document.getElementById('gameover-desc');
+      if (badge) badge.textContent = isVictory ? '🏆 천하통일 · 승전 기록' : '📜 전쟁 종결 · 패전 기록';
+      if (title) title.textContent = isVictory ? '천하를 평정하였습니다!' : '전쟁이 끝났습니다.';
+      if (desc) desc.textContent = message || (isVictory ? '천하통일의 대업을 달성했습니다.' : '이번 원정은 여기서 마무리됩니다.');
+      state.phase = 'GAMEOVER';
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      if (typeof SoundFX !== 'undefined' && isVictory) SoundFX.win();
+    }
+
+    function escapeResultText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+
     function checkVictoryOrElimination() {
       // 이동 세력은 군주 개인의 패배만으로 멸망하지 않습니다.
       // 세력에 생존 장수가 한 명도 남지 않았을 때만 기존 멸망 처리를 적용합니다.
