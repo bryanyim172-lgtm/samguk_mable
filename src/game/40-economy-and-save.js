@@ -1447,6 +1447,7 @@
         return;
       }
       window.selectedScenarioId = scenarioId;
+      if (typeof window.showMonopolyStartControls === 'function') window.showMonopolyStartControls(scenarioId);
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.classList.remove('border-[#c5a059]','bg-[#fff7ed]','ring-2','ring-[#c5a059]/40');
         btn.classList.add('border-[#cbb99b]','bg-[#f6efe2]');
@@ -1466,8 +1467,8 @@
         three:{SHU:'성도',WEI:'허창',WU:'건업'}
       };
       const yuanPick = document.getElementById('btn-pick-YUANSHAO');
-      if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu');
-      if (scenarioId !== 'guandu' && window.__selectedStartFaction === 'YUANSHAO') {
+      if (yuanPick) yuanPick.classList.toggle('hidden', scenarioId !== 'guandu' && scenarioId !== 'monopoly');
+      if (scenarioId !== 'guandu' && scenarioId !== 'monopoly' && window.__selectedStartFaction === 'YUANSHAO') {
         window.__selectedStartFaction = 'SHU';
         selectStartFaction('SHU');
       }
@@ -1494,14 +1495,14 @@
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '알 수 없는 군주 ID: ' + faction);
         return;
       }
-      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') {
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu' && window.selectedScenarioId !== 'monopoly') {
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('warn', '관도대전이 아니어서 원소 선택을 거부함');
         return;
       }
       window.__selectedStartFaction = faction;
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
-      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu') selectStartScenario('guandu');
+      if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu' && window.selectedScenarioId !== 'monopoly') selectStartScenario('guandu');
       const styles = {
         SHU: { border: 'border-[#166534]', ring: 'ring-[#166534]/35', dimBorder: 'border-[#166534]/45' },
         WEI: { border: 'border-[#1e40af]', ring: 'ring-[#1e40af]/35', dimBorder: 'border-[#1e40af]/45' },
@@ -1528,7 +1529,13 @@
     function confirmStartSelectedFaction() {
       const chosen = window.__selectedStartFaction || 'SHU';
       const scenario = window.selectedScenarioId || 'warlords';
-      if (chosen === 'YUANSHAO' && scenario !== 'guandu') return;
+      if (chosen === 'YUANSHAO' && scenario !== 'guandu' && scenario !== 'monopoly') return;
+      if (scenario === 'monopoly') {
+        const aiIds = typeof window.getMonopolyAISelection === 'function' ? window.getMonopolyAISelection().filter(id => id !== chosen) : [];
+        if (aiIds.length < 1 || aiIds.length > 3) { alert('함께 플레이할 AI 군주를 1~3명 선택하십시오.'); return; }
+        startGame(chosen);
+        return;
+      }
       if (scenario === 'guandu' && (chosen === 'SHU' || chosen === 'WU')) {
         const picker = document.getElementById('guandu-side-picker');
         if (picker) picker.classList.remove('hidden');
