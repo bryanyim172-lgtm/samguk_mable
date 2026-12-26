@@ -1479,6 +1479,7 @@
       document.querySelectorAll('.scenario-pick-btn').forEach(btn => {
         btn.setAttribute('aria-pressed', String(btn.id === 'scenario-' + scenarioId));
       });
+      updateStartConfirmLabel(window.__selectedStartFaction || 'SHU');
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('scenario click sound skipped:', err); }
       if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('info', 'selectStartScenario 완료: ' + scenarioId);
     }
