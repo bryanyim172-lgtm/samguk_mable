@@ -36,6 +36,7 @@
               recalculateRoadCorridors(false);
               SoundFX.win();
               addLog(`🚩 ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              if (checkVictoryOrElimination()) return;
               renderAll();
               openFriendlyCityModal(city, tile);
             }
@@ -1340,6 +1341,7 @@
         recordBattleOutcome(defKey, false);
 
         addLog(`🏰 <b>[공성 승리!]</b> ${attMeta.name}가 [${city.name} ★${city.level}]을(를) 점령! (적 수비 ${Math.round(defLossRate * 100)}% 손실 -${defLoss.toLocaleString()}명 / 아군 비례 손실 -${attLoss.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥 승계)`, 'text-[#166534] font-bold', attKey);
+        if (checkVictoryOrElimination()) return;
 
         if (involvesPlayer) {
           const isPlayerWin = (attKey === state.playerFaction);
