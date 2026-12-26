@@ -535,6 +535,31 @@
       border-color: #3b2818 !important;
       box-shadow: inset 0 0 0 2px rgba(197,160,89,.7), 0 12px 32px rgba(0,0,0,.35);
     }
+    #gameover-details { text-align: left; max-height: 48dvh; overflow-y: auto; padding-right: 3px; }
+    .gameover-total-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 14px; }
+    .gameover-total-card { min-width:0; padding:9px 7px; border:1px solid #c5a059; border-radius:11px; background:linear-gradient(145deg,#fffaf0,#f0e3c8); display:flex; flex-direction:column; gap:4px; }
+    .gameover-total-card span { color:#786550; font-size:10px; font-weight:800; }
+    .gameover-total-card b { color:#3a2e23; font-family:serif; font-size:13px; overflow-wrap:anywhere; }
+    .gameover-section-heading { margin:13px 0 7px; color:#6b4219; font-family:serif; font-weight:900; font-size:12px; letter-spacing:.03em; }
+    .gameover-stat-panel { border:1px solid #d7c5a5; border-radius:11px; padding:9px; background:rgba(255,253,248,.88); margin-bottom:7px; }
+    .gameover-section-title { display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:900; color:#3a2e23; padding-bottom:6px; border-bottom:1px solid #e5d8bf; }
+    .gameover-section-title b { color:#94651e; }
+    .gameover-city-list { display:flex; flex-wrap:wrap; gap:5px; padding-top:7px; }
+    .gameover-city-chip { display:inline-flex; gap:4px; align-items:center; border:1px solid #e1d2b7; background:#f8f1e4; color:#51402d; border-radius:7px; padding:4px 6px; font-size:10px; }
+    .gameover-city-chip b { color:#9a6700; }
+    .gameover-general-list { display:flex; flex-direction:column; gap:5px; }
+    .gameover-general-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:6px 7px; background:#f8f1e4; border-radius:7px; color:#3a2e23; font-size:10px; }
+    .gameover-general-row > b { color:#8b5e1a; white-space:nowrap; }
+    .gameover-duel-record { color:#6b5b4b; white-space:nowrap; font-size:9px; }
+    @media (max-width: 520px) {
+      #gameover-modal { padding:10px; }
+      #gameover-modal > div { padding:14px !important; gap:10px !important; }
+      #gameover-details { max-height:48dvh; }
+      .gameover-total-card { padding:8px 6px; }
+      .gameover-total-card b { font-size:12px; }
+      .gameover-general-row { gap:5px; font-size:9px; }
+      .gameover-duel-record { font-size:8px; }
+    }
     @media (max-width: 520px) {
       #modal-card { max-height: 88dvh; }
       #modal-card > div:first-child { padding: 11px 12px; }
