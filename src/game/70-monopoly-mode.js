@@ -237,20 +237,30 @@
     dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved){afterArrival(p);return;}finishTurn(p);}}]);
   }
   function festival(p){
-    const owned=state.tiles.map((t,i)=>({t,i})).filter(x=>x.t.type==='land'&&x.t.owner===p.id);
+    const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
     if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return;}
-    if(p.id!==window.__selectedStartFaction){const target=owned.sort((a,b)=>rentFor(b.t)-rentFor(a.t))[0].t;const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===target.name;const next=same?Math.min(5,state.festival.mult+1):2;const cost=next*5000;if(p.gold>=cost){p.gold-=cost;state.festival={owner:p.id,tile:target.name,mult:next};addLog(p.name+' 군주가 '+target.name+'에 황제 축제 ×'+next+'를 적용했습니다.');}return finishTurn(p);}
-    const current=state.festival&&state.festival.owner===p.id?state.festival.mult:1;
-    const options=owned.map(x=>x.t.name+' ('+money(x.t.rents[x.t.level])+' 기본)');
-    dialog('황제 축제', '금화를 지불하고 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 기존 축제는 새 성으로 이전됩니다.',[
-      ...owned.slice(0,6).map(({t})=>({label:t.name+' · '+(current>1?'배수 상승':'축제 적용'),run:()=>{
-        const target=state.tiles.find(x=>x.name===t.name);
-        const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;if(same&&state.festival.mult>=5){addLog('황제 축제: '+t.name+'은 이미 최대 배수 ×5입니다.');return finishTurn(p);}const next=same?state.festival.mult+1:2;
-        const cost=next*5000;
-        if(p.gold<cost){addLog('황제 축제 금화가 부족합니다.');return finishTurn(p);}
-        p.gold-=cost;state.festival={owner:p.id,tile:t.name,mult:next};addLog(p.name+' 군주가 '+t.name+'에 황제 축제 ×'+next+'를 적용했습니다.');finishTurn(p);
-      }})),
-      {label:'참여하지 않기',run:()=>finishTurn(p)}
+    const getNext=t=>state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name?state.festival.mult+1:2;
+    const apply=(t)=>{
+      const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;
+      if(same&&state.festival.mult>=5){addLog('황제 축제: '+t.name+'은 이미 최대 배수 ×5입니다.');return finishTurn(p);}
+      const next=getNext(t),cost=next*5000;
+      if(p.gold<cost){addLog('황제 축제 금화가 부족합니다.');return finishTurn(p);}
+      p.gold-=cost;
+      state.festival={owner:p.id,tile:t.name,mult:next};
+      addLog(p.name+' 군주가 '+t.name+'에 황제 축제 ×'+next+'를 적용했습니다. 기존 축제 효과는 해제됩니다.');
+      finishTurn(p);
+    };
+    if(p.id!==window.__selectedStartFaction){
+      let candidates=owned;
+      if(state.festival&&state.festival.owner===p.id&&state.festival.mult>=5)candidates=owned.filter(t=>t.name!==state.festival.tile);
+      if(!candidates.length)return finishTurn(p);
+      const target=candidates.sort((a,b)=>rentFor(b)-rentFor(a))[0];
+      return apply(target);
+    }
+    const actions=owned.map(t=>({label:t.name+' · ×'+Math.min(5,getNext(t))+' · '+money(Math.min(5,getNext(t))*5000),run:()=>apply(t)}));
+    dialog('황제 축제','금화를 지불해 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 같은 성을 다시 지정하면 배수가 한 단계 올라가며, 다른 성을 지정하면 축제 효과가 그 성으로 이전됩니다.',[
+      ...actions,
+      {label:'축제 참여하지 않기',run:()=>finishTurn(p)}
     ]);
   }
   function startLuckChallenge(p,stage,earned){
