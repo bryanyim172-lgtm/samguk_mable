@@ -111,7 +111,7 @@
   function tileIndex(index) { return (index+TILES.length)%TILES.length; }
   function rentFor(tile) {
     const base=tile.rents[Math.min(3,tile.level)]||0;
-    const ownsRegion=state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
+    const ownsRegion=Boolean(tile.owner)&&state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
     return base*(ownsRegion?2:1)*(state.festival&&state.festival.tile===tile.name?state.festival.mult:1);
   }
   function render() {
