@@ -18,6 +18,7 @@ const gameParts = await Promise.all([
   '40-economy-and-save.js',
   '50-character-assets.js',
   '60-character-tools.js',
+  '70-monopoly-mode.js',
 ].map((name) => readFile(new URL('../src/game/' + name, import.meta.url), 'utf8')));
 const strategicPointFiles = {
   'gate-horizontal': '../src/assets/guandu-strategic-points/gate-horizontal.png',
