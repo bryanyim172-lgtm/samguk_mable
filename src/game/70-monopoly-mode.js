@@ -206,7 +206,7 @@
     dialog('황제 축제', '금화를 지불하고 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 기존 축제는 새 성으로 이전됩니다.',[
       ...owned.slice(0,6).map(({t})=>({label:t.name+' · '+(current>1?'배수 상승':'축제 적용'),run:()=>{
         const target=state.tiles.find(x=>x.name===t.name);
-        const next=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name?Math.min(5,state.festival.mult+1):2;
+        const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;if(same&&state.festival.mult>=5){addLog('황제 축제: '+t.name+'은 이미 최대 배수 ×5입니다.');return finishTurn(p);}const next=same?state.festival.mult+1:2;
         const cost=next*5000;
         if(p.gold<cost){addLog('황제 축제 금화가 부족합니다.');return finishTurn(p);}
         p.gold-=cost;state.festival={owner:p.id,tile:t.name,mult:next};addLog(p.name+' 군주가 '+t.name+'에 황제 축제 ×'+next+'를 적용했습니다.');finishTurn(p);
@@ -216,7 +216,7 @@
   }
   function startLuckChallenge(p,stage,earned){
     const bet=[5000,10000,20000][stage-1];
-    if(p.id!==window.__selectedStartFaction){const win=Math.random()<0.5;if(!win){addLog('천운 시험 실패! 누적 획득 금화를 모두 반납했습니다.');return finishTurn(p);}const gain=bet*2;dialog('천운 시험',stage+'차 성공! 계속 도전하시겠습니까?', [{label:'성공 금화 확보',run:()=>{p.gold+=earned+gain;finishTurn(p);}},{label:'다음 도전',run:()=>startLuckChallenge(p,stage+1,earned+gain)}]);return;}
+    if(p.id!==window.__selectedStartFaction){const win=Math.random()<0.5;if(!win){addLog('천운 시험 실패! 누적 획득 금화를 모두 반납했습니다.');return finishTurn(p);}const gain=[10000,20000,40000][stage-1];const total=earned+gain;addLog('AI '+p.name+' 군주가 천운 시험 '+stage+'차에 성공했습니다.');if(stage===3||Math.random()<(stage===1?0.55:0.35)){p.gold+=total;addLog('AI '+p.name+' 군주가 '+money(total)+'을 확정했습니다.');return finishTurn(p);}return startLuckChallenge(p,stage+1,total);}
     if(stage>3){p.gold+=earned;addLog('천운 시험 3연속 성공! '+money(earned)+' 획득.');return finishTurn(p);}
     const side=stage===1?'첫 번째':'두 번째';
     dialog('천운 시험 · '+side+' 도전','앞면 또는 뒷면을 선택하세요. 성공 시 '+money(bet*2)+'을 누적합니다. 한 번 실패하면 누적 금화도 전부 반납됩니다.',[
@@ -226,7 +226,8 @@
     ]);
   }
   function resolveLuck(p,stage,earned,choice){
-    const win=Math.random()<0.5;
+    const outcome=Math.random()<0.5?0:1;
+    const win=choice===outcome;
     if(!win){addLog('천운 시험 '+stage+'차 실패! 누적 금화 '+money(earned)+'까지 반납합니다.');return finishTurn(p);}
     const gain=[10000,20000,40000][stage-1];addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 누적.');
     if(stage===3){p.gold+=earned+gain;return finishTurn(p);}
@@ -240,7 +241,7 @@
       if(a===b){p.jailed=0;addLog(p.name+' 군주가 더블로 유배를 탈출했습니다.');}else{p.jailed--;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');return finishTurn(p);}
     }
     const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),steps=a+b;
-    state.lastRoll=[a,b];if(a===b){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}else p.doubles=0;const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
+    state.lastRoll=[a,b];if(a===b){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}else p.doubles=0;const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
     addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
     render();
     if(ai){setTimeout(()=>afterArrival(p),350);}else afterArrival(p);
