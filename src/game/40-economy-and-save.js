@@ -1500,6 +1500,7 @@
         return;
       }
       window.__selectedStartFaction = faction;
+      if (window.selectedScenarioId === 'monopoly' && typeof window.syncMonopolyAISelection === 'function') window.syncMonopolyAISelection(faction);
       try { if (SoundFX && typeof SoundFX.click === 'function') SoundFX.click(); } catch (err) { console.warn('faction click sound skipped:', err); }
 
       if (faction === 'YUANSHAO' && window.selectedScenarioId !== 'guandu' && window.selectedScenarioId !== 'monopoly') selectStartScenario('guandu');
@@ -1598,7 +1599,7 @@
       const confirmBtn = document.getElementById('btn-confirm-start');
       const meta = window.__GAME_FACTIONS_META[faction];
       if (!confirmBtn || !meta) return;
-      confirmBtn.textContent = `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
+      confirmBtn.textContent = window.selectedScenarioId === 'monopoly' ? `🏯 ${meta.name} (${meta.lord})로 천하유람 시작하기` : `⚔️ ${meta.name} (${meta.lord})로 천하쟁패 시작하기`;
       confirmBtn.setAttribute('aria-label', confirmBtn.textContent);
       confirmBtn.dataset.selectedFaction = faction;
     }
