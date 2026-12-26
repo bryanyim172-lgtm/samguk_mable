@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v229 · v229</title>
+  <title>삼국지 천하쟁패 261219 v230 · v230</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1495,7 +1495,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v229 · v229</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v230 · v230</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -12765,7 +12765,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
     '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function chosenAI() {
@@ -12805,7 +12805,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
     state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
-    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;
+    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
   function addLog(msg) { state.log.unshift(msg); state.log=state.log.slice(0,8); }
@@ -12834,10 +12834,15 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       cells[r*8+c]='<button type="button" class="mono-tile '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':t.type==='inn'?'객잔':'특수')+'</strong><em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
-    const playerCards=state.players.map((p,i)=>'<article class="mono-player '+(!p.alive?'dead':'')+(i===state.turn&&p.alive?' is-active':'')+'" style="--player-color:'+p.color+'"><div class="mono-player-head"><i></i><b>'+esc(p.name)+'</b><small>'+(i===state.turn&&p.alive?'현재 차례':p.alive?'생존':'탈락')+'</small></div><strong>'+money(p.gold)+'</strong><span>'+(p.alive?'위치 '+(p.pos+1)+(p.jailed?' · 유배 '+p.jailed+'턴':''):'게임에서 탈락')+'</span></article>').join('');
+    const selected=state.players.find(p=>p.id===state.selectedLordTab)||current||state.players[0];
+    const owned=selected?state.tiles.filter(t=>t.type==='land'&&t.owner===selected.id):[];
+    const levels=[0,0,0,0];
+    owned.forEach(t=>levels[t.level]++);
+    const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
+    const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
       '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join('  ·  '):'⚄  ⚄')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(state.busy||!current||current.id!==window.__selectedStartFaction?'disabled':'')+'>내 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
-      '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><div class="mono-players">'+playerCards+'</div><div class="mono-log-wrap"><div class="mono-section-title"><b>천하 소식</b><span>최근 기록</span></div><div class="mono-log">'+state.log.map((x,i)=>'<p>'+(i===0?'<b>NEW</b>':'')+esc(x)+'</p>').join('')+'</div></div></section></div>';
+      '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section></div>';
   }
   function createRoot() {
     let root=document.getElementById('monopoly-mode');
@@ -12906,6 +12911,61 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       @media(prefers-reduced-motion:reduce){.mono-board,.mono-tile{transition:none}}
       @media(max-width:360px){.mono-tile:after{width:5px;height:5px;right:2px;top:6px}.mono-board{gap:2px;padding:4px}.mono-shell{padding:6px}.mono-player{padding:5px}}
       `;
+      style.textContent += `
+      /* v230: bold tabletop miniature, larger pieces and compact lord tabs */
+      #monopoly-mode{overflow-y:auto;overflow-x:hidden;background:#17251f}
+      .mono-shell{min-height:100dvh;height:auto;padding:5px 5px 8px;gap:5px;align-items:stretch;background:radial-gradient(ellipse at 50% 10%,#54734b 0%,#294b39 56%,#172d25 100%)}
+      .mono-header{width:100%;min-height:42px;padding:5px 9px;border-width:2px;box-shadow:3px 4px 0 #101b17,0 7px 12px #07120f88}
+      .mono-brand small{font-size:8px}.mono-brand h2{font-size:18px}.mono-header-meta span{font-size:9px}
+      .mono-board-wrap{width:100%;flex:1 0 auto;display:flex;justify-content:center;align-items:center;padding:1px 3px 23px;overflow:visible;perspective:1400px}
+      .mono-board{position:relative;width:min(100%,760px);max-width:none;aspect-ratio:1/1;gap:4px;padding:9px;border:5px solid #17251f;border-radius:3px;background:linear-gradient(145deg,#d3ad69 0%,#8b6038 32%,#533923 100%);transform:perspective(1400px) rotateX(25deg) rotateY(-2deg) scale(1.035,1.12);transform-origin:50% 55%;transform-style:preserve-3d;box-shadow:0 7px 0 #a77b48,0 13px 0 #62452d,0 20px 0 #26372b,0 28px 22px #07130fbb,inset 0 0 0 3px #edcf8c}
+      .mono-board:before{inset:7px;border:2px solid #f1d18a;opacity:.85;z-index:4;pointer-events:none}
+      .mono-board:after{content:"";position:absolute;left:10px;right:-12px;bottom:-23px;height:20px;background:linear-gradient(180deg,#986b40 0%,#68452d 45%,#39291e 100%);border:3px solid #17251f;border-top:2px solid #e2bd78;transform:skewX(30deg);transform-origin:top;z-index:-1;box-shadow:7px 8px 0 #101b17}
+      .mono-tile{z-index:1;overflow:visible;border:2px solid #463b29;border-radius:2px;padding:4px 2px 3px;gap:2px;background-color:#f3dfa9;box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b,inset 0 2px 0 #fff0c7;transform:translateZ(9px);transform-style:preserve-3d}
+      .mono-tile:before{height:6px;border-bottom:2px solid #76532f;box-shadow:inset 0 2px 0 #fff0bd}
+      .mono-tile:after{content:"";position:absolute;left:3px;right:-4px;bottom:-8px;height:8px;top:auto;background:linear-gradient(180deg,#a87943,#62432b);border:1px solid #382a1d;border-top:0;clip-path:polygon(0 0,100% 0,100% 100%,0 75%);opacity:1;pointer-events:none}
+      .mono-tile:active{filter:brightness(.92);transform:translateY(2px) translateZ(5px)}
+      .mono-tile b{font-size:clamp(7px,2.1vw,13px);line-height:1.05;text-shadow:1px 1px 0 #fff1c9}
+      .mono-tile small{font-size:clamp(6px,1.55vw,9px)}
+      .mono-tile span,.mono-tile strong{font-size:clamp(5px,1.5vw,9px);line-height:1.05}
+      .mono-tile em{position:relative;z-index:3;display:flex;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:0;min-height:clamp(25px,6.8vw,39px);padding-top:2px;overflow:visible}
+      .mono-tile i.mono-token{width:clamp(18px,5.2vw,29px);height:clamp(27px,7.8vw,43px);margin-left:-8px;border:2px solid #1a241d;border-radius:3px 3px 1px 1px;clip-path:polygon(28% 0,72% 0,82% 12%,100% 23%,88% 76%,100% 100%,0 100%,12% 76%,0 23%,18% 12%);background:linear-gradient(90deg,#17251f 0 13%,transparent 13% 87%,#17251f 87%),linear-gradient(180deg,#f8dfad 0 16%,#493020 16% 22%,var(--token) 22% 70%,#d0ad68 70% 78%,#34402b 78%);box-shadow:2px 3px 0 #17251f, inset 0 0 0 1px #f3d99c;filter:drop-shadow(2px 3px 0 #17251f)}
+      .mono-tile i.mono-token:first-child{margin-left:0}
+      .mono-tile i.mono-token:before{left:31%;top:3%;width:38%;height:16%;background:linear-gradient(90deg,#6d4a2c,#f3d69b 35% 65%,#6d4a2c);clip-path:polygon(0 70%,25% 0,75% 0,100% 70%,80% 100%,20% 100%);box-shadow:0 2px 0 #39291d}
+      .mono-tile i.mono-token:after{right:-1px;top:27%;width:32%;height:48%;background:linear-gradient(90deg,#e6ca83,#9e793f);clip-path:polygon(0 0,100% 18%,100% 100%,0 82%);box-shadow:-2px 0 #493320}
+      .mono-tile i.mono-token span{position:absolute;left:0;right:0;bottom:2px;color:#fff4d4;font:900 clamp(8px,2vw,11px)/1 monospace;text-align:center;text-shadow:1px 1px #17251f;white-space:nowrap}
+      .mono-token-wei{filter:drop-shadow(2px 3px 0 #17251f) hue-rotate(8deg)}
+      .mono-token-wu{filter:drop-shadow(2px 3px 0 #17251f) saturate(1.3)}
+      .mono-token-yuanshao{filter:drop-shadow(2px 3px 0 #17251f) hue-rotate(25deg)}
+      .mono-center{z-index:1;overflow:visible;border:3px solid #493522;border-radius:2px;background:linear-gradient(145deg,#a8c783,#628c57 72%,#426b48);box-shadow:inset 0 0 0 4px #d9e5a5,0 6px 0 #8b653b,0 11px 0 #4b3525,5px 16px 0 #17251f;transform:translateZ(8px) scaleY(1.08)}
+      .mono-center:before{top:5%;width:46%;height:30%;background:linear-gradient(90deg,#6c4529 0 12%,#e0c78a 12% 88%,#6c4529 88%),linear-gradient(180deg,#ead49d,#8e6840);clip-path:polygon(50% 0,100% 34%,93% 100%,7% 100%,0 34%);filter:drop-shadow(5px 7px 0 #26372b)}
+      .mono-seal{position:relative;z-index:2}
+      .mono-bottom{width:100%;max-width:760px;margin:-3px auto 0;gap:3px;padding:0 2px}
+      .mono-section-title{color:#f6e8bc}.mono-section-title b{font-size:11px}.mono-section-title span{font-size:8px;color:#d9e5a5}
+      .mono-lord-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+      .mono-lord-tab{min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 3px;background:#263b30;border:2px solid #15251f;border-bottom-width:4px;border-radius:2px;color:#f6e8bc;box-shadow:2px 3px 0 #101b17;font-family:monospace}
+      .mono-lord-tab i{width:8px;height:8px;flex:0 0 auto;background:var(--player-color);border:1px solid #f5e8bf}
+      .mono-lord-tab b{font-size:clamp(9px,2.4vw,12px);white-space:nowrap}
+      .mono-lord-tab small{font-size:7px;color:#d7c48d;white-space:nowrap}
+      .mono-lord-tab.is-selected{background:#f0d18b;color:#392b1c;border-color:#fff0bd;box-shadow:0 0 0 1px #8e6336,2px 3px 0 #101b17}
+      .mono-lord-tab.is-selected small{color:#704c2b}
+      .mono-lord-tab.is-turn:not(.is-selected){border-bottom-color:#e5b65f}
+      .mono-lord-tab.is-dead{opacity:.45;filter:grayscale(1)}
+      .mono-lord-detail{display:flex;flex-direction:column;gap:3px;padding:5px 7px;background:#f1e1b6;border:2px solid #17251f;box-shadow:3px 4px 0 #101b17;color:#3b3020}
+      .mono-lord-summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .mono-lord-summary strong{font:900 10px monospace}.mono-lord-summary>b{font:900 11px monospace;color:#8b4b24}
+      .mono-lord-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+      .mono-lord-stats span{font:8px/1.25 monospace;color:#705b3b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .mono-lord-stats b{color:#3a3427}
+      .mono-owned-list{display:flex;flex-wrap:wrap;gap:3px}
+      .mono-owned-list span{font:7px monospace;padding:2px 4px;background:#e2c98e;border:1px solid #b99a5d;color:#493a27}
+      .mono-owned-list span b{color:#7b3b28}
+      .mono-log-wrap{display:none!important}
+      @media(min-width:700px){.mono-board{width:min(100%,760px)}.mono-header,.mono-bottom{width:min(100%,760px)}}
+      @media(max-width:480px){.mono-shell{padding:4px 3px 6px;gap:4px}.mono-board-wrap{padding:0 2px 19px}.mono-board{gap:3px;padding:7px;transform:perspective(1100px) rotateX(23deg) rotateY(-2deg) scale(1.04,1.13)}.mono-tile{box-shadow:0 4px 0 #a47b45,0 7px 0 #68482d,1px 10px 0 #26372b,inset 0 2px 0 #fff0c7}.mono-tile em{min-height:clamp(23px,6.2vw,31px)}.mono-tile i.mono-token{width:clamp(17px,5vw,23px);height:clamp(25px,7.2vw,34px);margin-left:-7px}.mono-lord-tab{gap:2px;padding:4px 1px}.mono-lord-tab b{font-size:9px}.mono-lord-tab small{font-size:6px}}
+      @media(max-width:360px){.mono-lord-tabs{gap:2px}.mono-lord-tab{flex-direction:column;padding:3px 1px}.mono-lord-tab i{display:none}.mono-lord-stats span{font-size:7px}}
+      @media(prefers-reduced-motion:reduce){.mono-board,.mono-tile{transition:none}}
+`;
       document.head.appendChild(style);
     }
   }
@@ -13126,6 +13186,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
   window.__monopolyManage=manageProperties;
+  window.__monopolySelectLord=id=>{if(state.players.some(p=>p.id===id)){state.selectedLordTab=id;render();}};
   window.__monopolyTileInfo=i=>{
     const t=state.tiles[i];if(!t)return;
     let body='';
@@ -13159,7 +13220,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v229</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v230</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -13398,7 +13459,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v229', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v230', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
