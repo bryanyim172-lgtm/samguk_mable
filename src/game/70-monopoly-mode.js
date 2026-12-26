@@ -64,10 +64,19 @@
       '</div><p class="text-[10px] text-[#6b5b4b]">선택한 AI 수에 따라 2~4인으로 진행합니다. 플레이어 군주는 AI 목록에서 자동 제외됩니다.</p>';
     desc.insertAdjacentElement('afterend',wrap);
   }
+  function syncAISelection(playerId) {
+    const checks=Array.from(document.querySelectorAll('[data-monopoly-ai]'));
+    checks.forEach(x=>{if(x.value===playerId)x.checked=false;});
+    if(!checks.some(x=>x.checked)){
+      const fallback=checks.find(x=>x.value!==playerId);
+      if(fallback)fallback.checked=true;
+    }
+  }
   function showStartControls(scenario) {
     ensureControls();
     const picker=document.getElementById('monopoly-ai-picker');
     if(picker) picker.classList.toggle('hidden',scenario!=='monopoly');
+    if(scenario==='monopoly')syncAISelection(window.__selectedStartFaction||'SHU');
     const yuan=document.getElementById('btn-pick-YUANSHAO');
     if(yuan) yuan.classList.toggle('hidden',scenario!=='guandu' && scenario!=='monopoly');
     const intro=document.querySelector('#start-modal .text-center p');
@@ -260,7 +269,8 @@
   }
   window.startMonopolyGame=finishGameStart;
   window.showMonopolyStartControls=showStartControls;
-  window.getMonopolyAISelection=chosenAI;
+  window.syncMonopolyAISelection=syncAISelection;
+  window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
   window.__monopolyTileInfo=i=>{const t=state.tiles[i];if(t.type==='land'){const owner=t.owner?LORDS.find(x=>x.id===t.owner).name:'무주 성';dialog(t.name,esc(t.region)+' · '+owner+' · '+['땅','소성','중성','대성'][t.level]+'<br>통행료 '+money(rentFor(t)),[{label:'확인',run:render}]);}};
   window.__monopolyExit=()=>{state.active=false;const root=document.getElementById('monopoly-mode');if(root)root.classList.add('hidden');document.querySelectorAll('#app-shell > header,#app-shell > section,#app-shell > footer').forEach(x=>x.style.visibility='');const log=document.getElementById('game-log-panel');if(log)log.style.visibility='';const start=document.getElementById('start-modal');if(start){start.classList.remove('hidden');start.style.display='flex';}showStartControls(window.selectedScenarioId);};
