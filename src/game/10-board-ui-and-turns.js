@@ -407,6 +407,21 @@
         if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('error', '게임 시작 중단: 메타데이터 초기화가 완료되지 않았습니다.');
         return;
       }
+      if (window.selectedScenarioId === 'monopoly') {
+        const aiIds = typeof window.getMonopolyAISelection === 'function'
+          ? window.getMonopolyAISelection().filter(id => id !== chosenFaction)
+          : [];
+        if (aiIds.length < 1 || aiIds.length > 3) {
+          alert('함께 플레이할 AI 군주를 1~3명 선택하십시오.');
+          return;
+        }
+        if (typeof window.startMonopolyGame === 'function') {
+          window.startMonopolyGame(chosenFaction, aiIds);
+          return;
+        }
+        if (typeof window.__mobileDiagLog === 'function') window.__mobileDiagLog('error', '천하유람 모듈을 찾을 수 없습니다.');
+        return;
+      }
       startBackgroundMusic();
 
       showWorldLoading('천하의 지형을 펼치는 중');
