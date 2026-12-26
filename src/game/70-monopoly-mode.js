@@ -212,7 +212,7 @@
     const cards=[
       ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
       ['조정의 특별 공납',()=>{pay(p,15000);}],
-      ['천리마를 얻었다',()=>{const old=p.pos;p.pos=tileIndex(p.pos+4);if(p.pos<old)p.gold+=SALARY;addLog('천리마를 타고 네 칸 전진합니다.');}],
+      ['천리마를 얻었다',()=>{const old=p.pos;p.pos=tileIndex(p.pos+4);if(p.pos<old)p.gold+=SALARY;addLog('천리마를 타고 네 칸 전진합니다.');return true;}],
       ['통행세 면제',()=>{p.gold+=10000;addLog('통행세 면제 은전을 10,000금화로 환급받았습니다.');}],
       ['유배 탈출',()=>{p.jailed=0;addLog('천명패로 유배지에서 탈출했습니다.');}],
       ['풍년',()=>{p.gold+=30000;addLog('풍년으로 30,000금화를 얻었습니다.');}],
@@ -220,8 +220,8 @@
       ['국고 환급',()=>{p.gold+=state.pot;state.pot=0;addLog('국고 환급금을 받았습니다.');}]
     ];
     const card=cards[Math.floor(Math.random()*cards.length)];
-    if(p.id!==window.__selectedStartFaction){card[1]();return finishTurn(p);}
-    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{card[1]();render();finishTurn(p);}}]);
+    if(p.id!==window.__selectedStartFaction){const moved=card[1]();if(moved){afterArrival(p);return;}return finishTurn(p);}
+    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved){afterArrival(p);return;}finishTurn(p);}}]);
   }
   function festival(p){
     const owned=state.tiles.map((t,i)=>({t,i})).filter(x=>x.t.type==='land'&&x.t.owner===p.id);
