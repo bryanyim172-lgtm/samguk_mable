@@ -22,7 +22,7 @@
     {type:'land',name:'소패',region:'서주'},
     {type:'card',name:'천명패'},
     {type:'land',name:'양양',region:'형주'},
-    {type:'tax',name:'조정 공납',amount:10000},
+    {type:'tax',name:'조정 공납',amount:15000},
     {type:'land',name:'강릉',region:'형주'},
     {type:'festival',name:'황제 축제'},
     {type:'land',name:'성도',region:'촉'},
@@ -199,7 +199,7 @@
       }
     } else if(t.type==='tax'){pay(p,t.amount);addLog('조정 공납 '+money(t.amount)+' 납부.');}
     else if(t.type==='fund'){p.gold+=state.pot;addLog(p.name+' 군주가 국고 환급 '+money(state.pot)+'을 받았습니다.');state.pot=0;}
-    else if(t.type==='island'){p.jailed=2;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
+    else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
     else if(t.type==='card') drawCard(p);
     else if(t.type==='festival') festival(p);
     else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);if(p.id!==window.__selectedStartFaction){if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);return;}dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
@@ -270,7 +270,7 @@
     } else {a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6);}
     const steps=a+b;
     state.lastRoll=[a,b];
-    if(a===b&&!escapedJail){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}
+    if(a===b&&!escapedJail){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=3;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}
     else {p.doubles=0;state.pendingDouble=false;}
     const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
     addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
