@@ -1,5 +1,6 @@
 
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+    :root { --game-art-frame-size: 96px; }
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -65,7 +66,8 @@
     }
     #board-transform-layer {
       transform-origin: 0 0;
-      will-change: transform;
+      /* 확대 시 저해상도 합성 레이어가 고정되는 현상을 피하고 현재 배율로 다시 래스터화한다. */
+      will-change: auto;
       position: absolute;
       top: 0;
       left: 0;
@@ -533,6 +535,31 @@
       border-color: #3b2818 !important;
       box-shadow: inset 0 0 0 2px rgba(197,160,89,.7), 0 12px 32px rgba(0,0,0,.35);
     }
+    #gameover-details { text-align: left; max-height: 48dvh; overflow-y: auto; padding-right: 3px; }
+    .gameover-total-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 14px; }
+    .gameover-total-card { min-width:0; padding:9px 7px; border:1px solid #c5a059; border-radius:11px; background:linear-gradient(145deg,#fffaf0,#f0e3c8); display:flex; flex-direction:column; gap:4px; }
+    .gameover-total-card span { color:#786550; font-size:10px; font-weight:800; }
+    .gameover-total-card b { color:#3a2e23; font-family:serif; font-size:13px; overflow-wrap:anywhere; }
+    .gameover-section-heading { margin:13px 0 7px; color:#6b4219; font-family:serif; font-weight:900; font-size:12px; letter-spacing:.03em; }
+    .gameover-stat-panel { border:1px solid #d7c5a5; border-radius:11px; padding:9px; background:rgba(255,253,248,.88); margin-bottom:7px; }
+    .gameover-section-title { display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:900; color:#3a2e23; padding-bottom:6px; border-bottom:1px solid #e5d8bf; }
+    .gameover-section-title b { color:#94651e; }
+    .gameover-city-list { display:flex; flex-wrap:wrap; gap:5px; padding-top:7px; }
+    .gameover-city-chip { display:inline-flex; gap:4px; align-items:center; border:1px solid #e1d2b7; background:#f8f1e4; color:#51402d; border-radius:7px; padding:4px 6px; font-size:10px; }
+    .gameover-city-chip b { color:#9a6700; }
+    .gameover-general-list { display:flex; flex-direction:column; gap:5px; }
+    .gameover-general-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:6px 7px; background:#f8f1e4; border-radius:7px; color:#3a2e23; font-size:10px; }
+    .gameover-general-row > b { color:#8b5e1a; white-space:nowrap; }
+    .gameover-duel-record { color:#6b5b4b; white-space:nowrap; font-size:9px; }
+    @media (max-width: 520px) {
+      #gameover-modal { padding:10px; }
+      #gameover-modal > div { padding:14px !important; gap:10px !important; }
+      #gameover-details { max-height:48dvh; }
+      .gameover-total-card { padding:8px 6px; }
+      .gameover-total-card b { font-size:12px; }
+      .gameover-general-row { gap:5px; font-size:9px; }
+      .gameover-duel-record { font-size:8px; }
+    }
     @media (max-width: 520px) {
       #modal-card { max-height: 88dvh; }
       #modal-card > div:first-child { padding: 11px 12px; }
@@ -567,7 +594,7 @@
     #mobile-diagnostics .md-info { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px; }
     #mobile-diagnostics .md-cell { min-width:0; padding:7px; border-radius:7px; background:#f3ecdf; overflow-wrap:anywhere; }
     #mobile-diagnostics .md-cell b { display:block; color:#72552c; font-size:10px; margin-bottom:2px; }
-    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-overflow-scrolling:touch; }
+    #mobile-diagnostics .md-logs { overflow:auto; min-height:90px; padding:8px 10px 12px; background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere; overflow:visible !important; max-height:none; -webkit-overflow-scrolling:touch; }
     #mobile-diagnostics .md-log { padding:4px 0; border-bottom:1px solid rgba(255,255,255,.09); }
     #mobile-diagnostics .md-log.error { color:#ff9b91; }
     #mobile-diagnostics .md-log.warn { color:#ffd27d; }
@@ -628,6 +655,57 @@
       text-shadow: 0 1px 2px rgba(247,239,211,.96), 0 0 3px rgba(247,239,211,.85);
     }
     #board-grid .worldmap-road-cell .road-connectivity-art { display: none; }
+    /* 관도대전 전용 전략 거점은 일반 가도와 구분되는 작은 표식으로 표시한다. */
+    #board-grid .worldmap-road-cell[data-strategic-type]::after {
+      content: "";
+      position: absolute;
+      right: 1px;
+      top: 1px;
+      z-index: 4;
+      width: clamp(11px, 34%, 19px);
+      height: clamp(11px, 34%, 19px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(70,48,29,.78);
+      border-radius: 50%;
+      background: #f7e8bd;
+      color: #55351d;
+      font-family: "Noto Serif KR",serif;
+      font-size: clamp(7px, 2.2vw, 10px);
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 0 1px 2px rgba(35,25,15,.45);
+      pointer-events: none;
+    }
+    #board-grid .worldmap-road-cell[data-strategic-type="gate"]::after { content: "關"; background:#f5d7a2; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="port"]::after { content: "津"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    #board-grid .worldmap-road-cell[data-strategic-type="supply-depot"]::after { content: "糧"; background:#e8d8b5; color:#713f12; border-color:#713f12; }
+    #board-grid .worldmap-road-cell[data-strategic-type="battlefield"]::after { content: "戰"; background:#f2d2c9; color:#7f1d1d; border-color:#7f1d1d; }
+    #board-grid .worldmap-road-cell[data-strategic-type="river-crossing"]::after { content: "橋"; background:#d8edf0; color:#164e63; border-color:#164e63; }
+    /* 관도대전 거점은 빌드 시 원본에서 실분할한 PNG만 출력한다. */
+    #board-grid .worldmap-road-cell[data-strategic-art]::before { display:none !important; }
+    #board-grid .worldmap-road-cell[data-strategic-art]::after { display:none !important; }
+    /* 공통 게임 아트 표시 규격: 96×96 CSS px(논리 dp), 원본 비율 유지 */
+    .game-art-frame {
+      width:var(--game-art-frame-size) !important;
+      height:var(--game-art-frame-size) !important;
+      object-fit:contain !important;
+      object-position:center center;
+      image-rendering:auto !important;
+    }
+    #board-grid .worldmap-road-cell .strategic-point-art {
+      position:absolute !important; left:50% !important; top:50% !important;
+      width:160px !important;
+      height:160px !important;
+      max-width:none !important; max-height:none !important;
+      margin:0 !important;
+      z-index:8 !important; pointer-events:none; display:block !important;
+      image-rendering:auto !important;
+      transform:translate(calc(-50% + var(--strategic-point-offset-x, 0px)),calc(-50% + var(--strategic-point-offset-y, 0px))) var(--strategic-point-rotation, rotate(0deg)) !important;
+      transform-origin:center center;
+    }
+    #board-grid .worldmap-road-cell[data-route-type="mountain"]::before { filter: sepia(.82) saturate(1.8) hue-rotate(340deg) brightness(.78) contrast(1.15); }
     /* v113: 이동 가능 표시는 길 타일의 사각 테두리 대신 기존 작은 단계 배지로 전달.
    개별 셀의 그림자 테두리가 연속형 SVG 가도를 가리지 않도록 한다. */
     #board-grid .worldmap-road-cell.tile-reach-glow,
@@ -901,26 +979,28 @@
 /* v132: 모션 감소 설정에서는 성 깃발도 정지 상태로 표시한다. */
 @media (prefers-reduced-motion: reduce) { .castle-atlas-flag-cloth { animation:none !important; } }
 
-/* v133: 성 정보는 본영 중앙의 단일 화면고정 크기 라벨로 통합한다. */
+/* v207: 성 레이블은 기준좌표의 1×1 타일 안에 표시한다. */
 #board-grid .map-tile .castle-info-label {
-  position:absolute; left:50%; top:50%; z-index:70;
-  display:flex; flex-direction:column; align-items:center; gap:2px;
-  width:max-content; max-width:180px; padding:4px 7px 5px;
-  border:1px solid rgba(83,58,31,.82); border-radius:6px;
-  background:rgba(31,27,22,.9); color:#fff4d6;
-  box-shadow:0 2px 7px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
-  pointer-events:none; white-space:nowrap;
-  transform:translate(-50%,-50%) scale(var(--map-inverse-scale,1));
-  transform-origin:center center;
+  position:absolute; inset:0; z-index:70;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  box-sizing:border-box; width:100%; height:100%; max-width:100%; padding:1px;
+  border:1px solid rgba(83,58,31,.82); border-radius:3px;
+  background:rgba(31,27,22,.88); color:#fff4d6;
+  box-shadow:0 1px 3px rgba(0,0,0,.45);
+  pointer-events:none; overflow:hidden; white-space:normal;
 }
-#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:5px; }
-#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 16px; width:16px; height:18px; }
+#board-grid .castle-info-stars {
+  flex:0 0 auto; font-size:9px; font-weight:1000; line-height:1; letter-spacing:0;
+  text-align:center; text-shadow:0 1px 1px rgba(0,0,0,.95);
+}
+#board-grid .castle-info-name-row { display:flex; align-items:center; justify-content:center; gap:1px; width:100%; min-width:0; min-height:12px; }
+#board-grid .castle-info-flag { position:relative; display:inline-block; flex:0 0 7px; width:7px; height:9px; }
 #board-grid .castle-info-flag::before {
-  content:''; position:absolute; left:2px; top:0; width:2px; height:18px;
+  content:''; position:absolute; left:1px; top:0; width:1px; height:9px;
   background:#e8d7ad; box-shadow:1px 0 1px rgba(0,0,0,.45);
 }
 #board-grid .castle-info-flag i {
-  position:absolute; left:4px; top:1px; width:12px; height:9px;
+  position:absolute; left:2px; top:1px; width:5px; height:5px;
   background:var(--castle-flag-color,#a8967c);
   clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);
   border:1px solid rgba(255,255,255,.5);
@@ -928,22 +1008,13 @@
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));
 }
 #board-grid .castle-info-city {
-  max-width:145px; overflow:hidden; text-overflow:ellipsis;
-  color:#fff1c7; font-family:serif; font-size:14px; font-weight:950; line-height:1.15;
-  text-shadow:0 1px 2px #000,0 0 3px #000;
+  display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:clip;
+  color:#fff1c7; font-family:serif; font-size:11px; font-weight:950; line-height:1.05;
+  text-align:center; text-shadow:0 1px 1px #000;
 }
-#board-grid .castle-info-detail { display:block; font-weight:850; line-height:1.1; text-shadow:0 1px 2px #000; }
-#board-grid .castle-info-lord { color:#e8d6ae; font-size:11px; }
-#board-grid .castle-info-troops {
-  margin-top:1px; padding:2px 6px; border-radius:4px;
-  background:rgba(10,10,10,.78); color:#ffe08a; font-size:12px;
-  border:1px solid rgba(255,224,138,.45);
-}
-#board-grid.zoom-far .castle-info-label { padding:3px 6px; }
-#board-grid.zoom-far .castle-info-detail { display:none !important; }
-#board-grid.zoom-far .castle-info-city { font-size:14px !important; }
+#board-grid .castle-info-detail { display:block; max-width:100%; overflow:hidden; font-weight:850; line-height:1; text-align:center; text-shadow:0 1px 1px #000; }
+#board-grid .castle-info-lord { color:#e8d6ae; font-size:10px; line-height:1.05; }
 @media (prefers-reduced-motion:reduce) { #board-grid .castle-info-flag i { animation:none !important; } }
-
 
 /* v134 background music controls */
 .music-control-panel {
@@ -960,3 +1031,128 @@
   box-shadow: 0 8px 24px rgba(45,34,24,.28);
 }
 .music-control-panel input[type="range"] { min-width: 0; }
+
+
+/* v205: 시작 화면 통합 진단 버튼과 확실한 모바일 스크롤 */
+#mobile-diagnostics {
+  position:fixed !important; top:50% !important; left:50% !important;
+  right:auto !important; bottom:auto !important; transform:translate(-50%,-50%);
+  display:none; flex-direction:column; width:min(94vw,460px) !important;
+  height:min(82dvh,700px); max-height:88dvh !important; min-height:0;
+  z-index:10000 !important; overflow:hidden !important;
+  border:3px solid #392817 !important; border-radius:5px !important;
+  background:linear-gradient(180deg,#fbf4e4 0%,#e8d8b8 100%) !important;
+  box-shadow:0 0 0 100vmax rgba(20,13,7,.52),inset 0 0 0 2px #d5ae60,inset 0 0 0 5px #76512a,0 14px 42px rgba(20,13,7,.58) !important;
+  color:#30271d; user-select:text; -webkit-user-select:text;
+}
+#mobile-diagnostics.open { display:flex !important; }
+#mobile-diagnostics .md-head {
+  position:relative; z-index:2; flex:0 0 auto; min-height:46px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:10px 12px; font-size:12px;
+  background:linear-gradient(90deg,#263b2c,#40583c 52%,#263b2c) !important;
+  border-bottom:2px solid #c5a059; color:#fff2cf;
+}
+#mobile-diagnostics .md-head strong { font-family:'Noto Serif KR',serif; letter-spacing:.02em; }
+#mobile-diagnostics .md-actions {
+  display:flex; flex:0 0 auto; flex-wrap:wrap; gap:6px;
+  padding:9px 10px; background:#eee2ca; border-bottom:1px solid #c7ad7d;
+}
+#mobile-diagnostics button {
+  min-height:34px; border:2px solid #76512a; border-radius:3px; padding:7px 10px;
+  background:linear-gradient(180deg,#fff9e9,#dfc99e); color:#392817;
+  font-weight:800; box-shadow:inset 1px 1px 0 #fff,0 2px 0 #76512a;
+  touch-action:manipulation;
+}
+#mobile-diagnostics .md-head button {
+  border-color:#bda36f; background:#405b43; color:#fff3cf; box-shadow:none;
+}
+#mobile-diagnostics .md-scroll-area {
+  /* 고정 헤더 아래 본문만 스크롤되도록 flex 자식의 최소 높이를 해제 */
+  display:block; flex:1 1 0% !important; height:0 !important;
+  min-height:0 !important; max-height:none !important;
+  overflow-x:hidden !important; overflow-y:auto !important;
+  padding:0 0 12px; overscroll-behavior-y:contain; touch-action:pan-y;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#9a7544 #e8dcc4;
+}
+#mobile-diagnostics .md-info {
+  display:grid; grid-template-columns:1fr 1fr; flex:0 0 auto;
+  gap:6px; padding:10px;
+}
+#mobile-diagnostics .md-cell {
+  min-width:0; padding:8px; border:1px solid #c7ad7d; border-radius:3px;
+  background:rgba(255,251,239,.88); font-size:11px; overflow-wrap:anywhere;
+}
+#mobile-diagnostics .md-cell b { display:block; color:#76512a; font-size:10px; margin-bottom:3px; }
+#mobile-diagnostics .md-logs {
+  min-height:110px; padding:9px 11px 13px; font-size:10px; line-height:1.55;
+  background:#211f1b; color:#e8e1d5; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+#mobile-diagnostics .md-log { padding:5px 0; border-bottom:1px solid rgba(255,255,255,.09); }
+#mobile-diagnostics .md-log.error { color:#ff9b91; }
+#mobile-diagnostics .md-log.warn { color:#ffd27d; }
+#mobile-diagnostics-toggle {
+  display:block !important; position:fixed !important; right:12px; bottom:12px;
+  z-index:10001 !important; padding:9px 13px !important;
+  border:2px solid #c5a059 !important; border-radius:4px !important;
+  background:linear-gradient(180deg,#40583c,#263b2c) !important;
+  color:#fff2cf !important; font-size:11px !important; font-weight:900 !important;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.24),0 3px 0 #21180f,0 5px 12px rgba(0,0,0,.28) !important;
+}
+/* 시작 화면 하단의 진단 진입 버튼: 목재·금장 테두리와 픽셀식 각진 장식 */
+#start-diagnostics-open {
+  display:flex; width:fit-content; max-width:100%; margin:0 auto;
+  align-items:center; justify-content:center; gap:9px;
+  min-height:38px; padding:6px 13px;
+  border:2px solid #76512a; border-radius:3px;
+  background:linear-gradient(180deg,#40583c 0%,#263b2c 100%);
+  color:#fff0c8; font-family:'Noto Serif KR',serif; font-size:11px;
+  font-weight:900; letter-spacing:.03em; image-rendering:pixelated;
+  box-shadow:inset 0 0 0 1px #c5a059, inset 0 1px 0 rgba(255,255,255,.18),
+    0 3px 0 #392817, 0 4px 7px rgba(45,34,24,.2);
+  transition:transform .08s ease,filter .08s ease;
+}
+#start-diagnostics-open .start-diagnostics-mark {
+  display:inline-grid; place-items:center; flex:0 0 21px;
+  width:21px; height:21px; border:1px solid #c5a059;
+  background:#ead6a8; color:#263b2c; font:900 14px/1 monospace;
+  box-shadow:2px 2px 0 #76512a;
+}
+#start-diagnostics-open .start-diagnostics-title { white-space:nowrap; }
+#start-diagnostics-open .start-diagnostics-hint {
+  padding-left:8px; border-left:1px solid rgba(197,160,89,.65);
+  color:#dfc58b; font:700 8px/1.2 monospace; letter-spacing:.08em;
+  white-space:nowrap;
+}
+#start-diagnostics-open:active {
+  transform:translateY(2px); filter:brightness(1.12);
+  box-shadow:inset 0 0 0 1px #c5a059, 0 1px 0 #392817;
+}
+#start-diagnostics-open:focus-visible { outline:2px solid #c5a059; outline-offset:3px; }
+@media (max-width:380px) {
+  #start-diagnostics-open { gap:7px; padding:6px 10px; }
+  #start-diagnostics-open .start-diagnostics-hint { font-size:7px; padding-left:6px; }
+}
+@media (max-width:360px) {
+  #mobile-diagnostics { width:96vw !important; height:84dvh; max-height:90dvh !important; }
+  #mobile-diagnostics .md-info { padding:8px; gap:5px; }
+  #mobile-diagnostics .md-cell { padding:6px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #mobile-diagnostics, #mobile-diagnostics-toggle, #start-diagnostics-open { scroll-behavior:auto; transition:none !important; }
+}
+
+/* v207: rebuild standalone output with the current version metadata. */
+
+/* v208: rebuild standalone output with adjusted castle label typography. */
+
+/* v209: castle entrance count follows castle footprint area. */
+
+/* v210: generate connected adjacent castle entrances by footprint area. */
+/* v211: keep castle entrances outside neighboring castle buffers. */
+
+/* v212: rebuild standalone output with same-city entrance routing enabled. */
+
+/* v213: fix stale entrance reservation map reference. */
+
+/* v214: default background music is disabled to preserve external mobile audio. */

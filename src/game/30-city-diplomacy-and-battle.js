@@ -35,7 +35,8 @@
               recalcCityGrade(city);
               recalculateRoadCorridors(false);
               SoundFX.win();
-              addLog(`🚩 ${FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🚩 ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              if (checkVictoryOrElimination()) return;
               renderAll();
               openFriendlyCityModal(city, tile);
             }
@@ -138,13 +139,16 @@
             action: () => {
               const newCityTroops = parseInt(document.getElementById('slider-city-troops').value, 10);
               const newCityGold = parseInt(document.getElementById('slider-city-gold').value, 10);
+              const previousGrade = city.level;
+              const previousTroops = city.troops;
+              const previousGold = city.gold;
               city.troops = newCityTroops;
               pF.troops = totalTroops - newCityTroops;
               city.gold = newCityGold;
               pF.gold = totalGold - newCityGold;
               recalcCityGrade(city);
               SoundFX.coin();
-              addLog(`🏰 [${city.name} ★${city.level}] 재배분 완료 (성지 병사 ${city.troops.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥)`, 'text-[#166534] font-bold', state.playerFaction);
+              addLog(`🏰 <b>[성 자원 재배치]</b> [${city.name}] 병력 ${previousTroops.toLocaleString()}→${city.troops.toLocaleString()}명 · 금고 ${previousGold.toLocaleString()}→${city.gold.toLocaleString()}냥 · 등급 ★${previousGrade}→★${city.level}`, 'text-[#166534] font-bold', state.playerFaction);
               endTurn();
             }
           }
@@ -186,12 +190,32 @@
     /* ----------------------------------------------------------------------------
        9-4. 적군 성지 도착
        ---------------------------------------------------------------------------- */
+    function openAlliedCityTransitModal(city, tile) {
+      state.phase = 'MODAL';
+      const ownerKey = city.owner;
+      const ownerMeta = window.__GAME_FACTIONS_META[ownerKey] || { name:'동맹군', lord:'' };
+      const zoneLabel = getZonePartLabel(tile);
+      openModal(
+        `동맹 영지 · ${city.name} (★${city.level})`,
+        `${ownerMeta.name}의 ${zoneLabel}을(를) 통과합니다.`,
+        `
+          <div class="p-3 rounded-xl bg-[#eff6ff] border border-[#1e40af]/40 space-y-2">
+            <div class="font-black text-[#1e40af]">🤝 동맹 진영 통행</div>
+            <div class="text-[11px] text-[#3a2e23]">같은 진영의 군주가 보유한 성입니다. 통행료 없이 자유롭게 통과하며, 동맹군의 성과 병력은 공격하거나 가져갈 수 없습니다.</div>
+            <div class="flex justify-between text-[11px]"><span>성주</span><b>${ownerMeta.name} (${ownerMeta.lord || '군주'})</b></div>
+            <div class="flex justify-between text-[11px]"><span>주둔 병력</span><b>${city.troops.toLocaleString()}명</b></div>
+          </div>
+        `,
+        [{ label:'🤝 무료 통행', cls:'imperial-seal-btn font-black', action:() => endTurn() }]
+      );
+    }
+
     function openEnemyCityModal(city, tile) {
       state.phase = 'MODAL';
       const pKey = state.playerFaction;
       const defKey = city.owner;
       const pF = state.factions[pKey];
-      const defMeta = FACTIONS_META[defKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const toll = calculateToll(city);
       const strat = getStrategistInfo(pKey);
       const zoneLabel = getZonePartLabel(tile);
@@ -250,7 +274,7 @@
             action: () => {
               if (!tryPayCityToll(pKey, city)) return;
               SoundFX.coin();
-              addLog(`💰 ${FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
+              addLog(`💰 ${window.__GAME_FACTIONS_META[pKey].name}가 [${city.name}] 성지에 통행료 ${toll.toLocaleString()}냥을 납부했습니다. (성지 금고 귀속)`, 'text-[#3a2e23]', pKey);
               endTurn();
             }
           },
@@ -272,25 +296,57 @@
 
     function triggerBetrayal(victimKey, captorKey, city) {
       const candidates = state.generals.filter(g => g.faction === victimKey && !g.isLord && g.hp > 0);
-      const targetList = candidates.length > 0 ? candidates : state.generals.filter(g => g.faction === victimKey && g.hp > 0);
-
       SoundFX.bad();
-      if (targetList.length > 0) {
-        const traitor = targetList[Math.floor(Math.random() * targetList.length)];
-        traitor.faction = captorKey;
-        const vName = FACTIONS_META[victimKey].name;
-        const cName = FACTIONS_META[captorKey].name;
-        addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수가 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
+
+      if (candidates.length > 0) {
+        // 병사 0명·통행료 부족 상황에서는 휘하 장수 한 명만 이탈합니다.
+        const traitor = candidates[Math.floor(Math.random() * candidates.length)];
+        const wasLastGeneral = candidates.length === 1;
+        const vName = window.__GAME_FACTIONS_META[victimKey].name;
+        const cName = window.__GAME_FACTIONS_META[captorKey].name;
+
+        if (getFactionGeneralCount(captorKey) >= MAX_FACTION_GENERALS) {
+          traitor.faction = null;
+          traitor.isLord = false;
+          addLog(`💔 <b>[배신 발생 · 재야]</b> 병사 0명·금화 부족으로 ${vName}의 <b>[${traitor.name}]</b> 장수 한 명이 이탈했으나, ${cName}의 장수 정원이 가득 차 재야로 떠났습니다.`, 'text-[#991b1b] font-bold', victimKey);
+        } else {
+          traitor.faction = captorKey;
+          traitor.isLord = false;
+          addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수 한 명이 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
+        }
+
+        // 마지막 휘하 장수까지 이탈한 경우에만 군주 세력을 멸망 처리합니다.
+        // 보유 성의 수는 멸망 판정에 사용하지 않습니다.
+        const victimFaction = state.factions[victimKey];
+        const factionEliminated = wasLastGeneral && victimFaction && !victimFaction.eliminated;
+        if (factionEliminated) {
+          victimFaction.eliminated = true;
+          addLog(`🏳️ <b>[세력 멸망]</b> ${vName}은(는) 병사와 금화가 모두 바닥난 상황에서 마지막 휘하 장수 [${traitor.name}]까지 이탈하여 세력이 멸망했습니다. 보유 성의 수와 관계없이 군주 세력이 해체되었습니다.`, 'text-[#991b1b] font-black', victimKey);
+        }
 
         if (victimKey === state.playerFaction) {
+          const resultText = traitor.faction === captorKey
+            ? `<b>${traitor.name}</b> 장수 한 명이 ${cName} 진영으로 배신하여 넘어갔습니다.`
+            : `<b>${traitor.name}</b> 장수 한 명이 배신했지만, ${cName}의 장수 정원이 가득 차 재야로 떠났습니다.`;
+          const playerResult = factionEliminated
+            ? `${resultText}<br><br><b class="text-[#991b1b]">휘하 마지막 장수마저 이탈하여 세력이 멸망했습니다.</b>`
+            : resultText;
           openModal(
-            '진퇴양난 · 장수 배신!',
-            `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없어 휘하 장수가 적에게 투항했습니다.`,
-            `<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium"><b>${traitor.name}</b> 장수가 ${cName} 진영으로 배신하여 넘어갔습니다.</div>`,
+            factionEliminated ? '세력 멸망 · 마지막 장수 이탈' : '진퇴양난 · 장수 배신!',
+            `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없어 휘하 장수 한 명이 이탈했습니다.`,
+            `<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">${playerResult}</div>`,
             [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => endTurn() }]
           );
           return;
         }
+      } else if (victimKey === state.playerFaction) {
+        openModal(
+          '진퇴양난 · 투항할 장수 없음',
+          `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없습니다.`,
+          '<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">배신할 수 있는 휘하 장수가 없어 그대로 턴을 종료합니다.</div>',
+          [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => endTurn() }]
+        );
+        return;
       }
       endTurn();
     }
@@ -322,11 +378,11 @@
       openEnemyCityModal(city, state.tiles[pF.pos]);
     }
 
-    function resolveStratagemExecution(attKey, defKey, stratId, city) {
+    function resolveStratagemExecution(attKey, defKey, stratId, city, options = {}) {
       const attF = state.factions[attKey];
       const defF = state.factions[defKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const item = STRATAGEM_CATALOG.find(s => s.id === stratId);
@@ -343,7 +399,7 @@
         return;
       }
 
-      const canDefReflect = (defKey !== state.playerFaction) || isItemToggleOn('reflect');
+      const canDefReflect = !options.skipDefense && ((defKey !== state.playerFaction) || isItemToggleOn('reflect'));
       const reflectIdx = canDefReflect ? defF.stratagems.indexOf('reflect') : -1;
       if (reflectIdx !== -1) {
         defF.stratagems.splice(reflectIdx, 1);
@@ -354,7 +410,7 @@
         return;
       }
 
-      const canDefCounter = (defKey !== state.playerFaction) || isItemToggleOn('counter');
+      const canDefCounter = !options.skipDefense && ((defKey !== state.playerFaction) || isItemToggleOn('counter'));
       const counterIdx = canDefCounter ? defF.stratagems.indexOf('counter') : -1;
       if (counterIdx !== -1) {
         defF.stratagems.splice(counterIdx, 1);
@@ -373,16 +429,18 @@
     function applyDebuffStratagem(winnerKey, loserKey, stratId, city, mult) {
       const winF = state.factions[winnerKey];
       const loseF = state.factions[loserKey];
-      const winMeta = FACTIONS_META[winnerKey];
-      const loseMeta = FACTIONS_META[loserKey];
+      const winMeta = window.__GAME_FACTIONS_META[winnerKey];
+      const loseMeta = window.__GAME_FACTIONS_META[loserKey];
 
       if (stratId === 'ambush') {
         const rate = Math.min(0.55, 0.30 * mult);
         if (city && city.troops > 0) {
-          const dmg = Math.max(150, Math.round(city.troops * rate));
-          city.troops = Math.max(0, city.troops - dmg);
+          const beforeTroops = city.troops;
+          const dmg = Math.min(beforeTroops, Math.max(150, Math.round(beforeTroops * rate)));
+          city.troops = Math.max(0, beforeTroops - dmg);
           recalcCityGrade(city);
-          addLog(`🏹 복병계 매복 기습으로 [${city.name}] 성지 수비병 ${dmg.toLocaleString()}명을 섬멸했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`🏹 <b>${strategistName}의 복병계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 (${dmg.toLocaleString()}명 감소)`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           const dmg = Math.max(150, Math.round(loseF.troops * rate));
           loseF.troops = Math.max(0, loseF.troops - dmg);
@@ -391,10 +449,12 @@
       } else if (stratId === 'plot') {
         const rate = Math.min(0.65, 0.25 * mult);
         if (city && city.troops > 0) {
-          const dmg = Math.round(city.troops * rate);
-          city.troops = Math.max(0, city.troops - dmg);
+          const beforeTroops = city.troops;
+          const dmg = Math.min(beforeTroops, Math.round(beforeTroops * rate));
+          city.troops = Math.max(0, beforeTroops - dmg);
           recalcCityGrade(city);
-          addLog(`🔥 이간계로 [${city.name}] 주둔 병력 ${dmg.toLocaleString()}명이 붕괴했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`🔥 <b>${strategistName}의 이간계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 (${dmg.toLocaleString()}명 와해)`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           const dmg = Math.round(loseF.troops * rate);
           loseF.troops = Math.max(0, loseF.troops - dmg);
@@ -402,18 +462,30 @@
         }
       } else if (stratId === 'steal') {
         const rate = Math.min(0.55, 0.22 * mult);
-        const stolen = Math.min(loseF.gold, Math.max(800, Math.round(loseF.gold * rate)));
-        loseF.gold -= stolen;
+        const treasury = city ? city.gold : loseF.gold;
+        const stolen = Math.min(treasury, Math.max(800, Math.round(treasury * rate)));
+        const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+        if (city) {
+          const beforeGold = city.gold;
+          city.gold = Math.max(0, city.gold - stolen);
+          recalcCityGrade(city);
+          addLog(`💰 <b>${strategistName}의 금화 탈취</b>로 [${city.name}] 성 금고에서 ${stolen.toLocaleString()}냥을 탈취했습니다. (금고 ${beforeGold.toLocaleString()}→${city.gold.toLocaleString()}냥 · ★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
+        } else {
+          loseF.gold = Math.max(0, loseF.gold - stolen);
+          addLog(`💰 <b>${strategistName}의 금화 탈취</b>로 ${loseMeta.name} 군주 금화 ${stolen.toLocaleString()}냥을 빼앗았습니다.`, 'text-[#b8862d] font-bold', winnerKey);
+        }
         winF.gold += stolen;
-        addLog(`💰 금고 탈취로 ${loseMeta.name}에서 금화 ${stolen.toLocaleString()}냥을 약탈했습니다!`, 'text-[#b8862d] font-bold', winnerKey);
       } else if (stratId === 'chain') {
         const targetTroops = city ? city.troops : loseF.troops;
         const dmg = Math.round(targetTroops * Math.min(0.55, 0.25 * mult));
         if (city) {
+          const beforeTroops = city.troops;
+          const beforeGold = city.gold;
           city.troops = Math.max(0, city.troops - dmg);
           city.gold = Math.max(0, Math.round(city.gold * 0.75));
           recalcCityGrade(city);
-          addLog(`⛓️ 연환계 화염으로 [${city.name}] 병력 ${dmg.toLocaleString()}명 및 금고 피해를 입혔습니다! (현재 ★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
+          const strategistName = getStrategistInfo(winnerKey).name || winMeta.lord || winMeta.name;
+          addLog(`⛓️ <b>${strategistName}의 연환계</b>로 [${city.name}] 병력 ${beforeTroops.toLocaleString()}→${city.troops.toLocaleString()}명 · 금고 ${beforeGold.toLocaleString()}→${city.gold.toLocaleString()}냥 (★${city.level})`, 'text-[#b8862d] font-bold', winnerKey);
         } else {
           loseF.troops = Math.max(0, loseF.troops - dmg);
           addLog(`⛓️ 연환계 화염으로 병력 ${dmg.toLocaleString()}명 피해를 입혔습니다!`, 'text-[#b8862d] font-bold', winnerKey);
@@ -484,7 +556,7 @@
             <div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/45">
               <div class="text-[10px] text-[#991b1b] font-black">적군 방어 대표 장수</div>
               <div class="flex justify-between items-center mt-1">
-                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${FACTIONS_META[defKey].name})</span>
+                <span class="font-royal text-sm font-black text-[#2d2218]">${defGen.name} Lv.${defGen.level} (${window.__GAME_FACTIONS_META[defKey].name})</span>
                 <span class="text-xs text-[#991b1b] font-black">유효무력 ${defEff} · 체력 ${defGen.hp}/${defGen.maxHp}</span>
               </div>
               <div class="text-[11px] text-[#5c4d3c] mt-0.5">기본무력 ${defGen.str} · 지력 ${defGen.int} · 무기: ${getWeaponName(defGen.weapon)}</div>
@@ -504,7 +576,7 @@
 
     function openPlayerDefenseDuelModal(aiKey, aiGen, city) {
       state.phase = 'MODAL';
-      const aiMeta = FACTIONS_META[aiKey];
+      const aiMeta = window.__GAME_FACTIONS_META[aiKey];
       const aiF = state.factions[aiKey];
       const aiEff = getEffectiveStrength(aiGen);
       const mySubs = state.generals.filter(g => g.faction === state.playerFaction && !g.isLord && g.hp > 0);
@@ -550,7 +622,7 @@
             label: '일기토 포기 (통행료 면제)',
             cls: 'bg-[#e7dcc4] hover:bg-[#d8c9ab] text-[#2d2218] border border-[#c5a059] font-bold',
             action: () => {
-              addLog(`🏳️ ${FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
+              addLog(`🏳️ ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 일기토를 포기하고 ${aiMeta.name}의 통행료를 면제해주었습니다.`, 'text-[#5c4d3c]');
               endTurn();
             }
           }
@@ -783,8 +855,8 @@
 
     function playDuelClimaxSequence(attGen, defGen, onComplete) {
       state.phase = 'MODAL';
-      const attMeta = FACTIONS_META[attGen.faction] || FACTIONS_META.SHU;
-      const defMeta = FACTIONS_META[defGen.faction] || FACTIONS_META.WEI;
+      const attMeta = window.__GAME_FACTIONS_META[attGen.faction] || window.__GAME_FACTIONS_META.SHU;
+      const defMeta = window.__GAME_FACTIONS_META[defGen.faction] || window.__GAME_FACTIONS_META.WEI;
       const wName = getWeaponName(attGen.weapon);
       const weaponPhrase = wName !== '없음' ? `<b>[${wName}]</b>을(를) 휘두르며` : '기합과 함께';
 
@@ -881,8 +953,8 @@
     }
 
     function renderDuelVersusCard(leftGen, leftFactionKey, rightGen, rightFactionKey, leftWon, troopDeltaText, leftBefore, rightBefore, leftExpGain, rightExpGain) {
-      const lMeta = FACTIONS_META[leftFactionKey];
-      const rMeta = FACTIONS_META[rightFactionKey];
+      const lMeta = window.__GAME_FACTIONS_META[leftFactionKey];
+      const rMeta = window.__GAME_FACTIONS_META[rightFactionKey];
 
       const buildSide = (side, gen, meta, won, before) => {
         const b = before || captureDuelSnapshot(gen);
@@ -1161,24 +1233,38 @@
        9-7. 총공격 (공성전) 시스템
        ---------------------------------------------------------------------------- */
     function resolveNeutralLordConquest(defKey, attKey) {
-      if (!NEUTRAL_FACTION_META[defKey]) return;
+      // 중립 군주는 움직이지 않으며, 소속된 모든 성을 잃었을 때만 멸망합니다.
+      if (typeof isNeutralLordFaction !== 'function' || !isNeutralLordFaction(defKey)) return;
       const remainingCities = state.cities.filter(c => c.owner === defKey).length;
-      if (remainingCities > 0) {
-        addLog(`🛡️ <b>[중립 군주 수성]</b> ${FACTIONS_META[defKey].name}은(는) 아직 ${remainingCities}개 성을 보유하고 있어 항복하지 않았습니다.`, 'text-[#0f766e] font-bold', attKey);
-        return;
-      }
+      if (remainingCities > 0) return;
+
       const neutral = state.factions[defKey];
-      if (neutral) neutral.eliminated = true;
-      const surrendered = state.generals.filter(g => g.faction === defKey && g.hp > 0);
-      surrendered.forEach(g => { g.faction = attKey; g.loyalty = Math.max(55, Number(g.loyalty) || 0); });
-      addLog(`🏳️ <b>[중립 군주 멸망]</b> ${FACTIONS_META[defKey].lord}의 모든 성이 함락되어 세력이 멸망했습니다. 생존 장수 ${surrendered.length}명이 ${FACTIONS_META[attKey].name}에 투항했습니다!`, 'text-[#166534] font-bold', attKey);
+      if (!neutral || neutral.eliminated) return;
+      neutral.eliminated = true;
+
+      // 군주 본인은 투항 대상에서 제외하고, 생존 휘하 장수만 각자 개별 투항 처리합니다.
+      const surrendered = state.generals.filter(g => g.faction === defKey && !g.isLord && g.hp > 0);
+      if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
+      surrendered.forEach(gen => {
+        gen.faction = null;
+        state.pendingSurrenderQueue.push({
+          generalId: gen.id,
+          sourceKey: defKey,
+          targetKeys: [attKey],
+          targetIndex: 0
+        });
+      });
+
+      const neutralName = window.__GAME_FACTIONS_META[defKey]?.name || defKey;
+      const captorName = window.__GAME_FACTIONS_META[attKey]?.name || attKey;
+      addLog(`🏳️ <b>[중립 군주 세력 멸망]</b> ${neutralName}의 모든 성이 점령당했습니다. 생존 휘하 장수 ${surrendered.length}명이 ${captorName}에 한 명씩 개별 투항을 요청합니다.`, 'text-[#166534] font-bold', attKey);
     }
 
     function executeSiege(attKey, city) {
       const defKey = city.owner;
       const attF = state.factions[attKey];
-      const attMeta = FACTIONS_META[attKey];
-      const defMeta = FACTIONS_META[defKey];
+      const attMeta = window.__GAME_FACTIONS_META[attKey];
+      const defMeta = window.__GAME_FACTIONS_META[defKey];
       const attStrat = getStrategistInfo(attKey);
       const defStrat = getStrategistInfo(defKey);
       const involvesPlayer = (attKey === state.playerFaction || defKey === state.playerFaction);
@@ -1255,6 +1341,7 @@
         recordBattleOutcome(defKey, false);
 
         addLog(`🏰 <b>[공성 승리!]</b> ${attMeta.name}가 [${city.name} ★${city.level}]을(를) 점령! (적 수비 ${Math.round(defLossRate * 100)}% 손실 -${defLoss.toLocaleString()}명 / 아군 비례 손실 -${attLoss.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥 승계)`, 'text-[#166534] font-bold', attKey);
+        if (checkVictoryOrElimination()) return;
 
         if (involvesPlayer) {
           const isPlayerWin = (attKey === state.playerFaction);

@@ -129,9 +129,36 @@ function createWarlords190MapDefinition(tiles, cities, scenarioId) {
   };
 }
 
+function createGuandu200MapDefinition(tiles, cities, scenarioId) {
+  const source = GUANDU_200_MAP;
+  if (!Array.isArray(tiles) || tiles.length !== source.nodes.length) {
+    throw new Error('Guandu 200 map tile count does not match its independent node graph.');
+  }
+  const indexToNodeId = {}, nodeIdToIndex = {};
+  const nodes = source.nodes.map((node, index) => {
+    indexToNodeId[index] = node.id;
+    nodeIdToIndex[node.id] = index;
+    return { ...node, legacyIndex:index };
+  });
+  const cityEntities = cities.map(city => ({
+    id:city.id, nodeId:indexToNodeId[city.centerIdx], name:city.name,
+    owner:city.owner || null, isCapital:Boolean(city.isCapital), level:Number(city.level)||1,
+    width:Number(city.width)||null, height:Number(city.height)||null, span:Number(city.span)||null
+  }));
+  return {
+    schemaVersion:1, id:source.id, scenarioId, size:{...source.size},
+    terrain:{...source.terrain,cells:source.terrain.cells.map(cell=>({...cell,animationTags:(cell.animationTags||[]).slice()}))},
+    nodes,
+    edges:source.edges.map(edge=>({...edge,geometry:{...edge.geometry,start:{...edge.geometry.start},control:{...edge.geometry.control},end:{...edge.geometry.end}}})),
+    cities:cityEntities, facilities:(source.facilities||[]).map(facility=>({...facility})),
+    decor:source.decor.map(item=>({...item})), artDataUri:source.artDataUri||'', artUrl:source.artUrl||'',
+    legacy:{indexToNodeId,nodeIdToIndex}
+  };
+}
+
 const WORLD_MAP_SCENARIO_REGISTRY = {
   warlords: { mapId: 'map-warlords-190-v1', build: createWarlords190MapDefinition },
-  guandu: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
+  guandu: { mapId: 'map-guandu-200-v2', build: createGuandu200MapDefinition },
   redcliffs: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition },
   three: { mapId: 'map-warlords-legacy-v1', build: createLegacyWarlordsMapDefinition }
 };

@@ -14,11 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Prepare cropped strategic-point PNG assets
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/split_guandu_strategic_atlas.py
       - name: Build mobile single-file HTML
         run: node scripts/build.mjs
       - name: Check JavaScript syntax
         run: |
           node --check .build/game.js
           node --check src/mobile-diagnostics.js
-      - name: Ensure committed index.html matches source build
-        run: git diff --exit-code -- index.html

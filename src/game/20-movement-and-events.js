@@ -90,7 +90,11 @@
         ctx.shadowOffsetX = 1;
         ctx.shadowOffsetY = 1;
       }
-      if (flip) {
+      if (factionKey === 'YUANSHAO' && img.naturalWidth >= 160 && img.naturalHeight >= 160) {
+        const column = frame % 4;
+        const row = (facing === 'left' ? 2 : 0) + Math.floor(frame / 4);
+        ctx.drawImage(img, column * 40, row * 40, 40, 40, left, top, drawWidth, drawHeight);
+      } else if (flip) {
         ctx.translate(x, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(img, -drawWidth / 2, top, drawWidth, drawHeight);
@@ -110,7 +114,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ['SHU', 'WEI', 'WU'].forEach(key => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(key => {
         const faction = state.factions[key];
         if (!faction || faction.eliminated) return;
         if (activeRoadMarch && activeRoadMarch.factionKey === key) return;
@@ -186,13 +190,13 @@
       const movingFaction = state.factions[factionKey];
       if (!movingFaction || movingFaction.isNeutralLord || movingFaction.canMove === false) {
         if (movingFaction && movingFaction.isNeutralLord) {
-          addLog(`🛡️ [중립 군주 수비] ${FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
+          addLog(`🛡️ [중립 군주 수비] ${window.__GAME_FACTIONS_META[factionKey].lord}은(는) 자발적으로 행군하지 않습니다.`, 'text-[#0f766e] font-bold', factionKey);
         }
         return;
       }
       state.phase = 'MOVING';
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       let remaining = steps;
       if (state.cameraFollow) centerCameraOnTile(f.pos, false);
       renderAll();
@@ -331,7 +335,7 @@
         if (!t) return '';
         if (t.type === 'city' || t.cityApproach) {
           const c = getCityByTile(t);
-          const ownerTag = c.owner ? `${FACTIONS_META[c.owner].short}나라` : '중립';
+          const ownerTag = c.owner ? `${window.__GAME_FACTIONS_META[c.owner].short}나라` : '중립';
           return `${t.name} ★${c.level} (${ownerTag} · ${getZonePartLabel(t)})`;
         }
         if (t.type === 'facility') return `${t.name} (특수 시설)`;
@@ -409,9 +413,10 @@
 
       if (checkVictoryOrElimination()) return;
 
+      let monthlyGrowthReport = null;
       const currentKey = state.turnOrder[state.turnIndex];
       const currentF = state.factions[currentKey];
-      const currentMeta = FACTIONS_META[currentKey];
+      const currentMeta = window.__GAME_FACTIONS_META[currentKey];
 
       if (state.hasDoubleBonus && currentF && !currentF.eliminated && currentF.illDays <= 0) {
         state.hasDoubleBonus = false;
@@ -455,6 +460,16 @@
         if ((state.day - 1) % 15 === 0) {
           process15DaySettlement();
         }
+        if ((state.day - 1) % 30 === 0) {
+          const ledger = state.monthlyGrowthLedger || createMonthlyGrowthLedger(Math.max(1, state.day - 30));
+          monthlyGrowthReport = {
+            startDay: ledger.startDay || Math.max(1, state.day - 30),
+            endDay: state.day - 1,
+            cityEntries: JSON.parse(JSON.stringify(ledger.cityEntries || {})),
+            factionTotals: JSON.parse(JSON.stringify(ledger.factionTotals || {}))
+          };
+          state.monthlyGrowthLedger = createMonthlyGrowthLedger(state.day);
+        }
       }
 
       for (let i = 1; i <= state.turnOrder.length; i++) {
@@ -469,10 +484,24 @@
 
       const activeKey = state.turnOrder[state.turnIndex];
       const activeF = state.factions[activeKey];
-      const meta = FACTIONS_META[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
 
       renderAll();
       centerCameraOnActive(false);
+
+      if (monthlyGrowthReport) {
+        state.phase = 'MODAL';
+        playMonthlyGrowthPresentation(monthlyGrowthReport, activeKey);
+        return;
+      }
+      continueActiveFactionTurn(activeKey);
+    }
+
+    function continueActiveFactionTurn(activeKey) {
+      const activeF = state.factions[activeKey];
+      const meta = window.__GAME_FACTIONS_META[activeKey];
+      if (!activeF || !meta || activeF.eliminated) return;
+      state.phase = 'TURN_ENDING';
 
       if (activeF.illDays > 0) {
         activeF.illDays -= 1;
@@ -486,6 +515,8 @@
       state.phase = 'IDLE';
       renderAll();
 
+      if (processPendingSurrenderOffers()) return;
+
       if (activeKey === state.playerFaction) {
         autoSaveGame();
         updateCenterStatus(`${meta.name} (${meta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
@@ -497,6 +528,110 @@
           }
         }, 850);
       }
+    }
+
+    function createMonthlyGrowthLedger(startDay) {
+      return { startDay: Number(startDay) || 1, cityEntries: {}, factionTotals: {} };
+    }
+
+    function playMonthlyGrowthPresentation(report, activeKey) {
+      const entries = Object.values(report.cityEntries || {}).sort((a, b) => String(a.cityName).localeCompare(String(b.cityName), 'ko'));
+
+      const showSummary = () => {
+        const factionKeys = Array.from(new Set([...(state.turnOrder || []), ...Object.keys(state.factions || {})]))
+          .filter(key => {
+            const faction = state.factions[key];
+            return faction && !isNeutralLordFaction(key) && !faction.isNeutralLord;
+          });
+        const cards = factionKeys.map(key => {
+          const faction = state.factions[key];
+          const meta = window.__GAME_FACTIONS_META[key] || { name: key, lord: '' };
+          const cities = state.cities.filter(city => city.owner === key);
+          const getCitySizeValue = city => {
+            const footprint = Number(city.width || 0) * Number(city.height || 0);
+            return footprint > 0 ? footprint : Number(city.span || 0);
+          };
+          const large = cities.filter(city => {
+            const size = getCitySizeValue(city);
+            return size >= 9 || (Number(city.width || 0) * Number(city.height || 0) === 0 && size === 3);
+          }).length;
+          const small = cities.filter(city => getCitySizeValue(city) > 0 && getCitySizeValue(city) <= 2).length;
+          const medium = Math.max(0, cities.length - large - small);
+          const totalGold = faction.gold + cities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
+          const totalTroops = faction.troops + cities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
+          const generalCount = getFactionGeneralCount(key);
+          const delta = (report.factionTotals && report.factionTotals[key]) || {};
+          const goldGain = Number(delta.gold || 0);
+          const troopGain = Number(delta.troops || 0);
+          const defeated = faction.eliminated;
+          return '<section class="p-3 rounded-xl bg-[#fffdf8] border border-[#cbb99b] space-y-2">' +
+            '<div class="flex items-center justify-between gap-2"><b class="text-sm text-[#2d2218]">' + meta.name + (meta.lord ? ' (' + meta.lord + ')' : '') + '</b>' +
+            (defeated ? '<span class="text-[10px] font-black text-[#991b1b]">멸망</span>' : '') + '</div>' +
+            '<div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">' +
+            '<div class="flex justify-between"><span>보유 성</span><b>' + cities.length + '개</b></div>' +
+            '<div class="flex justify-between"><span>장수</span><b>' + generalCount + '/10명</b></div>' +
+            '<div class="flex justify-between"><span>총 금화</span><b class="text-[#9a6700]">' + totalGold.toLocaleString() + '냥</b></div>' +
+            '<div class="flex justify-between"><span>총 병력</span><b class="text-[#166534]">' + totalTroops.toLocaleString() + '명</b></div>' +
+            '<div class="flex justify-between"><span>정산 금화 증감</span><b class="text-[#9a6700]">+' + goldGain.toLocaleString() + '냥</b></div>' +
+            '<div class="flex justify-between"><span>정산 병력 증감</span><b class="text-[#166534]">+' + troopGain.toLocaleString() + '명</b></div>' +
+            '</div><div class="border-t border-[#e5d8bf] pt-1.5 flex justify-between text-[10px] text-[#6b5b4b]">' +
+            '<span>대성 ' + large + '</span><span>중성 ' + medium + '</span><span>소성 ' + small + '</span></div></section>';
+        }).join('');
+
+        openModal('📜 30일 성장 결산', '제' + report.startDay + '일 ~ 제' + report.endDay + '일 · 중립 군주 제외 세력 현황', 
+          '<div class="space-y-2 max-h-[58vh] overflow-y-auto pr-1">' + (cards || '<p class="text-sm text-center">표시할 세력이 없습니다.</p>') + '</div>',
+          [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => { closeModal(); continueActiveFactionTurn(activeKey); } }]);
+      };
+
+      let cityTimer = null;
+      const showCity = index => {
+        if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
+        if (index >= entries.length) {
+          showSummary();
+          return;
+        }
+        const entry = entries[index];
+        const meta = window.__GAME_FACTIONS_META[entry.ownerKey] || { name: '중립', lord: '중립' };
+        const lordName = meta.lord || meta.name || '중립';
+        const flagColors = { SHU:'#16a34a', WEI:'#2563eb', WU:'#dc2626' };
+        const flagColor = flagColors[entry.ownerKey] || '#9ca3af';
+        const heading = (index + 1) + '/' + entries.length;
+        const levelUp = Number(entry.endLevel) > Number(entry.startLevel);
+        const beforeHtml = '<div class="space-y-2">' +
+          '<div class="text-center rounded-lg px-2 py-1.5 bg-[#30291f] text-[#f7e8c5] border border-[#9b7845]">' +
+          '<div class="text-[10px] tracking-widest text-[#d8bd83]">MONTHLY GROWTH · ' + (index + 1) + ' / ' + entries.length + '</div>' +
+          '<div class="flex items-center justify-center gap-2 text-base font-black font-royal">' +
+          '<span aria-hidden="true" style="display:inline-block;color:' + flagColor + ';font-size:18px;line-height:1">⚑</span>' +
+          '<span>' + entry.cityName + '</span><span class="text-xs text-[#d8bd83]">· ' + lordName + '</span></div></div>' +
+          '<div class="grid grid-cols-2 gap-2 items-stretch">' +
+          '<section class="min-w-0 p-2 rounded-xl bg-[#eee6d8] border border-[#cbb99b] space-y-2">' +
+          '<div class="text-center text-xs font-black text-[#786550] border-b border-[#cbb99b] pb-1">변경 전</div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="text-sm text-[#4b5563]">LV.' + entry.startLevel + '</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.startGold).toLocaleString() + '냥</b></div>' +
+          '<div class="rounded-lg bg-white/75 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.startTroops).toLocaleString() + '명</b></div></section>' +
+          '<section id="monthly-growth-after" class="min-w-0 p-2 rounded-xl bg-[#fff4d2] border border-[#c5a059] space-y-2 opacity-0 transition-opacity duration-500">' +
+          '<div class="text-center text-xs font-black text-[#8a5b13] border-b border-[#dfc27e] pb-1">변경 후</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">성 등급</div><b class="block text-sm text-[#9a6700]">LV.' + entry.endLevel + '</b>' +
+          (levelUp ? '<span class="inline-block mt-0.5 text-[9px] font-black text-[#b45309] animate-pulse">★ 등급 상승!</span>' : '') + '</div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">💰 성 금고</div><b class="block text-[12px] text-[#7c5b19] break-words">' + Number(entry.endGold).toLocaleString() + '냥</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedGold || 0).toLocaleString() + '냥</span></div>' +
+          '<div class="rounded-lg bg-white/85 p-2 text-center"><div class="text-[10px] text-[#786550]">⚔️ 주둔 병력</div><b class="block text-[12px] text-[#245b39] break-words">' + Number(entry.endTroops).toLocaleString() + '명</b><span class="block text-[10px] font-black text-[#166534]">+' + Number(entry.addedTroops || 0).toLocaleString() + '명</span></div></section>' +
+          '</div></div>';
+        openModal('🌱 30일 성지 성장', heading, beforeHtml, [
+          { label: '다음 성으로 스킵', cls: 'imperial-seal-btn font-bold', action: () => {
+            if (cityTimer) { clearTimeout(cityTimer); cityTimer = null; }
+            closeModal();
+            showCity(index + 1);
+          } }
+        ]);
+        cityTimer = setTimeout(() => {
+          const afterPanel = document.getElementById('monthly-growth-after');
+          if (afterPanel) { afterPanel.classList.remove('opacity-0'); afterPanel.classList.add('opacity-100'); }
+          cityTimer = setTimeout(() => { cityTimer = null; showCity(index + 1); }, 2000);
+        }, 1000);
+      };
+
+      if (entries.length === 0) showSummary();
+      else showCity(0);
     }
 
     function processDailyGeneralRecovery() {
@@ -523,6 +658,8 @@
 
     function process15DaySettlement() {
       SoundFX.coin();
+      if (!state.monthlyGrowthLedger || typeof state.monthlyGrowthLedger !== 'object') state.monthlyGrowthLedger = createMonthlyGrowthLedger(Math.max(1, state.day - 15));
+      const monthlyLedger = state.monthlyGrowthLedger;
       addLog(`📜 <b>[${state.day - 1}일차 정기 결산]</b> 성지 규모·등급 성장률에 따라 병력과 금화가 증식하고 군주에게 배당금이 지급됩니다!`, 'text-[#b8862d] font-bold');
 
       const dividendByFaction = Object.keys(state.factions).reduce((acc, key) => { acc[key] = 0; return acc; }, { SHU: 0, WEI: 0, WU: 0 });
@@ -531,6 +668,9 @@
         if (!city.owner) return;
         const info = getCityGrowthInfo(city);
         const rate = info.totalRate / 100;
+        const beforeGold = city.gold;
+        const beforeTroops = city.troops;
+        const beforeLevel = city.level;
         const ownerF = state.factions[city.owner];
         if (!ownerF || ownerF.eliminated) return;
         const sealMult = (ownerF.treasures.includes('t_seal') ? 1.3 : 1.0) + ((Array.isArray(ownerF.replicas) && ownerF.replicas.includes('r_seal') && Math.random() < 0.70) ? 0.18 : 0);
@@ -541,34 +681,231 @@
         city.gold += addGold;
         recalcCityGrade(city);
 
+        const cityEntry = monthlyLedger.cityEntries[city.id] || (monthlyLedger.cityEntries[city.id] = {
+          cityId: city.id, cityName: city.name, ownerKey: city.owner, citySpan: city.span,
+          startGold: beforeGold, startTroops: beforeTroops, startLevel: beforeLevel,
+          endGold: city.gold, endTroops: city.troops, endLevel: city.level,
+          addedGold: 0, addedTroops: 0
+        });
+        cityEntry.cityName = city.name;
+        cityEntry.ownerKey = city.owner;
+        cityEntry.citySpan = city.span;
+        cityEntry.endGold = city.gold;
+        cityEntry.endTroops = city.troops;
+        cityEntry.endLevel = city.level;
+        cityEntry.addedGold += addGold;
+        cityEntry.addedTroops += addTroops;
+        const factionGrowth = monthlyLedger.factionTotals[city.owner] || (monthlyLedger.factionTotals[city.owner] = { gold: 0, troops: 0 });
+        factionGrowth.gold += addGold;
+        factionGrowth.troops += addTroops;
+
         const dividend = Math.round(200 * city.level * sealMult);
         ownerF.gold += dividend;
         if (dividendByFaction[city.owner] === undefined) dividendByFaction[city.owner] = 0;
         dividendByFaction[city.owner] += dividend;
       });
 
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      (state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU']).forEach(fKey => {
         const f = state.factions[fKey];
         if (f && !f.eliminated && dividendByFaction[fKey] > 0) {
-          addLog(`💰 <b>[결산 배당]</b> ${FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
+          addLog(`💰 <b>[결산 배당]</b> ${window.__GAME_FACTIONS_META[fKey].name} 군주가 영지 결산 배당금 <b>+${dividendByFaction[fKey].toLocaleString()}냥</b>을 수령했습니다.`, 'text-[#b8862d]', fKey);
         }
+      });
+      Object.keys(dividendByFaction).forEach(fKey => {
+        const dividend = Number(dividendByFaction[fKey] || 0);
+        if (dividend <= 0) return;
+        const factionGrowth = monthlyLedger.factionTotals[fKey] || (monthlyLedger.factionTotals[fKey] = { gold: 0, troops: 0 });
+        factionGrowth.gold += dividend;
       });
       processGeneralLoyalty();
     }
 
+    function processPendingSurrenderOffers() {
+      if (!Array.isArray(state.pendingSurrenderQueue)) state.pendingSurrenderQueue = [];
+      while (state.pendingSurrenderQueue.length > 0) {
+        const offer = state.pendingSurrenderQueue[0];
+        const gen = state.generals.find(g => g.id === offer.generalId);
+        if (!gen || gen.hp <= 0 || gen.faction) {
+          state.pendingSurrenderQueue.shift();
+          continue;
+        }
+
+        while (offer.targetIndex < offer.targetKeys.length) {
+          const targetKey = offer.targetKeys[offer.targetIndex];
+          const targetFaction = state.factions[targetKey];
+          if (!targetFaction || targetFaction.eliminated) {
+            offer.targetIndex += 1;
+            continue;
+          }
+
+          const currentCount = getFactionGeneralCount(targetKey);
+          if (currentCount >= MAX_FACTION_GENERALS) {
+            addLog(`🏮 <b>[정원 초과 · 재야 복귀]</b> ${window.__GAME_FACTIONS_META[targetKey]?.name || targetKey}는 휘하 장수 정원(${MAX_FACTION_GENERALS}명)을 모두 채워 ${gen.name}을(를) 받아들이지 못했습니다.`, 'text-[#786550]');
+            offer.targetIndex += 1;
+            continue;
+          }
+
+          if (targetKey === state.playerFaction) {
+            const sourceName = window.__GAME_FACTIONS_META[offer.sourceKey]?.name || '이탈 세력';
+            const targetName = window.__GAME_FACTIONS_META[targetKey]?.name || '플레이어 세력';
+            const wasLord = Boolean(gen.isLord);
+            const title = wasLord ? '군주의 투항' : '장수의 투항';
+            const body = `
+              <div class="flex items-center gap-3 p-3 rounded-xl bg-[#fffdf8] border border-[#c5a059]">
+                <div class="shrink-0">${getGeneralPortraitSvg(gen)}</div>
+                <div class="min-w-0">
+                  <div class="font-black text-base text-[#2d2218]">${gen.name}</div>
+                  <div class="text-xs text-[#786550]">${sourceName} 출신 · ${wasLord ? '패전 군주' : '휘하 장수'} · 무력 ${gen.str} · 지력 ${gen.int}</div>
+                  <div class="text-xs text-[#166534] mt-1">현재 휘하 장수 ${getFactionGeneralCount(targetKey)}/${MAX_FACTION_GENERALS}</div>
+                </div>
+              </div>
+              <p class="text-sm text-[#4a3f35] mt-3">${sourceName}의 ${wasLord ? '군주' : '장수'} ${gen.name}이(가) ${targetName}에 투항을 청했습니다. 받아들이시겠습니까?</p>`;
+            state.phase = 'MODAL';
+            openModal(title, '투항은 인물별로 개별 결정합니다.', body, [
+              { label: '투항 수락', cls: 'imperial-seal-btn font-bold', action: () => {
+                if (getFactionGeneralCount(targetKey) >= MAX_FACTION_GENERALS) {
+                  gen.faction = null;
+                  gen.isLord = false;
+                  state.pendingSurrenderQueue.shift();
+                  addLog(`🏮 <b>[정원 초과 · 재야 복귀]</b> ${gen.name}은(는) 투항 대기 중 정원이 가득 차 재야로 돌아갔습니다.`, 'text-[#786550]');
+                } else {
+                  gen.faction = targetKey;
+                  gen.isLord = false;
+                  gen.loyalty = Math.max(50, Number(gen.loyalty) || 80);
+                  state.pendingSurrenderQueue.shift();
+                  addLog(`🤝 <b>[투항 수락]</b> ${gen.name}이(가) ${window.__GAME_FACTIONS_META[targetKey].name}에 합류했습니다.`, 'text-[#166534] font-bold', targetKey);
+                }
+                closeModal();
+                renderAll();
+                autoSaveGame();
+                resumeTurnAfterSurrenderQueue();
+              }},
+              { label: '거절', cls: 'bg-[#e7dcc4] text-[#3a2e23] font-bold', action: () => {
+                offer.targetIndex += 1;
+                addLog(`📜 <b>[투항 거절]</b> ${window.__GAME_FACTIONS_META[targetKey].name}가 ${gen.name}의 투항을 거절했습니다.`, 'text-[#786550]', targetKey);
+                closeModal();
+                resumeTurnAfterSurrenderQueue();
+              }}
+            ]);
+            return true;
+          }
+
+          const accept = Math.random() < 0.55;
+          if (accept) {
+            gen.faction = targetKey;
+            gen.isLord = false;
+            gen.loyalty = Math.max(50, Number(gen.loyalty) || 80);
+            state.pendingSurrenderQueue.shift();
+            addLog(`🤝 <b>[AI 투항 수락]</b> ${gen.name}이(가) ${window.__GAME_FACTIONS_META[targetKey].name}에 합류했습니다.`, 'text-[#166534] font-bold', targetKey);
+            break;
+          }
+          addLog(`📜 <b>[AI 투항 거절]</b> ${window.__GAME_FACTIONS_META[targetKey].name}가 ${gen.name}의 투항을 거절했습니다.`, 'text-[#786550]', targetKey);
+          offer.targetIndex += 1;
+        }
+
+        if (state.pendingSurrenderQueue[0] === offer) {
+          gen.faction = null;
+          gen.isLord = false;
+          state.pendingSurrenderQueue.shift();
+          addLog(`🏮 <b>[재야 복귀]</b> ${gen.name}이(가) 받아주는 세력을 찾지 못해 재야로 돌아갔습니다.`, 'text-[#786550]');
+        }
+      }
+      return false;
+    }
+
+    function resumeTurnAfterSurrenderQueue() {
+      if (processPendingSurrenderOffers()) return;
+      if (state.pendingSurrenderResumeEndTurn) {
+        state.pendingSurrenderResumeEndTurn = false;
+        endTurn();
+        return;
+      }
+      const activeKey = state.turnOrder[state.turnIndex];
+      const activeFaction = state.factions[activeKey];
+      const activeMeta = window.__GAME_FACTIONS_META[activeKey];
+      if (!activeFaction || activeFaction.eliminated || !activeMeta) return;
+      state.phase = 'IDLE';
+      renderAll();
+      if (activeKey === state.playerFaction) {
+        autoSaveGame();
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 차례`, '주사위 2개를 굴리거나 보유 책략을 활용하십시오.');
+      } else {
+        updateCenterStatus(`${activeMeta.name} (${activeMeta.lord}) 작전 중`, '적군 군주가 행군 경로를 살피고 있습니다...');
+        setTimeout(() => {
+          if (state.phase === 'IDLE' && state.turnOrder[state.turnIndex] === activeKey) executeRollAndMove(activeKey);
+        }, 850);
+      }
+    }
+
+    function showGameOver(isVictory, message) {
+      const modal = document.getElementById('gameover-modal');
+      if (!modal || !modal.classList.contains('hidden')) return;
+      const playerKey = state.playerFaction;
+      const faction = state.factions[playerKey] || {};
+      const ownedCities = state.cities.filter(city => city.owner === playerKey);
+      const sizeOf = city => {
+        const footprint = Number(city.width || 0) * Number(city.height || 0);
+        return footprint > 0 ? footprint : Number(city.span || 0);
+      };
+      const isLarge = city => sizeOf(city) >= 9 || (Number(city.width || 0) * Number(city.height || 0) === 0 && sizeOf(city) === 3);
+      const isSmall = city => sizeOf(city) > 0 && sizeOf(city) <= 2;
+      const largeCities = ownedCities.filter(isLarge);
+      const smallCities = ownedCities.filter(isSmall);
+      const mediumCities = ownedCities.filter(city => !isLarge(city) && !isSmall(city));
+      const totalGold = Number(faction.gold || 0) + ownedCities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
+      const totalTroops = Number(faction.troops || 0) + ownedCities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
+      const generals = state.generals.filter(gen => gen.faction === playerKey).sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'));
+      const cityRows = (cities) => cities.slice().sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'))
+        .map(city => '<span class="gameover-city-chip">' + escapeResultText(city.name) + ' <b>★' + Math.max(1, Number(city.level) || 1) + '</b></span>').join('');
+      const generalsHtml = generals.length
+        ? generals.map(gen => '<div class="gameover-general-row"><span class="min-w-0 truncate">' + escapeResultText(gen.name) + '</span><b>Lv.' + Math.max(1, Number(gen.level) || 1) + '</b><span class="gameover-duel-record">⚔ ' + (Number(gen.duelWins) || 0) + '승 ' + (Number(gen.duelLosses) || 0) + '패</span></div>').join('')
+        : '<div class="text-center text-[11px] text-[#786550] py-2">기록된 장수가 없습니다.</div>';
+      const citySection = (label, cities, color) => '<section class="gameover-stat-panel"><div class="gameover-section-title"><span>' + label + '</span><b>' + cities.length + '성</b></div><div class="gameover-city-list">' + (cityRows(cities) || '<span class="text-[10px] text-[#9b8b76]">없음</span>') + '</div></section>';
+      const details = document.getElementById('gameover-details');
+      if (details) {
+        details.innerHTML =
+          '<div class="gameover-total-grid">' +
+            '<div class="gameover-total-card"><span>총 보유 금화</span><b>💰 ' + totalGold.toLocaleString() + '냥</b></div>' +
+            '<div class="gameover-total-card"><span>총 병력</span><b>⚔ ' + totalTroops.toLocaleString() + '명</b></div>' +
+            '<div class="gameover-total-card"><span>장수</span><b>👥 ' + generals.length + '명</b></div>' +
+            '<div class="gameover-total-card"><span>점령 성지</span><b>🏯 ' + ownedCities.length + ' / ' + state.cities.length + '</b></div>' +
+          '</div>' +
+          '<div class="gameover-section-heading">🏯 천하 영토 기록</div>' +
+          citySection('대성', largeCities, 'gold') +
+          citySection('중성', mediumCities, 'blue') +
+          citySection('소성', smallCities, 'green') +
+          '<div class="gameover-section-heading">⚔ 장수 무훈록</div>' +
+          '<section class="gameover-stat-panel"><div class="gameover-general-list">' + generalsHtml + '</div></section>';
+      }
+      const badge = document.getElementById('gameover-badge');
+      const title = document.getElementById('gameover-title');
+      const desc = document.getElementById('gameover-desc');
+      if (badge) badge.textContent = isVictory ? '🏆 천하통일 · 승전 기록' : '📜 전쟁 종결 · 패전 기록';
+      if (title) title.textContent = isVictory ? '천하를 평정하였습니다!' : '전쟁이 끝났습니다.';
+      if (desc) desc.textContent = message || (isVictory ? '천하통일의 대업을 달성했습니다.' : '이번 원정은 여기서 마무리됩니다.');
+      state.phase = 'GAMEOVER';
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      if (typeof SoundFX !== 'undefined' && isVictory) SoundFX.win();
+    }
+
+    function escapeResultText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+
     function checkVictoryOrElimination() {
-      ['SHU', 'WEI', 'WU'].forEach(fKey => {
+      // 이동 세력은 군주 개인의 패배만으로 멸망하지 않습니다.
+      // 세력에 생존 장수가 한 명도 남지 않았을 때만 기존 멸망 처리를 적용합니다.
+      const activeFactionKeys = state.scenarioId === 'guandu' ? ['SHU','WEI','WU','YUANSHAO'] : ['SHU','WEI','WU'];
+      activeFactionKeys.forEach(fKey => {
         const f = state.factions[fKey];
         if (!f || f.eliminated) return;
-        const aliveGens = state.generals.filter(g => g.faction === fKey && g.hp > 0);
-        if (aliveGens.length === 0) {
-          f.eliminated = true;
-          state.roundCompletedFactions.delete(fKey);
-          state.cities.forEach(c => {
-            if (c.owner === fKey) c.owner = null;
-          });
-          addLog(`💀 <b>[세력 멸망]</b> ${FACTIONS_META[fKey].name}의 모든 장수가 이탈하여 멸망했습니다!`, 'text-[#991b1b] font-bold', fKey);
-        }
+        const aliveGenerals = state.generals.filter(g => g.faction === fKey && g.hp > 0);
+        if (aliveGenerals.length > 0) return;
+        f.eliminated = true;
+        state.roundCompletedFactions.delete(fKey);
+        state.cities.forEach(c => { if (c.owner === fKey) c.owner = null; });
+        addLog(`💀 <b>[세력 멸망]</b> ${window.__GAME_FACTIONS_META[fKey].name}에 생존 장수가 없어 세력이 멸망했습니다.`, 'text-[#991b1b] font-bold', fKey);
       });
 
       const pF = state.factions[state.playerFaction];
@@ -577,28 +914,24 @@
         return true;
       }
 
-      const aliveFactions = ['SHU', 'WEI', 'WU'].filter(k => state.factions[k] && !state.factions[k].eliminated);
-      if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
-        showGameOver(true, `${state.day}일 만에 위·촉·오 삼국을 평정하고 천하통일의 대업을 달성했습니다!`);
+      const aliveFactions = activeFactionKeys.filter(k => state.factions[k] && !state.factions[k].eliminated);
+      if (state.scenarioId === 'guandu') {
+        const hostileAlive = aliveFactions.filter(k => !areFactionsAllied(state.playerFaction, k));
+        if (hostileAlive.length === 0) {
+          showGameOver(true, `${state.day}일 만에 동맹 진영과 함께 적 진영을 모두 평정하고 관도대전의 승리를 거두었습니다!`);
+          return true;
+        }
+      } else if (aliveFactions.length === 1 && aliveFactions[0] === state.playerFaction) {
+        showGameOver(true, `${state.day}일 만에 위·촉·오 삼국을 평정하고 천하통일의 대업을 달성하였습니다!`);
         return true;
       }
 
       const playerCityCount = state.cities.filter(c => c.owner === state.playerFaction).length;
       if (playerCityCount === state.cities.length) {
-        showGameOver(true, `${state.day}일 만에 중원의 모든 ${state.cities.length}개 성지를 석권하여 천하를 통일했습니다!`);
+        showGameOver(true, `${state.day}일 만에 중원의 모든 ${state.cities.length}개 성지를 석권하여 천하를 통일하였습니다!`);
         return true;
       }
-
       return false;
-    }
-
-    function showGameOver(isWin, desc) {
-      state.phase = 'GAMEOVER';
-      if (isWin) SoundFX.win(); else SoundFX.bad();
-      document.getElementById('gameover-badge').innerText = isWin ? '천하통일 대업 달성' : '패배 · 영웅의 최후';
-      document.getElementById('gameover-title').innerText = isWin ? '천하를 통일하였습니다!' : '패배하였습니다';
-      document.getElementById('gameover-desc').innerText = desc;
-      document.getElementById('gameover-modal').classList.remove('hidden');
     }
 
     /* ============================================================================
@@ -615,6 +948,12 @@
       } else if (city.owner === factionKey) {
         if (isPlayer) openFriendlyCityModal(city, tile);
         else handleAIFriendlyCity(factionKey, city);
+      } else if (areFactionsAllied(factionKey, city.owner)) {
+        if (isPlayer) openAlliedCityTransitModal(city, tile);
+        else {
+          addLog(`🤝 <b>[동맹 통행]</b> ${window.__GAME_FACTIONS_META[factionKey].name}가 동맹군 ${window.__GAME_FACTIONS_META[city.owner].name}의 [${city.name}]을(를) 통행료 없이 통과했습니다.`, 'text-[#1e40af] font-bold', factionKey);
+          setTimeout(() => endTurn(), getStepDelay(450));
+        }
       } else {
         if (isPlayer) openEnemyCityModal(city, tile);
         else handleAIEnemyCity(factionKey, city);
@@ -624,7 +963,7 @@
     function handleTileArrival(factionKey, tileIdx) {
       const tile = state.tiles[tileIdx];
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
 
       if (tile.type === 'road') {
@@ -637,8 +976,8 @@
           f.gold += supplyGold;
           spawnFloatingEffect(tileIdx, `연도 보급 +${supplyGold.toLocaleString()}냥`, 'gold');
           addLog(`🚩 <b>[아군 연도 보급]</b> ${meta.name} 영토 회랑(${tileIdx + 1}번)에서 현지 군량 보급 <b>+${supplyGold.toLocaleString()}냥</b>을 지원받았습니다!`, `${meta.text} font-bold`, factionKey);
-        } else if (tile.roadOwner && tile.roadOwner !== factionKey) {
-          const ownerMeta = FACTIONS_META[tile.roadOwner];
+        } else if (tile.roadOwner && tile.roadOwner !== factionKey && !areFactionsAllied(factionKey, tile.roadOwner)) {
+          const ownerMeta = window.__GAME_FACTIONS_META[tile.roadOwner];
           const hasOrigHuyan = Array.isArray(f.treasures) && f.treasures.includes('t_huyan');
           const hasRepHuyan = Array.isArray(f.replicas) && f.replicas.includes('r_huyan');
 
@@ -708,7 +1047,7 @@
 
     function triggerRoadMiniGame(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const games = ['rps', 'ladder', 'lottery', 'roulette', 'alkkagi'];
       const gameType = games[Math.floor(Math.random() * games.length)];
@@ -1571,7 +1910,7 @@
        ---------------------------------------------------------------------------- */
     function triggerRoadRandomEvent(factionKey, tileIdx) {
       const f = state.factions[factionKey];
-      const meta = FACTIONS_META[factionKey];
+      const meta = window.__GAME_FACTIONS_META[factionKey];
       const isPlayer = (factionKey === state.playerFaction);
       const hasTaiping = f.treasures.includes('t_taiping');
 

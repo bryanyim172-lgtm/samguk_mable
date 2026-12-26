@@ -54,7 +54,7 @@
     <div id="music-control-panel" class="music-control-panel hidden" role="group" aria-label="배경음악 설정">
       <div class="flex items-center justify-between gap-2 mb-2">
         <span class="font-black text-[12px]">🎵 배경음악</span>
-        <button type="button" id="btn-music-toggle" onclick="toggleBackgroundMusic()" class="px-2 py-1 rounded-lg text-[11px] font-black bg-[#2d4b36] text-white">끄기</button>
+        <button type="button" id="btn-music-toggle" onclick="toggleBackgroundMusic()" class="px-2 py-1 rounded-lg text-[11px] font-black bg-[#7f1d1d] text-white">재생</button>
       </div>
       <label for="music-volume" class="flex items-center gap-2 text-[11px] font-bold">
         <span>음량</span>
@@ -64,13 +64,13 @@
       <p id="music-status" class="mt-1.5 text-[10px] text-[#6b5b49]">게임 시작 시 자동 재생</p>
     </div>
     <audio id="bgm-audio" preload="none" loop playsinline>
-      <source src="https://github.com/user-attachments/files/36594770/Gate_of_the_Eternal_Empire.mp3" type="audio/mpeg">
+      <source src="data:audio/mpeg;base64,<!-- BUILD:BACKGROUND_MUSIC_BASE64 -->" type="audio/mpeg">
     </audio>
 
     <!-- 시나리오별 월드맵: 도시/전략 거점/도로망의 독립 지도 데이터 -->
     <section class="flex-[2] flex flex-col min-h-0 relative hanji-scroll">
       <!-- 위·촉·오 3국 요약 바 -->
-      <div id="faction-summary-bar" class="grid grid-cols-3 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
+      <div id="faction-summary-bar" class="grid grid-cols-4 divide-x divide-[#cbb99b] bg-[#fffdf8]/95 border-b border-[#cbb99b] shrink-0 z-20 text-[11px]">
         <div id="sum-card-SHU" class="px-1.5 py-1 flex flex-col justify-center bg-[#f0fdf4]/70">
           <div class="flex items-center justify-between font-black text-[#166534]">
             <span class="truncate">촉 · 유비</span>
@@ -110,6 +110,19 @@
             </span>
           </div>
         </div>
+        <div id="sum-card-YUANSHAO" class="hidden px-1.5 py-1 flex flex-col justify-center bg-[#faf5ff]/80">
+          <div class="flex items-center justify-between font-black text-[#6b21a8]">
+            <span class="truncate">원소 · 원소</span>
+            <span id="sum-ill-YUANSHAO" class="text-[9px] text-[#991b1b] font-extrabold hidden"></span>
+          </div>
+          <div class="flex justify-between items-center text-[10px] text-[#4a3f35] mt-0.5 leading-tight">
+            <span>성 <b id="sum-cities-YUANSHAO" class="text-[#2d2218]">1</b> · 장 <b id="sum-gens-YUANSHAO" class="text-[#6b21a8]">3</b></span>
+            <span class="text-right">
+              <span class="block text-[#b8862d] font-bold">금 <b id="sum-gold-YUANSHAO">1.0만</b></span>
+              <span class="block">병 <b id="sum-troops-YUANSHAO" class="text-[#2d2218]">1.0만</b></span>
+            </span>
+          </div>
+        </div>
       </div>
 
       <!-- 3국 천하 영토 점유율 가로 게이지 바 -->
@@ -119,6 +132,7 @@
           <div id="dom-bar-SHU" style="width: 4.5%" class="bg-[#166534] transition-all duration-300"></div>
           <div id="dom-bar-WEI" style="width: 4.5%" class="bg-[#1e40af] transition-all duration-300"></div>
           <div id="dom-bar-WU" style="width: 4.5%" class="bg-[#991b1b] transition-all duration-300"></div>
+          <div id="dom-bar-YUANSHAO" style="width: 0%" class="bg-[#7e22ce] transition-all duration-300"></div>
           <div id="dom-bar-NEU" style="width: 86.5%" class="bg-[#cbb99b] transition-all duration-300"></div>
         </div>
         <span id="dom-label-summary" class="text-[9px] font-bold text-[#4a3f35] whitespace-nowrap">촉1 · 위1 · 오1 · 중립19</span>
@@ -335,6 +349,7 @@
             <button type="button" id="scenario-guandu" onclick="selectStartScenario('guandu')" class="scenario-pick-btn p-2 rounded-lg border border-[#cbb99b] bg-[#f6efe2] text-left"><b class="block text-[12px]">🏹 관도대전</b><span class="text-[9px]">조조 vs 원소</span></button>
             <button type="button" id="scenario-redcliffs" onclick="selectStartScenario('redcliffs')" class="scenario-pick-btn p-2 rounded-lg border border-[#cbb99b] bg-[#f6efe2] text-left"><b class="block text-[12px]">🔥 적벽대전</b><span class="text-[9px]">위 vs 손유 연합</span></button>
             <button type="button" id="scenario-three" onclick="selectStartScenario('three')" class="scenario-pick-btn p-2 rounded-lg border border-[#cbb99b] bg-[#f6efe2] text-left"><b class="block text-[12px]">🐉 삼국정립</b><span class="text-[9px]">위·촉·오 대치</span></button>
+            <button type="button" id="scenario-monopoly" onclick="selectStartScenario('monopoly')" class="scenario-pick-btn p-2 rounded-lg border border-[#cbb99b] bg-[#f6efe2] text-left"><b class="block text-[12px]">🏯 천하유람</b><span class="text-[9px]">삼국지 부루마블 · 2~4인</span></button>
           </div>
           <p id="scenario-description" class="text-[10px] leading-relaxed text-[#6b5b4b] bg-[#f6efe2] rounded-lg p-2">동탁·원소·원술·공손찬이 각자의 성을 지키는 군웅할거 시나리오입니다.</p>
           <div class="text-[11px] font-black text-[#6b4f2a] pt-1">② 플레이할 군주 선택</div>
@@ -361,10 +376,23 @@
             </div>
             <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 주유, 감녕, 여몽, 황개, 정보 (최상급 책략가 보유)</p>
           </button>
+          <button type="button" id="btn-pick-YUANSHAO" data-faction="YUANSHAO" onclick="selectStartFaction('YUANSHAO')" class="hidden faction-select-btn w-full p-3 rounded-xl bg-[#faf5ff] hover:bg-[#f3e8ff] border-2 border-[#7e22ce]/45 opacity-80 text-left transition-all cursor-pointer">
+            <div class="flex justify-between items-center pointer-events-none">
+              <span class="font-royal text-base font-black text-[#6b21a8]">원소군 · 원소</span>
+              <span id="start-base-YUANSHAO" class="text-[11px] bg-[#7e22ce] text-white px-2 py-0.5 rounded font-bold">본진: 업</span>
+            </div>
+            <p class="text-[11px] text-[#3a2e23] mt-1 pointer-events-none">휘하 명장: 안량, 문추 (관도대전 전용 군주)</p>
+          </button>
         </div>
 
         <button type="button" id="btn-confirm-start" onclick="confirmStartSelectedFaction()" class="w-full py-3.5 px-4 rounded-xl imperial-seal-btn font-royal font-black text-base tracking-wide shadow-lg active:scale-98 cursor-pointer">
           ⚔️ 촉나라 (유비)로 천하쟁패 시작하기
+        </button>
+
+        <button type="button" id="start-diagnostics-open" aria-label="시작 전 실행 상태 진단">
+          <span class="start-diagnostics-mark" aria-hidden="true">診</span>
+          <span class="start-diagnostics-title">실행 상태 진단</span>
+          <span class="start-diagnostics-hint">출진 전 점검</span>
         </button>
 
         <!-- 저장된 데이터 존재 시 바로 이어하기 영역 -->
@@ -374,6 +402,17 @@
             <span id="start-continue-info" class="text-[11px] font-sans font-bold text-[#fce7b2]"></span>
           </button>
         </div>
+      </div>
+    </div>
+
+    <div id="guandu-side-picker" class="hidden fixed inset-0 z-[80] bg-[#21170f]/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[420px] rounded-2xl border-2 border-[#c5a059] bg-[#f7ecd5] p-5 shadow-2xl space-y-4">
+        <div class="text-center"><div class="text-xs font-black tracking-widest text-[#8b6b35]">관도대전 · 진영 배치</div><h2 class="font-royal text-xl font-black text-[#2d2218] mt-1">어느 진영에 합류할까요?</h2><p class="text-xs text-[#6b5b4b] mt-2">선택한 군주가 한 진영에 합류하고, 나머지 군주는 반대 진영에 배치됩니다. 항상 2:2 구도입니다.</p></div>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="chooseGuanduSide('YUANSHAO')" class="rounded-xl border-2 border-[#7e22ce] bg-[#faf5ff] p-4 text-left shadow-sm hover:bg-[#f3e8ff] active:scale-[0.98]"><span class="block text-2xl mb-2">🏹</span><b class="block text-base text-[#6b21a8]">원소 진영</b><span class="block text-[11px] text-[#6b5b4b] mt-1">원소 · 선택 군주</span></button>
+          <button type="button" onclick="chooseGuanduSide('WEI')" class="rounded-xl border-2 border-[#1e40af] bg-[#eff6ff] p-4 text-left shadow-sm hover:bg-[#dbeafe] active:scale-[0.98]"><span class="block text-2xl mb-2">🐉</span><b class="block text-base text-[#1e40af]">조조 진영</b><span class="block text-[11px] text-[#6b5b4b] mt-1">조조 · 선택 군주</span></button>
+        </div>
+        <button type="button" onclick="cancelGuanduSidePicker()" class="w-full rounded-lg border border-[#b8a17c] bg-[#eee1c8] py-2 text-sm font-bold text-[#5c4d3c]">돌아가기</button>
       </div>
     </div>
 
@@ -403,35 +442,66 @@
     </div>
 
     <!-- ==================== 게임 종료 (승리 / 패배) 모달 ==================== -->
-    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#2d2218]/80 z-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-[400px] hanji-paper imperial-border rounded-2xl p-6 text-center space-y-4">
-        <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">천하통일</div>
-        <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218]">승리하였습니다!</h2>
-        <p id="gameover-desc" class="text-xs text-[#4a3f35] leading-relaxed"></p>
-        <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95">
-          새 게임 시작하기
-        </button>
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#21180f]/85 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="gameover-title" aria-hidden="true">
+      <div class="w-full max-w-[460px] max-h-[92dvh] hanji-paper imperial-border rounded-2xl p-4 sm:p-5 text-center flex flex-col gap-3 overflow-hidden">
+        <div class="shrink-0">
+          <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-[10px] font-extrabold tracking-widest">🏆 천하통일 · 승전 기록</div>
+          <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218] mt-2">천하를 평정하였습니다!</h2>
+          <p id="gameover-desc" class="text-[11px] text-[#4a3f35] leading-relaxed mt-1"></p>
+        </div>
+        <div id="gameover-details" class="min-h-0 flex-1"></div>
+        <div class="shrink-0 border-t border-[#cbb99b] pt-3">
+          <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95 shadow-lg">
+            🏯 새 게임
+          </button>
+        </div>
       </div>
     </div>
 
   </div>
 
+  <!-- Capture errors from the game bundle before its script executes. -->
+  <script>
+    window.__GAME_BOOT_PHASE = 'before-game-script';
+    window.__EARLY_GAME_BOOT_ERRORS = [];
+    window.addEventListener('error', function(event) {
+      const detail = event.error && event.error.stack
+        ? event.error.stack
+        : (event.message || (event.target && event.target.src ? '리소스 로드 실패: ' + event.target.src : '알 수 없는 브라우저 오류'));
+      const where = event.filename ? ' (' + event.filename + ':' + (event.lineno || 0) + ':' + (event.colno || 0) + ')' : '';
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'error', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail) + where, filename:event.filename || '', line:event.lineno || 0, column:event.colno || 0, capturedAt:new Date().toISOString()});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 30) window.__EARLY_GAME_BOOT_ERRORS.shift();
+    }, true);
+    window.addEventListener('unhandledrejection', function(event) {
+      const reason = event.reason;
+      const detail = reason && reason.stack ? reason.stack : reason && reason.message ? reason.message : String(reason);
+      window.__EARLY_GAME_BOOT_ERRORS.push({type:'unhandledrejection', phase:window.__GAME_BOOT_PHASE || 'unknown', message:String(detail), capturedAt:new Date().toISOString()});
+      if (window.__EARLY_GAME_BOOT_ERRORS.length > 30) window.__EARLY_GAME_BOOT_ERRORS.shift();
+    });
+    window.__EARLY_GAME_BOOT_CAPTURE_INSTALLED = true;
+  </script>
   <!-- BUILD:GAME_SCRIPT -->
 
-  <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false">🛠 진단</button>
-  <section id="mobile-diagnostics" aria-label="모바일 진단 패널" aria-live="polite">
-    <div class="md-head"><strong>모바일 실행 진단 · v__APP_VERSION__</strong><button id="md-close" type="button">닫기</button></div>
-    <div class="md-actions"><button id="md-copy" type="button">기록 복사</button><button id="md-clear" type="button">기록 지우기</button></div>
-    <div class="md-info">
-      <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
-      <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
-      <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
-      <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
-      <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
-      <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
-      <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+  <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
+  <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v__APP_VERSION__</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-actions">
+      <button id="md-run-start-check" type="button">시작 화면 점검</button>
+      <button id="md-copy" type="button">보고서 복사</button>
+      <button id="md-clear" type="button">기록 지우기</button>
     </div>
-    <div id="md-logs" class="md-logs" role="log">진단 기록이 여기에 표시됩니다.</div>
+    <div id="md-scroll-area" class="md-scroll-area">
+      <div class="md-info">
+        <div class="md-cell"><b>실행 상태</b><span id="md-status">초기화 중</span></div>
+        <div class="md-cell"><b>화면 크기</b><span id="md-size">확인 중</span></div>
+        <div class="md-cell"><b>픽셀 비율</b><span id="md-dpr">-</span></div>
+        <div class="md-cell"><b>방향</b><span id="md-orientation">-</span></div>
+        <div class="md-cell" style="grid-column:1/-1"><b>브라우저</b><span id="md-browser">확인 중</span></div>
+        <div class="md-cell"><b>오류</b><span id="md-error-count">0건</span></div>
+        <div class="md-cell"><b>기록</b><span id="md-log-count">0건</span></div>
+      </div>
+      <div id="md-logs" class="md-logs" role="log" aria-label="실행 진단 기록" aria-live="polite">진단 기록이 여기에 표시됩니다.</div>
+    </div>
   </section>
   <!-- BUILD:DIAGNOSTICS_SCRIPT -->
 
