@@ -213,8 +213,8 @@
     } else if(t.type==='tax'){pay(p,t.amount);addLog('조정 공납 '+money(t.amount)+' 납부.');}
     else if(t.type==='fund'){p.gold+=state.pot;addLog(p.name+' 군주가 국고 환급 '+money(state.pot)+'을 받았습니다.');state.pot=0;}
     else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
-    else if(t.type==='card') drawCard(p);
-    else if(t.type==='festival') festival(p);
+    else if(t.type==='card') return drawCard(p);
+    else if(t.type==='festival') return festival(p);
     else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);if(p.id!==window.__selectedStartFaction){if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);return;}dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
     else if(t.type==='inn')p.gold+=0;
     else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
@@ -238,7 +238,7 @@
   }
   function festival(p){
     const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
-    if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return;}
+    if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return finishTurn(p);}
     const getNext=t=>state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name?state.festival.mult+1:2;
     const apply=(t)=>{
       const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;
