@@ -215,7 +215,23 @@
     else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
     else if(t.type==='card') return drawCard(p);
     else if(t.type==='festival') return festival(p);
-    else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);if(p.id!==window.__selectedStartFaction){if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);return;}dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
+    else if(t.type==='travel'){
+      const destinations=state.tiles.map((tile,index)=>({tile,index})).filter(x=>x.index!==p.pos);
+      if(p.id!==window.__selectedStartFaction){
+        let target=destinations.find(x=>x.tile.type==='land'&&!x.tile.owner);
+        if(!target)target=destinations.find(x=>x.tile.type==='land'&&x.tile.owner!==p.id);
+        if(target){if(target.index<p.pos)p.gold+=SALARY;p.pos=target.index;addLog(p.name+' 군주가 천리마를 타고 '+target.tile.name+'으로 이동했습니다.');afterArrival(p);}
+        else finishTurn(p);
+        return;
+      }
+      const choices=destinations.map(({tile,index})=>({label:(index+1)+'. '+tile.name,run:()=>{
+        if(index<p.pos)p.gold+=SALARY;
+        p.pos=index;addLog('천리마를 타고 '+tile.name+'으로 이동했습니다.');
+        afterArrival(p);
+      }}));
+      dialog('천리마 · 목적지 선택','원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',choices);
+      return;
+    }
     else if(t.type==='inn')p.gold+=0;
     else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
     finishTurn(p);
