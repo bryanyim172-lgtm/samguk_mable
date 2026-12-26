@@ -8,13 +8,12 @@
     { id:'YUANSHAO', name:'원소', color:'#7e22ce' }
   ];
   const REGIONS = {
-    '서주': { color:'#c0843d', price:30000, rent:[2500,5000,10000,20000] },
-    '형주': { color:'#0f766e', price:40000, rent:[3500,7000,14000,28000] },
-    '촉': { color:'#166534', price:45000, rent:[4000,8000,16000,32000] },
-    '귀주': { color:'#64748b', price:25000, rent:[2000,4000,8000,16000] },
-    '중원': { color:'#1d4ed8', price:55000, rent:[5000,10000,20000,40000] },
-    '하북': { color:'#7e22ce', price:50000, rent:[4500,9000,18000,36000] },
-    '서량': { color:'#a16207', price:35000, rent:[3000,6000,12000,24000] }
+    '서주': { color:'#c0843d' },
+    '형주': { color:'#0f766e' },
+    '촉': { color:'#166534' },
+    '귀주': { color:'#64748b' },
+    '중원': { color:'#1d4ed8' },
+    '하북': { color:'#7e22ce' }
   };
   const TILES = [
     {type:'start',name:'낙양',desc:'출발 · 한 바퀴 통과 시 월급'},
@@ -34,7 +33,7 @@
     {type:'tax',name:'조정 공납',amount:15000},
     {type:'land',name:'무도',region:'한중'},
     {type:'travel',name:'천리마'},
-    {type:'land',name:'서량',region:'서량'},
+    {type:'land',name:'장안',region:'중원'},
     {type:'card',name:'천명패'},
     {type:'land',name:'업',region:'하북'},
     {type:'festival',name:'황제 축제'},
@@ -46,7 +45,24 @@
     {type:'fund',name:'국고 환급소'},
     {type:'land',name:'낙양 외성',region:'중원'}
   ];
-  const SALARY = 20000, START_GOLD = 300000;
+  // Classic Blue Marble amounts converted at 1/10: salary 20만원 -> 20,000 gold.
+  const SALARY = 20000, START_GOLD_3_4 = 293000;
+  const PROPERTY_VALUES = {
+    '소패': { price:5000, rents:[200,1000,9000,25000], buildCosts:[5000,15000,25000] },
+    '하비': { price:8000, rents:[400,2000,18000,45000], buildCosts:[5000,15000,25000] },
+    '강릉': { price:10000, rents:[600,3000,27000,55000], buildCosts:[5000,15000,25000] },
+    '양양': { price:12000, rents:[800,4000,30000,60000], buildCosts:[5000,15000,25000] },
+    '성도': { price:14000, rents:[1000,5000,45000,75000], buildCosts:[10000,30000,50000] },
+    '자동': { price:16000, rents:[1200,6000,50000,90000], buildCosts:[10000,30000,50000] },
+    '무도': { price:18000, rents:[1400,7000,50000,95000], buildCosts:[10000,30000,50000] },
+    '한중': { price:20000, rents:[1600,8000,55000,100000], buildCosts:[10000,30000,50000] },
+    '장안': { price:24000, rents:[2000,10000,75000,110000], buildCosts:[15000,45000,75000] },
+    '남피': { price:26000, rents:[2200,11000,80000,115000], buildCosts:[15000,45000,75000] },
+    '업': { price:28000, rents:[2400,12000,85000,120000], buildCosts:[15000,45000,75000] },
+    '낙양 외성': { price:30000, rents:[2600,13000,90000,127000], buildCosts:[20000,60000,100000] },
+    '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
+    '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
+  };
   const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,8 +100,9 @@
   }
   function buildState(playerId, aiIds) {
     const ids=[playerId,...aiIds.filter(x=>x!==playerId)].slice(0,4);
-    state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:START_GOLD,pos:0,jailed:0,alive:true,turns:0}));
-    state.tiles=TILES.map(t=>({...t,owner:null,level:0,festival:1}));
+    const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
+    state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
+    state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
     state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
@@ -115,7 +132,7 @@
     });
     const current=getPlayer();
     root.innerHTML='<div class="mono-shell"><header><div><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><button onclick="window.__monopolyExit()">시나리오 선택</button></header>'+
-      '<section class="mono-board"><div class="mono-center"><b>천하유람</b><span>최후의 군주가 천하를 차지한다</span><strong>'+esc(current?current.name:'')+' 차례</strong><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join(' + '):'🎲')+'</div><button onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><small>월급 '+money(SALARY)+' · 시작 금화 '+money(START_GOLD)+'</small></div>'+cells.join('')+'</section>'+
+      '<section class="mono-board"><div class="mono-center"><b>천하유람</b><span>최후의 군주가 천하를 차지한다</span><strong>'+esc(current?current.name:'')+' 차례</strong><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join(' + '):'🎲')+'</div><button onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><small>월급 '+money(SALARY)+' · 시작 금화 '+money(state.players.length===2?START_GOLD_3_4*2:START_GOLD_3_4)+'</small></div>'+cells.join('')+'</section>'+
       '<section class="mono-bottom"><div class="mono-players">'+state.players.map(p=>'<div class="mono-player '+(!p.alive?'dead':'')+'" style="border-color:'+p.color+'"><b>'+esc(p.name)+'</b><span>'+money(p.gold)+'</span><small>'+(p.alive?'위치 '+(p.pos+1)+' · '+(p.jailed?'유배 '+p.jailed+'턴':'생존'):'탈락')+'</small></div>').join('')+'</div>'+
       '<div class="mono-log">'+state.log.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div></section></div>';
   }
@@ -160,15 +177,15 @@
     if(t.type==='start'){addLog(p.name+' 군주가 낙양에 도착했습니다.');return finishTurn(p);}
     if(t.type==='land'){
       if(!t.owner){
-        if(p.id!==window.__selectedStartFaction){const price=REGIONS[t.region].price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}return finishTurn(p);}
-        dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(REGIONS[t.region].price)+'</b><br>보유 금화: '+money(p.gold),[
+        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}return finishTurn(p);}
+        dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(t.price)+'</b><br>보유 금화: '+money(p.gold),[
           {label:'매입',run:()=>{if(p.gold>=REGIONS[t.region].price){p.gold-=REGIONS[t.region].price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
         ]);return;
       }
       if(t.owner===p.id){
         if(t.level<3){
-          const cost=Math.round(REGIONS[t.region].price*(t.level===0?0.5:t.level===1?0.75:1));
+          const cost=t.buildCosts[t.level]||0;
           if(p.id!==window.__selectedStartFaction){if(p.gold>=cost&&Math.random()<0.58){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 발전시켰습니다.');}return finishTurn(p);}
           dialog(t.name+' 발전', '현재 '+['땅','소성','중성','대성'][t.level]+' · 발전 비용 '+money(cost),[
             {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}finishTurn(p);}},
