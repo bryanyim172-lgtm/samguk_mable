@@ -155,12 +155,25 @@
     root.appendChild(el);
   }
   function pay(p,amount,creditor) {
+    if(p.gold<amount){
+      addLog(p.name+' 군주가 부족한 금화를 마련하기 위해 성을 정비·매각합니다.');
+      const built=state.tiles.filter(t=>t.owner===p.id&&t.level>0).sort((a,b)=>b.level-a.level);
+      for(const t of built){
+        while(t.level>0&&p.gold<amount){
+          const refund=t.buildCosts[t.level-1]||0;
+          t.level--;p.gold+=refund;
+          addLog(t.name+'의 '+['','소성','중성','대성'][t.level+1]+'을 은행에 매각해 '+money(refund)+'을 회수했습니다.');
+        }
+        if(p.gold>=amount)break;
+      }
+    }
     if(p.gold>=amount){p.gold-=amount;if(creditor)creditor.gold+=amount;else state.pot+=amount;return true;}
-    addLog(p.name+' 군주가 '+money(amount)+'을 지불하지 못했습니다.');
+    addLog(p.name+' 군주가 '+money(amount)+'을 끝내 지불하지 못했습니다.');
+    if(p.gold>0){if(creditor)creditor.gold+=p.gold;else state.pot+=p.gold;p.gold=0;}
     const assets=state.tiles.filter(t=>t.owner===p.id);
-    assets.forEach(t=>{if(creditor) t.owner=creditor.id; else t.owner=null;t.level=0;});
-    p.gold=0;p.alive=false;
-    addLog(p.name+' 군주 파산! 재산을 정산하고 탈락했습니다.');
+    assets.forEach(t=>{if(creditor)t.owner=creditor.id;else t.owner=null;t.level=0;});
+    p.alive=false;
+    addLog(p.name+' 군주 파산! 남은 성을 채권자에게 넘기고 탈락했습니다.');
     return false;
   }
   function nextTurn() {
