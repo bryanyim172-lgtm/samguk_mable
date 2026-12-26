@@ -125,7 +125,7 @@
     TILES.forEach((tile,i)=>{
       const [r,c]=coords[i], t=state.tiles[i], prop=t.type==='land';
       const owner=prop&&t.owner?LORDS.find(x=>x.id===t.owner):null;
-      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>'<i title="'+esc(p.name)+'" style="--token:'+p.color+'">'+esc(p.name.slice(0,1))+'</i>').join('');
+      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>'<i class="mono-token mono-token-'+p.id.toLowerCase()+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'"><span>'+esc(p.name.slice(0,1))+'</span></i>').join('');
       const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':t.type==='inn'?'휴식':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
@@ -183,6 +183,25 @@
       .mono-log{border:2px solid #26362b;border-radius:1px;background:#f2e4bd;box-shadow:3px 3px 0 #17251f}.mono-log p{font-family:monospace;color:#4b4632;border-bottom:1px dashed #c5b17c}.mono-log p b{border-radius:1px;background:#a43f32}
       .mono-action{background:#14241edb;backdrop-filter:none}.mono-dialog{border:3px solid #26362b;border-radius:1px;background:#f2e2b8;box-shadow:5px 5px 0 #101d18;padding:14px}
       .mono-dialog h3,.mono-dialog p,.mono-dialog button{font-family:monospace}.mono-dialog button{border:2px solid #26362b;border-radius:1px;box-shadow:2px 2px 0 #17251f}.mono-dialog button.primary{background:#a94335;border-color:#26362b;color:#fff0c8}
+      /* v229: isometric three-quarter board and miniature lord pieces */
+      .mono-board-wrap{perspective:1100px;padding:0 8px 15px;overflow:visible}
+      .mono-board{transform:perspective(1100px) rotateX(13deg) rotateY(-5deg);transform-style:preserve-3d;box-shadow:8px 12px 0 #15251e,12px 18px 0 #101c17,0 24px 28px #08130f88,inset 0 0 0 3px #d4b56d}
+      .mono-board:after{content:"";position:absolute;left:7px;right:-8px;bottom:-13px;height:11px;background:linear-gradient(180deg,#8e653e,#4d3424);border:2px solid #17251f;transform:skewX(38deg);transform-origin:top;z-index:-1;box-shadow:4px 4px 0 #101c17}
+      .mono-tile{transform:translateZ(4px);box-shadow:0 4px 0 #26372b,2px 6px 0 #17251f;overflow:visible}
+      .mono-tile:active{filter:brightness(.94);transform:translateY(2px) translateZ(1px)}
+      .mono-tile.is-owned{box-shadow:0 4px 0 #26372b,2px 6px 0 #17251f,inset 0 -4px 0 var(--owner-color)}
+      .mono-tile em{position:relative;z-index:2;min-height:clamp(16px,4vw,23px);gap:3px;align-items:flex-end}
+      .mono-tile i.mono-token{position:relative;display:block;flex:0 0 auto;width:clamp(12px,3.3vw,19px);height:clamp(17px,4.6vw,26px);padding:0;border:0;border-radius:0;background:linear-gradient(90deg,#17251f 0 14%,transparent 14% 86%,#17251f 86%),linear-gradient(180deg,#f2c88d 0 22%,#3b3027 22% 27%,var(--token) 27% 78%,#26372b 78%);clip-path:polygon(34% 0,66% 0,75% 18%,91% 26%,84% 73%,100% 100%,0 100%,16% 73%,9% 26%,25% 18%);box-shadow:2px 3px 0 #17251f;filter:drop-shadow(1px 2px 0 #17251f)}
+      .mono-tile i.mono-token:before{content:"";position:absolute;left:39%;top:4%;width:22%;height:13%;background:#f7e4bd;box-shadow:0 2px 0 #4b3024}
+      .mono-tile i.mono-token:after{content:"";position:absolute;right:0;top:27%;width:25%;height:43%;background:#e5c77d;clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}
+      .mono-tile i.mono-token span{position:absolute;inset:auto;left:0;right:0;bottom:1px;color:#fff4d4;font:900 7px/1 monospace;text-align:center;text-shadow:1px 1px #17251f}
+      .mono-token-wei{filter:drop-shadow(1px 2px 0 #17251f) hue-rotate(8deg)}
+      .mono-token-wu{filter:drop-shadow(1px 2px 0 #17251f) saturate(1.2)}
+      .mono-token-yuanshao{filter:drop-shadow(1px 2px 0 #17251f) hue-rotate(18deg)}
+      .mono-center{transform:translateZ(2px);box-shadow:inset 0 0 0 3px #d9e5a5,7px 8px 0 #26372b,10px 12px 0 #17251f}
+      .mono-center:before{top:7%;width:38%;height:25%;background:linear-gradient(90deg,#765338 0 12%,#c6b17b 12% 88%,#765338 88%),linear-gradient(#d7c18b,#9e8053);clip-path:polygon(50% 0,100% 36%,92% 100%,8% 100%,0 36%);filter:drop-shadow(4px 5px 0 #26372b)}
+      @media(max-width:480px){.mono-board-wrap{padding:0 4px 12px}.mono-board{transform:perspective(900px) rotateX(10deg) rotateY(-3deg)}.mono-tile{box-shadow:0 3px 0 #26372b,1px 5px 0 #17251f}.mono-tile em{min-height:15px}}
+      @media(prefers-reduced-motion:reduce){.mono-board,.mono-tile{transition:none}}
       @media(max-width:360px){.mono-tile:after{width:5px;height:5px;right:2px;top:6px}.mono-board{gap:2px;padding:4px}.mono-shell{padding:6px}.mono-player{padding:5px}}
       `;
       document.head.appendChild(style);
