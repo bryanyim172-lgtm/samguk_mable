@@ -12813,7 +12813,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   function tileIndex(index) { return (index+TILES.length)%TILES.length; }
   function rentFor(tile) {
     const base=tile.rents[Math.min(3,tile.level)]||0;
-    const ownsRegion=state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
+    const ownsRegion=Boolean(tile.owner)&&state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
     return base*(ownsRegion?2:1)*(state.festival&&state.festival.tile===tile.name?state.festival.mult:1);
   }
   function render() {
@@ -12857,12 +12857,25 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     root.appendChild(el);
   }
   function pay(p,amount,creditor) {
+    if(p.gold<amount){
+      addLog(p.name+' 군주가 부족한 금화를 마련하기 위해 성을 정비·매각합니다.');
+      const built=state.tiles.filter(t=>t.owner===p.id&&t.level>0).sort((a,b)=>b.level-a.level);
+      for(const t of built){
+        while(t.level>0&&p.gold<amount){
+          const refund=t.buildCosts[t.level-1]||0;
+          t.level--;p.gold+=refund;
+          addLog(t.name+'의 '+['','소성','중성','대성'][t.level+1]+'을 은행에 매각해 '+money(refund)+'을 회수했습니다.');
+        }
+        if(p.gold>=amount)break;
+      }
+    }
     if(p.gold>=amount){p.gold-=amount;if(creditor)creditor.gold+=amount;else state.pot+=amount;return true;}
-    addLog(p.name+' 군주가 '+money(amount)+'을 지불하지 못했습니다.');
+    addLog(p.name+' 군주가 '+money(amount)+'을 끝내 지불하지 못했습니다.');
+    if(p.gold>0){if(creditor)creditor.gold+=p.gold;else state.pot+=p.gold;p.gold=0;}
     const assets=state.tiles.filter(t=>t.owner===p.id);
-    assets.forEach(t=>{if(creditor) t.owner=creditor.id; else t.owner=null;t.level=0;});
-    p.gold=0;p.alive=false;
-    addLog(p.name+' 군주 파산! 재산을 정산하고 탈락했습니다.');
+    assets.forEach(t=>{if(creditor)t.owner=creditor.id;else t.owner=null;t.level=0;});
+    p.alive=false;
+    addLog(p.name+' 군주 파산! 남은 성을 채권자에게 넘기고 탈락했습니다.');
     return false;
   }
   function nextTurn() {
@@ -12902,8 +12915,8 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     } else if(t.type==='tax'){pay(p,t.amount);addLog('조정 공납 '+money(t.amount)+' 납부.');}
     else if(t.type==='fund'){p.gold+=state.pot;addLog(p.name+' 군주가 국고 환급 '+money(state.pot)+'을 받았습니다.');state.pot=0;}
     else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
-    else if(t.type==='card') drawCard(p);
-    else if(t.type==='festival') festival(p);
+    else if(t.type==='card') return drawCard(p);
+    else if(t.type==='festival') return festival(p);
     else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);if(p.id!==window.__selectedStartFaction){if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);return;}dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
     else if(t.type==='inn')p.gold+=0;
     else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
@@ -12926,20 +12939,30 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved){afterArrival(p);return;}finishTurn(p);}}]);
   }
   function festival(p){
-    const owned=state.tiles.map((t,i)=>({t,i})).filter(x=>x.t.type==='land'&&x.t.owner===p.id);
-    if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return;}
-    if(p.id!==window.__selectedStartFaction){const target=owned.sort((a,b)=>rentFor(b.t)-rentFor(a.t))[0].t;const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===target.name;const next=same?Math.min(5,state.festival.mult+1):2;const cost=next*5000;if(p.gold>=cost){p.gold-=cost;state.festival={owner:p.id,tile:target.name,mult:next};addLog(p.name+' 군주가 '+target.name+'에 황제 축제 ×'+next+'를 적용했습니다.');}return finishTurn(p);}
-    const current=state.festival&&state.festival.owner===p.id?state.festival.mult:1;
-    const options=owned.map(x=>x.t.name+' ('+money(x.t.rents[x.t.level])+' 기본)');
-    dialog('황제 축제', '금화를 지불하고 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 기존 축제는 새 성으로 이전됩니다.',[
-      ...owned.slice(0,6).map(({t})=>({label:t.name+' · '+(current>1?'배수 상승':'축제 적용'),run:()=>{
-        const target=state.tiles.find(x=>x.name===t.name);
-        const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;if(same&&state.festival.mult>=5){addLog('황제 축제: '+t.name+'은 이미 최대 배수 ×5입니다.');return finishTurn(p);}const next=same?state.festival.mult+1:2;
-        const cost=next*5000;
-        if(p.gold<cost){addLog('황제 축제 금화가 부족합니다.');return finishTurn(p);}
-        p.gold-=cost;state.festival={owner:p.id,tile:t.name,mult:next};addLog(p.name+' 군주가 '+t.name+'에 황제 축제 ×'+next+'를 적용했습니다.');finishTurn(p);
-      }})),
-      {label:'참여하지 않기',run:()=>finishTurn(p)}
+    const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
+    if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return finishTurn(p);}
+    const getNext=t=>state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name?state.festival.mult+1:2;
+    const apply=(t)=>{
+      const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===t.name;
+      if(same&&state.festival.mult>=5){addLog('황제 축제: '+t.name+'은 이미 최대 배수 ×5입니다.');return finishTurn(p);}
+      const next=getNext(t),cost=next*5000;
+      if(p.gold<cost){addLog('황제 축제 금화가 부족합니다.');return finishTurn(p);}
+      p.gold-=cost;
+      state.festival={owner:p.id,tile:t.name,mult:next};
+      addLog(p.name+' 군주가 '+t.name+'에 황제 축제 ×'+next+'를 적용했습니다. 기존 축제 효과는 해제됩니다.');
+      finishTurn(p);
+    };
+    if(p.id!==window.__selectedStartFaction){
+      let candidates=owned;
+      if(state.festival&&state.festival.owner===p.id&&state.festival.mult>=5)candidates=owned.filter(t=>t.name!==state.festival.tile);
+      if(!candidates.length)return finishTurn(p);
+      const target=candidates.sort((a,b)=>rentFor(b)-rentFor(a))[0];
+      return apply(target);
+    }
+    const actions=owned.map(t=>({label:t.name+' · ×'+Math.min(5,getNext(t))+' · '+money(Math.min(5,getNext(t))*5000),run:()=>apply(t)}));
+    dialog('황제 축제','금화를 지불해 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 같은 성을 다시 지정하면 배수가 한 단계 올라가며, 다른 성을 지정하면 축제 효과가 그 성으로 이전됩니다.',[
+      ...actions,
+      {label:'축제 참여하지 않기',run:()=>finishTurn(p)}
     ]);
   }
   function startLuckChallenge(p,stage,earned){
