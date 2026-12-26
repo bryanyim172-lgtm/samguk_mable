@@ -298,8 +298,9 @@
       SoundFX.bad();
 
       if (candidates.length > 0) {
-        // 선택 군주의 기존 배신 규칙: 조건 충족 시 휘하 장수 중 무작위 1명만 이탈합니다.
+        // 병사 0명·통행료 부족 상황에서는 휘하 장수 한 명만 이탈합니다.
         const traitor = candidates[Math.floor(Math.random() * candidates.length)];
+        const wasLastGeneral = candidates.length === 1;
         const vName = window.__GAME_FACTIONS_META[victimKey].name;
         const cName = window.__GAME_FACTIONS_META[captorKey].name;
 
@@ -313,14 +314,26 @@
           addLog(`💔 <b>[배신 발생!]</b> 병사 0명·금화 부족으로 진퇴양난에 빠진 ${vName}의 <b>[${traitor.name}]</b> 장수 한 명이 배신하여 ${cName}로 투항했습니다!`, 'text-[#991b1b] font-bold', victimKey);
         }
 
+        // 마지막 휘하 장수까지 이탈한 경우에만 군주 세력을 멸망 처리합니다.
+        // 보유 성의 수는 멸망 판정에 사용하지 않습니다.
+        const victimFaction = state.factions[victimKey];
+        const factionEliminated = wasLastGeneral && victimFaction && !victimFaction.eliminated;
+        if (factionEliminated) {
+          victimFaction.eliminated = true;
+          addLog(`🏳️ <b>[세력 멸망]</b> ${vName}은(는) 병사와 금화가 모두 바닥난 상황에서 마지막 휘하 장수 [${traitor.name}]까지 이탈하여 세력이 멸망했습니다. 보유 성의 수와 관계없이 군주 세력이 해체되었습니다.`, 'text-[#991b1b] font-black', victimKey);
+        }
+
         if (victimKey === state.playerFaction) {
           const resultText = traitor.faction === captorKey
             ? `<b>${traitor.name}</b> 장수 한 명이 ${cName} 진영으로 배신하여 넘어갔습니다.`
             : `<b>${traitor.name}</b> 장수 한 명이 배신했지만, ${cName}의 장수 정원이 가득 차 재야로 떠났습니다.`;
+          const playerResult = factionEliminated
+            ? `${resultText}<br><br><b class="text-[#991b1b]">휘하 마지막 장수마저 이탈하여 세력이 멸망했습니다.</b>`
+            : resultText;
           openModal(
-            '진퇴양난 · 장수 배신!',
+            factionEliminated ? '세력 멸망 · 마지막 장수 이탈' : '진퇴양난 · 장수 배신!',
             `[${city.name}] 성역에서 병사도 없고 통행료도 낼 수 없어 휘하 장수 한 명이 이탈했습니다.`,
-            `<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">${resultText}</div>`,
+            `<div class="p-3 rounded-xl bg-[#fef2f2] border border-[#991b1b]/50 text-[#7f1d1d] font-medium">${playerResult}</div>`,
             [{ label: '확인', cls: 'imperial-seal-btn font-bold', action: () => endTurn() }]
           );
           return;
