@@ -441,14 +441,19 @@
     </div>
 
     <!-- ==================== 게임 종료 (승리 / 패배) 모달 ==================== -->
-    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#2d2218]/80 z-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-[400px] hanji-paper imperial-border rounded-2xl p-6 text-center space-y-4">
-        <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">천하통일</div>
-        <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218]">승리하였습니다!</h2>
-        <p id="gameover-desc" class="text-xs text-[#4a3f35] leading-relaxed"></p>
-        <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95">
-          새 게임 시작하기
-        </button>
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#21180f]/85 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="gameover-title" aria-hidden="true">
+      <div class="w-full max-w-[460px] max-h-[92dvh] hanji-paper imperial-border rounded-2xl p-4 sm:p-5 text-center flex flex-col gap-3 overflow-hidden">
+        <div class="shrink-0">
+          <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-[10px] font-extrabold tracking-widest">🏆 천하통일 · 승전 기록</div>
+          <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218] mt-2">천하를 평정하였습니다!</h2>
+          <p id="gameover-desc" class="text-[11px] text-[#4a3f35] leading-relaxed mt-1"></p>
+        </div>
+        <div id="gameover-details" class="min-h-0 flex-1"></div>
+        <div class="shrink-0 border-t border-[#cbb99b] pt-3">
+          <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95 shadow-lg">
+            🏯 새 게임
+          </button>
+        </div>
       </div>
     </div>
 
