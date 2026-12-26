@@ -186,7 +186,7 @@
     const cards=[
       ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
       ['조정의 특별 공납',()=>{pay(p,15000);}],
-      ['천리마를 얻었다',()=>{p.pos=tileIndex(p.pos+4);addLog('천리마를 타고 네 칸 전진합니다.');afterArrival(p);}],
+      ['천리마를 얻었다',()=>{const old=p.pos;p.pos=tileIndex(p.pos+4);if(p.pos<old)p.gold+=SALARY;addLog('천리마를 타고 네 칸 전진합니다.');}],
       ['통행세 면제',()=>{p.gold+=10000;addLog('통행세 면제 은전을 10,000금화로 환급받았습니다.');}],
       ['유배 탈출',()=>{p.jailed=0;addLog('천명패로 유배지에서 탈출했습니다.');}],
       ['풍년',()=>{p.gold+=30000;addLog('풍년으로 30,000금화를 얻었습니다.');}],
@@ -236,12 +236,17 @@
   function roll(p,ai=false){
     if(state.busy||!p||!p.alive)return;
     state.busy=true;
+    let a,b,escapedJail=false;
     if(p.jailed>0){
-      const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
-      if(a===b){p.jailed=0;addLog(p.name+' 군주가 더블로 유배를 탈출했습니다.');}else{p.jailed--;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');return finishTurn(p);}
-    }
-    const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),steps=a+b;
-    state.lastRoll=[a,b];if(a===b){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}else p.doubles=0;const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
+      a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6);
+      if(a===b){p.jailed=0;escapedJail=true;addLog(p.name+' 군주가 더블로 유배를 탈출했습니다.');}
+      else{p.jailed--;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');return finishTurn(p);}
+    } else {a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6);}
+    const steps=a+b;
+    state.lastRoll=[a,b];
+    if(a===b&&!escapedJail){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}
+    else {p.doubles=0;state.pendingDouble=false;}
+    const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
     addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
     render();
     if(ai){setTimeout(()=>afterArrival(p),350);}else afterArrival(p);
