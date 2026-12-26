@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v224 · v224</title>
+  <title>삼국지 천하쟁패 261219 v225 · v225</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -541,6 +541,31 @@
     #gameover-modal > div {
       border-color: #3b2818 !important;
       box-shadow: inset 0 0 0 2px rgba(197,160,89,.7), 0 12px 32px rgba(0,0,0,.35);
+    }
+    #gameover-details { text-align: left; max-height: 48dvh; overflow-y: auto; padding-right: 3px; }
+    .gameover-total-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 14px; }
+    .gameover-total-card { min-width:0; padding:9px 7px; border:1px solid #c5a059; border-radius:11px; background:linear-gradient(145deg,#fffaf0,#f0e3c8); display:flex; flex-direction:column; gap:4px; }
+    .gameover-total-card span { color:#786550; font-size:10px; font-weight:800; }
+    .gameover-total-card b { color:#3a2e23; font-family:serif; font-size:13px; overflow-wrap:anywhere; }
+    .gameover-section-heading { margin:13px 0 7px; color:#6b4219; font-family:serif; font-weight:900; font-size:12px; letter-spacing:.03em; }
+    .gameover-stat-panel { border:1px solid #d7c5a5; border-radius:11px; padding:9px; background:rgba(255,253,248,.88); margin-bottom:7px; }
+    .gameover-section-title { display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:900; color:#3a2e23; padding-bottom:6px; border-bottom:1px solid #e5d8bf; }
+    .gameover-section-title b { color:#94651e; }
+    .gameover-city-list { display:flex; flex-wrap:wrap; gap:5px; padding-top:7px; }
+    .gameover-city-chip { display:inline-flex; gap:4px; align-items:center; border:1px solid #e1d2b7; background:#f8f1e4; color:#51402d; border-radius:7px; padding:4px 6px; font-size:10px; }
+    .gameover-city-chip b { color:#9a6700; }
+    .gameover-general-list { display:flex; flex-direction:column; gap:5px; }
+    .gameover-general-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:6px 7px; background:#f8f1e4; border-radius:7px; color:#3a2e23; font-size:10px; }
+    .gameover-general-row > b { color:#8b5e1a; white-space:nowrap; }
+    .gameover-duel-record { color:#6b5b4b; white-space:nowrap; font-size:9px; }
+    @media (max-width: 520px) {
+      #gameover-modal { padding:10px; }
+      #gameover-modal > div { padding:14px !important; gap:10px !important; }
+      #gameover-details { max-height:48dvh; }
+      .gameover-total-card { padding:8px 6px; }
+      .gameover-total-card b { font-size:12px; }
+      .gameover-general-row { gap:5px; font-size:9px; }
+      .gameover-duel-record { font-size:8px; }
     }
     @media (max-width: 520px) {
       #modal-card { max-height: 88dvh; }
@@ -1470,7 +1495,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v224 · v224</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v225 · v225</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -1574,14 +1599,19 @@
     </div>
 
     <!-- ==================== 게임 종료 (승리 / 패배) 모달 ==================== -->
-    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#2d2218]/80 z-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-[400px] hanji-paper imperial-border rounded-2xl p-6 text-center space-y-4">
-        <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">천하통일</div>
-        <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218]">승리하였습니다!</h2>
-        <p id="gameover-desc" class="text-xs text-[#4a3f35] leading-relaxed"></p>
-        <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95">
-          새 게임 시작하기
-        </button>
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-[#21180f]/85 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="gameover-title" aria-hidden="true">
+      <div class="w-full max-w-[460px] max-h-[92dvh] hanji-paper imperial-border rounded-2xl p-4 sm:p-5 text-center flex flex-col gap-3 overflow-hidden">
+        <div class="shrink-0">
+          <div id="gameover-badge" class="inline-block px-3 py-1 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-[10px] font-extrabold tracking-widest">🏆 천하통일 · 승전 기록</div>
+          <h2 id="gameover-title" class="font-royal text-2xl font-black text-[#2d2218] mt-2">천하를 평정하였습니다!</h2>
+          <p id="gameover-desc" class="text-[11px] text-[#4a3f35] leading-relaxed mt-1"></p>
+        </div>
+        <div id="gameover-details" class="min-h-0 flex-1"></div>
+        <div class="shrink-0 border-t border-[#cbb99b] pt-3">
+          <button type="button" onclick="openStartModal()" class="w-full py-3 rounded-xl imperial-seal-btn font-royal font-black text-sm active:scale-95 shadow-lg">
+            🏯 새 게임
+          </button>
+        </div>
       </div>
     </div>
 
@@ -7777,6 +7807,62 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
       }
     }
 
+    function showGameOver(isVictory, message) {
+      const modal = document.getElementById('gameover-modal');
+      if (!modal || !modal.classList.contains('hidden')) return;
+      const playerKey = state.playerFaction;
+      const faction = state.factions[playerKey] || {};
+      const ownedCities = state.cities.filter(city => city.owner === playerKey);
+      const sizeOf = city => {
+        const footprint = Number(city.width || 0) * Number(city.height || 0);
+        return footprint > 0 ? footprint : Number(city.span || 0);
+      };
+      const isLarge = city => sizeOf(city) >= 9 || (Number(city.width || 0) * Number(city.height || 0) === 0 && sizeOf(city) === 3);
+      const isSmall = city => sizeOf(city) > 0 && sizeOf(city) <= 2;
+      const largeCities = ownedCities.filter(isLarge);
+      const smallCities = ownedCities.filter(isSmall);
+      const mediumCities = ownedCities.filter(city => !isLarge(city) && !isSmall(city));
+      const totalGold = Number(faction.gold || 0) + ownedCities.reduce((sum, city) => sum + Number(city.gold || 0), 0);
+      const totalTroops = Number(faction.troops || 0) + ownedCities.reduce((sum, city) => sum + Number(city.troops || 0), 0);
+      const generals = state.generals.filter(gen => gen.faction === playerKey).sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'));
+      const cityRows = (cities) => cities.slice().sort((a, b) => (Number(b.level) || 1) - (Number(a.level) || 1) || String(a.name).localeCompare(String(b.name), 'ko'))
+        .map(city => '<span class="gameover-city-chip">' + escapeResultText(city.name) + ' <b>★' + Math.max(1, Number(city.level) || 1) + '</b></span>').join('');
+      const generalsHtml = generals.length
+        ? generals.map(gen => '<div class="gameover-general-row"><span class="min-w-0 truncate">' + escapeResultText(gen.name) + '</span><b>Lv.' + Math.max(1, Number(gen.level) || 1) + '</b><span class="gameover-duel-record">⚔ ' + (Number(gen.duelWins) || 0) + '승 ' + (Number(gen.duelLosses) || 0) + '패</span></div>').join('')
+        : '<div class="text-center text-[11px] text-[#786550] py-2">기록된 장수가 없습니다.</div>';
+      const citySection = (label, cities, color) => '<section class="gameover-stat-panel"><div class="gameover-section-title"><span>' + label + '</span><b>' + cities.length + '성</b></div><div class="gameover-city-list">' + (cityRows(cities) || '<span class="text-[10px] text-[#9b8b76]">없음</span>') + '</div></section>';
+      const details = document.getElementById('gameover-details');
+      if (details) {
+        details.innerHTML =
+          '<div class="gameover-total-grid">' +
+            '<div class="gameover-total-card"><span>총 보유 금화</span><b>💰 ' + totalGold.toLocaleString() + '냥</b></div>' +
+            '<div class="gameover-total-card"><span>총 병력</span><b>⚔ ' + totalTroops.toLocaleString() + '명</b></div>' +
+            '<div class="gameover-total-card"><span>장수</span><b>👥 ' + generals.length + '명</b></div>' +
+            '<div class="gameover-total-card"><span>점령 성지</span><b>🏯 ' + ownedCities.length + ' / ' + state.cities.length + '</b></div>' +
+          '</div>' +
+          '<div class="gameover-section-heading">🏯 천하 영토 기록</div>' +
+          citySection('대성', largeCities, 'gold') +
+          citySection('중성', mediumCities, 'blue') +
+          citySection('소성', smallCities, 'green') +
+          '<div class="gameover-section-heading">⚔ 장수 무훈록</div>' +
+          '<section class="gameover-stat-panel"><div class="gameover-general-list">' + generalsHtml + '</div></section>';
+      }
+      const badge = document.getElementById('gameover-badge');
+      const title = document.getElementById('gameover-title');
+      const desc = document.getElementById('gameover-desc');
+      if (badge) badge.textContent = isVictory ? '🏆 천하통일 · 승전 기록' : '📜 전쟁 종결 · 패전 기록';
+      if (title) title.textContent = isVictory ? '천하를 평정하였습니다!' : '전쟁이 끝났습니다.';
+      if (desc) desc.textContent = message || (isVictory ? '천하통일의 대업을 달성했습니다.' : '이번 원정은 여기서 마무리됩니다.');
+      state.phase = 'GAMEOVER';
+      modal.classList.remove('hidden');
+      modal.setAttribute('aria-hidden', 'false');
+      if (typeof SoundFX !== 'undefined' && isVictory) SoundFX.win();
+    }
+
+    function escapeResultText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+
     function checkVictoryOrElimination() {
       // 이동 세력은 군주 개인의 패배만으로 멸망하지 않습니다.
       // 세력에 생존 장수가 한 명도 남지 않았을 때만 기존 멸망 처리를 적용합니다.
@@ -9010,6 +9096,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
               recalculateRoadCorridors(false);
               SoundFX.win();
               addLog(`🚩 ${window.__GAME_FACTIONS_META[state.playerFaction].name}가 <b>[${city.name} ★${city.level}]</b>을(를) 점령했습니다! (성지 금고 ${city.gold.toLocaleString()}냥 승계 · 병력 및 금화 배치)`, 'text-[#166534] font-bold', state.playerFaction);
+              if (checkVictoryOrElimination()) return;
               renderAll();
               openFriendlyCityModal(city, tile);
             }
@@ -10314,6 +10401,7 @@ function loadWorldMapScenario(scenarioId, tiles, cities) {
         recordBattleOutcome(defKey, false);
 
         addLog(`🏰 <b>[공성 승리!]</b> ${attMeta.name}가 [${city.name} ★${city.level}]을(를) 점령! (적 수비 ${Math.round(defLossRate * 100)}% 손실 -${defLoss.toLocaleString()}명 / 아군 비례 손실 -${attLoss.toLocaleString()}명 · 성지 금고 ${city.gold.toLocaleString()}냥 승계)`, 'text-[#166534] font-bold', attKey);
+        if (checkVictoryOrElimination()) return;
 
         if (involvesPlayer) {
           const isPlayerWin = (attKey === state.playerFaction);
@@ -12587,7 +12675,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v224</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v225</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -12826,7 +12914,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v224', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v225', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
