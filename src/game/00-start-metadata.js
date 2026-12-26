@@ -76,6 +76,10 @@ var SCENARIO_META = {
     name:'삼국정립', period:'서기 220~230년대', desc:'위·촉·오가 각자의 수도와 요충지를 장악한 삼국 정립기. 세 나라 중 하나를 선택해 천하통일에 도전합니다.',
     owners:{ c_xuchang:'WEI', c_luoyang:'WEI', c_changan:'WEI', c_ye:'WEI', c_beiping:'WEI', c_xuzhou:'WEI', c_wancheng:'WEI', c_hefei:'WEI', c_chengdu:'SHU', c_hanzhong:'SHU', c_yongan:'SHU', c_xiangyang:'SHU', c_jingzhou:'SHU', c_jiangling:'SHU', c_changsha:'SHU', c_jianye:'WU', c_shouchun:'WU', c_lujiang:'WU', c_chaisang:'WU', c_hanshui:'WU' },
     neutrals:[], capitals:['c_xuchang','c_chengdu','c_jianye'], starts:{ SHU:60, WEI:0, WU:30 }
+  },
+  monopoly: {
+    name:'천하유람', period:'삼국시대', desc:'정사각형 순환 보드에서 성을 매입·발전시키고 통행료와 금화를 운용해 최후의 생존자가 되는 독립형 부루마블 시나리오.',
+    owners:{}, neutrals:[], capitals:[], starts:{ SHU:0, WEI:0, WU:0, YUANSHAO:0 }
   }
 };
 
