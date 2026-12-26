@@ -77,7 +77,7 @@
     const ids=[playerId,...aiIds.filter(x=>x!==playerId)].slice(0,4);
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:START_GOLD,pos:0,jailed:0,alive:true,turns:0}));
     state.tiles=TILES.map(t=>({...t,owner:null,level:0,festival:1}));
-    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;
+    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
   function addLog(msg) { state.log.unshift(msg); state.log=state.log.slice(0,8); }
@@ -151,6 +151,7 @@
     if(t.type==='start'){addLog(p.name+' 군주가 낙양에 도착했습니다.');return finishTurn(p);}
     if(t.type==='land'){
       if(!t.owner){
+        if(p.id!==window.__selectedStartFaction){const price=REGIONS[t.region].price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}return finishTurn(p);}
         dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(REGIONS[t.region].price)+'</b><br>보유 금화: '+money(p.gold),[
           {label:'매입',run:()=>{if(p.gold>=REGIONS[t.region].price){p.gold-=REGIONS[t.region].price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
@@ -159,6 +160,7 @@
       if(t.owner===p.id){
         if(t.level<3){
           const cost=Math.round(REGIONS[t.region].price*(t.level===0?0.5:t.level===1?0.75:1));
+          if(p.id!==window.__selectedStartFaction){if(p.gold>=cost&&Math.random()<0.58){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 발전시켰습니다.');}return finishTurn(p);}
           dialog(t.name+' 발전', '현재 '+['땅','소성','중성','대성'][t.level]+' · 발전 비용 '+money(cost),[
             {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}finishTurn(p);}},
             {label:'다음',run:()=>finishTurn(p)}
@@ -174,11 +176,12 @@
     else if(t.type==='island'){p.jailed=2;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
     else if(t.type==='card') drawCard(p);
     else if(t.type==='festival') festival(p);
-    else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
+    else if(t.type==='travel'){const dest=state.tiles.findIndex(x=>x.type==='land'&&x.owner!==p.id);if(p.id!==window.__selectedStartFaction){if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);return;}dialog('천리마', '이동할 성을 선택합니다.',[{label:dest>=0?state.tiles[dest].name+'으로 이동':'천리마 타기',run:()=>{if(dest>=0){if(dest<p.pos)p.gold+=SALARY;p.pos=dest;afterArrival(p);}else finishTurn(p);}}]);return;}
     else if(t.type==='inn')p.gold+=0;
+    else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
     finishTurn(p);
   }
-  function finishTurn(p){render();if(!p.alive){nextTurn();return;}state.busy=false;render();if(p.id!==window.__selectedStartFaction)nextTurn();}
+  function finishTurn(p){render();state.busy=false;if(!p.alive){nextTurn();return;}if(state.pendingDouble){state.pendingDouble=false;addLog(p.name+' 군주가 더블 보너스로 한 번 더 이동합니다.');render();if(p.id!==window.__selectedStartFaction)setTimeout(()=>aiTurn(p),500);return;}nextTurn();}
   function drawCard(p){
     const cards=[
       ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
@@ -191,11 +194,13 @@
       ['국고 환급',()=>{p.gold+=state.pot;state.pot=0;addLog('국고 환급금을 받았습니다.');}]
     ];
     const card=cards[Math.floor(Math.random()*cards.length)];
+    if(p.id!==window.__selectedStartFaction){card[1]();return finishTurn(p);}
     dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{card[1]();render();finishTurn(p);}}]);
   }
   function festival(p){
     const owned=state.tiles.map((t,i)=>({t,i})).filter(x=>x.t.type==='land'&&x.t.owner===p.id);
     if(!owned.length){addLog('황제 축제: 지정할 소유 성이 없어 지나갑니다.');return;}
+    if(p.id!==window.__selectedStartFaction){const target=owned.sort((a,b)=>rentFor(b.t)-rentFor(a.t))[0].t;const same=state.festival&&state.festival.owner===p.id&&state.festival.tile===target.name;const next=same?Math.min(5,state.festival.mult+1):2;const cost=next*5000;if(p.gold>=cost){p.gold-=cost;state.festival={owner:p.id,tile:target.name,mult:next};addLog(p.name+' 군주가 '+target.name+'에 황제 축제 ×'+next+'를 적용했습니다.');}return finishTurn(p);}
     const current=state.festival&&state.festival.owner===p.id?state.festival.mult:1;
     const options=owned.map(x=>x.t.name+' ('+money(REGIONS[x.t.region].rent[x.t.level])+' 기본)');
     dialog('황제 축제', '금화를 지불하고 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 기존 축제는 새 성으로 이전됩니다.',[
@@ -209,6 +214,24 @@
       {label:'참여하지 않기',run:()=>finishTurn(p)}
     ]);
   }
+  function startLuckChallenge(p,stage,earned){
+    const bet=[5000,10000,20000][stage-1];
+    if(p.id!==window.__selectedStartFaction){const win=Math.random()<0.5;if(!win){addLog('천운 시험 실패! 누적 획득 금화를 모두 반납했습니다.');return finishTurn(p);}const gain=bet*2;dialog('천운 시험',stage+'차 성공! 계속 도전하시겠습니까?', [{label:'성공 금화 확보',run:()=>{p.gold+=earned+gain;finishTurn(p);}},{label:'다음 도전',run:()=>startLuckChallenge(p,stage+1,earned+gain)}]);return;}
+    if(stage>3){p.gold+=earned;addLog('천운 시험 3연속 성공! '+money(earned)+' 획득.');return finishTurn(p);}
+    const side=stage===1?'첫 번째':'두 번째';
+    dialog('천운 시험 · '+side+' 도전','앞면 또는 뒷면을 선택하세요. 성공 시 '+money(bet*2)+'을 누적합니다. 한 번 실패하면 누적 금화도 전부 반납됩니다.',[
+      {label:'앞면',run:()=>resolveLuck(p,stage,earned,0)},
+      {label:'뒷면',run:()=>resolveLuck(p,stage,earned,1)},
+      {label:'도전 중단 · '+money(earned)+' 확보',run:()=>{p.gold+=earned;finishTurn(p);}}
+    ]);
+  }
+  function resolveLuck(p,stage,earned,choice){
+    const win=Math.random()<0.5;
+    if(!win){addLog('천운 시험 '+stage+'차 실패! 누적 금화 '+money(earned)+'까지 반납합니다.');return finishTurn(p);}
+    const gain=[10000,20000,40000][stage-1];addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 누적.');
+    if(stage===3){p.gold+=earned+gain;return finishTurn(p);}
+    startLuckChallenge(p,stage+1,earned+gain);
+  }
   function roll(p,ai=false){
     if(state.busy||!p||!p.alive)return;
     state.busy=true;
@@ -217,7 +240,7 @@
       if(a===b){p.jailed=0;addLog(p.name+' 군주가 더블로 유배를 탈출했습니다.');}else{p.jailed--;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');return finishTurn(p);}
     }
     const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),steps=a+b;
-    state.lastRoll=[a,b];const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
+    state.lastRoll=[a,b];if(a===b){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=2;p.doubles=0;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}else p.doubles=0;const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
     addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
     render();
     if(ai){setTimeout(()=>afterArrival(p),350);}else afterArrival(p);
