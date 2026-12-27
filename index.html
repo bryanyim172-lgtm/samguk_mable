@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v237 · v237</title>
+  <title>삼국지 천하쟁패 261219 v238 · v238</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1495,7 +1495,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v237 · v237</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v238 · v238</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -12736,13 +12736,13 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     {type:'land',name:'무도',region:'귀주'},
     {type:'travel',name:'천리마'},
     {type:'land',name:'장안',region:'중원'},
-    {type:'card',name:'천명패'},
+    {type:'inn',name:'객잔'},
     {type:'land',name:'업',region:'하북'},
     {type:'festival',name:'황제 축제'},
     {type:'land',name:'남피',region:'하북'},
     {type:'inn',name:'객잔'},
     {type:'land',name:'허창',region:'중원'},
-    {type:'card',name:'천명패'},
+    {type:'inn',name:'객잔'},
     {type:'land',name:'진류',region:'중원'},
     {type:'fund',name:'국고 환급소'},
     {type:'land',name:'낙양 외성',region:'중원'}
@@ -12807,7 +12807,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const ids=[playerId,...aiIds.filter(x=>x!==playerId)].slice(0,4);
     const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
-    state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
+    state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));state.players.forEach(p=>p.cards=[]);
     state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;state.diceRolling=false;state.movingPlayerId=null;state.manageAvailableTile=null;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
@@ -12870,7 +12870,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
+      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-cards" type="button" onclick="window.__monopolyCards()">보유 천명패 '+((current&&current.cards)?current.cards.length:0)+'</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section></div>';
   }
   function createRoot() {
@@ -13156,11 +13156,11 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       } else {
         const owner=state.players.find(x=>x.id===t.owner);
         const amount=rentFor(t);
-        if(owner&&owner.alive){pay(p,amount,owner);addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');}
+        if(owner&&owner.alive){return resolveToll(p,owner,t,amount);}
       }
     } else if(t.type==='tax'){pay(p,t.amount);addLog('조정 공납 '+money(t.amount)+' 납부.');}
     else if(t.type==='fund'){p.gold+=state.pot;addLog(p.name+' 군주가 국고 환급 '+money(state.pot)+'을 받았습니다.');state.pot=0;}
-    else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
+    else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');return offerJailEscape(p,()=>finishTurn(p));}
     else if(t.type==='card') return drawCard(p);
     else if(t.type==='festival') return festival(p);
     else if(t.type==='travel'){
@@ -13189,19 +13189,69 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   }
   function finishTurn(p){state.manageAvailableTile=null;render();state.busy=false;if(!p.alive){nextTurn();return;}if(state.pendingDouble){state.pendingDouble=false;addLog(p.name+' 군주가 더블 보너스로 한 번 더 이동합니다.');render();if(p.id!==window.__selectedStartFaction)setTimeout(()=>aiTurn(p),500);return;}nextTurn();}
   function drawCard(p){
-    const cards=[
-      ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
-      ['조정의 특별 공납',()=>{pay(p,15000);}],
-      ['천리마를 얻었다',()=>{addLog('천명패의 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}],
-      ['통행세 면제',()=>{p.gold+=10000;addLog('통행세 면제 은전을 10,000금화로 환급받았습니다.');}],
-      ['유배 탈출',()=>{p.jailed=0;addLog('천명패로 유배지에서 탈출했습니다.');}],
-      ['풍년',()=>{p.gold+=30000;addLog('풍년으로 30,000금화를 얻었습니다.');}],
-      ['흉년',()=>{pay(p,20000);}],
-      ['국고 환급',()=>{p.gold+=state.pot;state.pot=0;addLog('국고 환급금을 받았습니다.');}]
+    const deck=[
+      {name:'군량미 조달',kind:'instant',run:()=>{p.gold+=20000;addLog(p.name+' 군주가 군량미 조달로 20,000금화를 얻었습니다.');}},
+      {name:'조정의 특별 공납',kind:'instant',run:()=>{pay(p,15000);}},
+      {name:'천리마를 얻었다',kind:'instant',run:()=>{addLog(p.name+' 군주가 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}},
+      {name:'풍년',kind:'instant',run:()=>{p.gold+=30000;addLog(p.name+' 군주가 풍년으로 30,000금화를 얻었습니다.');}},
+      {name:'흉년',kind:'instant',run:()=>{pay(p,20000);}},
+      {name:'국고 환급',kind:'instant',run:()=>{p.gold+=state.pot;state.pot=0;addLog(p.name+' 군주가 국고 환급금을 받았습니다.');}},
+      {name:'군주 약탈',kind:'attack',target:'lord'},
+      {name:'성곽 파괴',kind:'attack',target:'castle'},
+      {name:'수비령',kind:'held'},
+      {name:'통행권',kind:'held'},
+      {name:'유배지 탈출권',kind:'held'}
     ];
-    const card=cards[Math.floor(Math.random()*cards.length)];
-    if(p.id!==window.__selectedStartFaction){const moved=card[1]();if(moved==='moving')return;return finishTurn(p);}
-    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved==='moving')return;finishTurn(p);}}]);
+    const card=deck[Math.floor(Math.random()*deck.length)];
+    if(card.kind==='held'){
+      p.cards=p.cards||[];p.cards.push(card.name);addLog(p.name+' 군주가 '+card.name+'을 보유했습니다.');
+      if(p.id===window.__selectedStartFaction)dialog('천명패 · 보유 카드','<b>'+esc(card.name)+'</b>을 보유했습니다. 사용 조건이 생기면 선택할 수 있습니다.',[{label:'확인',run:()=>finishTurn(p)}]);
+      else finishTurn(p);
+      return;
+    }
+    if(card.kind==='attack')return resolveAttackCard(p,card);
+    if(p.id!==window.__selectedStartFaction){const moved=card.run();if(moved==='moving')return;return finishTurn(p);}
+    dialog('천명패 · '+card.name,'즉시 효과가 발동됩니다.',[{label:'확인',run:()=>{const moved=card.run();render();if(moved==='moving')return;finishTurn(p);}}]);
+  }
+  function resolveAttackCard(p,card){
+    const rivals=state.players.filter(x=>x.alive&&x.id!==p.id);
+    if(!rivals.length){addLog('공격할 상대 군주가 없습니다.');return finishTurn(p);}
+    const targetLord=target=>{
+      const apply=()=>{
+        if(card.name==='군주 약탈'){
+          const amount=Math.min(15000,target.gold);target.gold-=amount;p.gold+=amount;
+          addLog(p.name+' 군주가 '+target.name+'에게서 '+money(amount)+'을 약탈했습니다.');
+          return finishTurn(p);
+        }
+        const castles=state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0);
+        if(!castles.length){addLog(target.name+' 군주에게 공격 가능한 발전 성이 없어 공격이 무산됐습니다.');return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){const t=castles.sort((a,b)=>b.level-a.level)[0];t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 파괴했습니다.');return finishTurn(p);}
+        dialog('공격 대상 성 선택',target.name+' 군주의 성 중 하나를 선택하세요.',castles.map(t=>({label:t.name+' · '+['땅','소성','중성','대성'][t.level],run:()=>{t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 한 단계 낮췄습니다.');finishTurn(p);}})));
+      };
+      if((target.cards||[]).includes('수비령')){
+        if(target.id!==window.__selectedStartFaction){target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');return finishTurn(p);}
+        dialog('수비령 발동','공격을 받은 '+target.name+' 군주가 수비령을 보유하고 있습니다. 사용해 공격을 막을까요?',[{label:'사용',run:()=>{target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');finishTurn(p);}},{label:'사용하지 않기',run:apply}]);
+        return;
+      }
+      apply();
+    };
+    if(p.id!==window.__selectedStartFaction){return targetLord(rivals[Math.floor(Math.random()*rivals.length)]);}
+    dialog('천명패 · '+card.name,'공격할 상대 군주를 선택하세요.',rivals.map(x=>({label:x.name+' 군주',run:()=>targetLord(x)})));
+  }
+  function resolveToll(p,owner,t,amount){
+    const use=()=>{p.cards.splice(p.cards.indexOf('통행권'),1);addLog(p.name+' 군주가 통행권을 사용해 '+t.name+' 통행료를 면제받았습니다.');finishTurn(p);};
+    const payToll=()=>{pay(p,amount,owner);addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');finishTurn(p);};
+    if((p.cards||[]).includes('통행권')){
+      if(p.id!==window.__selectedStartFaction)return use();
+      dialog('통행권 사용',t.name+' 통행료 '+money(amount)+'을 지불해야 합니다. 보유한 통행권을 사용하겠습니까?',[{label:'통행권 사용',run:use},{label:'금화 지불',run:payToll}]);return;
+    }
+    payToll();
+  }
+  function offerJailEscape(p,onSkip){
+    if(!(p.cards||[]).includes('유배지 탈출권'))return onSkip();
+    const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 즉시 탈출했습니다.');finishTurn(p);};
+    if(p.id!==window.__selectedStartFaction)return use();
+    dialog('유배지 탈출권','유배지 탈출권을 사용해 즉시 탈출할 수 있습니다.',[{label:'탈출권 사용',run:use},{label:'보유',run:onSkip}]);
   }
   function festival(p){
     const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
@@ -13273,8 +13323,13 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     if(steps<=0){state.movingPlayerId=null;render();if(onComplete)onComplete();return;}
     advance(steps);
   }
-  function roll(p,ai=false){
+  function roll(p,ai=false,skipEscapeOffer=false){
     if(state.busy||!p||!p.alive)return;
+    if(!skipEscapeOffer&&p.jailed>0&&(p.cards||[]).includes('유배지 탈출권')){
+      const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 유배 차례를 건너뛰었습니다.');roll(p,ai,true);};
+      if(p.id!==window.__selectedStartFaction){use();return;}
+      dialog('유배지 탈출권','유배지에 머무는 중입니다. 탈출권을 사용해 이번 차례에 바로 주사위를 굴릴까요?',[{label:'탈출권 사용',run:use},{label:'보유하고 주사위 굴리기',run:()=>roll(p,ai,true)}]);return;
+    }
     state.manageAvailableTile=null;
     state.busy=true;
     let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),escapedJail=false,jailedFailed=false,thirdDouble=false;
@@ -13343,6 +13398,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
   window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
   window.__monopolyManage=manageProperties;
+  window.__monopolyCards=()=>{const p=getPlayer();if(!p)return;const cards=p.cards||[];dialog('보유 천명패',cards.length?cards.map((c,i)=>(i+1)+'. '+esc(c)).join('<br>'):'보유한 천명패가 없습니다.',[{label:'닫기',run:render}]);};
   window.__monopolySelectLord=id=>{if(state.players.some(p=>p.id===id)){state.selectedLordTab=id;render();}};
   window.__monopolyTileInfo=i=>{
     const t=state.tiles[i];if(!t)return;
@@ -13377,7 +13433,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v237</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v238</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -13616,7 +13672,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v237', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v238', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
