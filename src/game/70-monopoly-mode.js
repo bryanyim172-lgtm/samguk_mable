@@ -575,6 +575,7 @@
   function manageProperties(){
     const p=getPlayer();
     if(!state.active||!p||p.id!==window.__selectedStartFaction||state.busy)return;
+    if(state.manageAvailableTile!==p.pos){dialog('성 관리','이번 차례에 이동해 도착한 자신의 성에서만 관리할 수 있습니다.',[{label:'닫기',run:render}]);return;}
     const t=state.tiles[p.pos];
     if(!t||t.type!=='land'||t.owner!==p.id){
       dialog('성 관리','자신이 소유한 성에 도착했을 때만 해당 성을 관리할 수 있습니다.',[{label:'닫기',run:render}]);
