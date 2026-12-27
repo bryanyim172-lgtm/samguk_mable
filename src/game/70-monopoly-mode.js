@@ -224,7 +224,6 @@
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
       '<section class="mono-camera-viewport"><div class="mono-camera-layer"><div class="mono-board-wrap"><div class="mono-board">'+cells.join('')+'</div></div></div>'+centerPanel+'</section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section>'+eventPanel+'</div>';
-      '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section>'+eventPanel+'</div>';
     const focusPlayer=state.players.find(p=>p.id===state.movingPlayerId&&p.alive)||current;
     updateBoardCamera(focusPlayer);
   }
