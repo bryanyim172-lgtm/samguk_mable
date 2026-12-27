@@ -13469,6 +13469,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     if(p.gold>0){if(creditor)creditor.gold+=p.gold;else state.pot+=p.gold;p.gold=0;}
     const assets=state.tiles.filter(t=>t.owner===p.id);
     assets.forEach(t=>{if(creditor)t.owner=creditor.id;else t.owner=null;t.level=0;});
+    if(state.festival&&state.festival.owner===p.id){state.festival=null;addLog(p.name+' 군주의 파산으로 황제 축제 효과가 해제되었습니다.');}
     p.alive=false;
     addLog(p.name+' 군주 파산! 남은 성을 채권자에게 넘기고 탈락했습니다.');
     return false;
