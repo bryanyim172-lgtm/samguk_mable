@@ -129,7 +129,10 @@
       const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':t.type==='inn'?'휴식':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
-      cells[r*8+c]='<button type="button" class="mono-tile '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':t.type==='inn'?'객잔':'특수')+'</strong><em>'+occupants+'</em></button>';
+      const side=i<8?'top':i<15?'right':i<22?'bottom':'left';
+      const buildings=owner?Array.from({length:Math.max(0,t.level-1)},()=>'<i class="mono-building"></i>').join(''):'';
+      const propertyMarker=owner?'<span class="mono-property-marker"><i class="mono-owner-swatch"></i>'+buildings+'</span>':'';
+      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':t.type==='inn'?'객잔':'특수')+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
     const selected=state.players.find(p=>p.id===state.selectedLordTab)||current||state.players[0];
@@ -210,6 +213,40 @@
       @media(max-width:360px){.mono-tile:after{width:5px;height:5px;right:2px;top:6px}.mono-board{gap:2px;padding:4px}.mono-shell{padding:6px}.mono-player{padding:5px}}
       `;
       style.textContent += `
+      /* v231: mobile-safe diorama framing and inward-facing property markers */
+      .mono-property-marker{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;gap:2px;min-width:22px;min-height:7px;padding:2px 3px;background:#f3e1b5;border:1px solid #3b3020;box-shadow:1px 2px 0 #17251f;pointer-events:none}
+      .mono-owner-swatch{display:block!important;flex:0 0 auto;width:clamp(9px,2.5vw,15px);height:5px!important;min-height:0!important;margin:0!important;background:var(--owner-color)!important;border:1px solid #211c16!important;border-radius:0!important;box-shadow:none!important}
+      .mono-building{position:relative;display:block;flex:0 0 auto;width:7px;height:6px;background:#c68b3f;border:1px solid #49301e;clip-path:polygon(50% 0,100% 42%,88% 42%,88% 100%,12% 100%,12% 42%,0 42%);box-shadow:none}
+      .mono-building:after{content:"";position:absolute;left:3px;bottom:0;width:2px;height:3px;background:#60402a}
+      .mono-side-top .mono-property-marker{left:50%;bottom:3px;transform:translateX(-50%);flex-direction:row}
+      .mono-side-right .mono-property-marker{left:3px;top:50%;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      .mono-side-right .mono-owner-swatch{width:5px;height:9px!important}
+      .mono-side-bottom .mono-property-marker{left:50%;top:3px;transform:translateX(-50%);flex-direction:row}
+      .mono-side-left .mono-property-marker{right:3px;top:50%;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      .mono-side-left .mono-owner-swatch{width:5px;height:9px!important}
+      .mono-tile.is-owned{box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b}
+      .mono-tile.is-owned strong{color:var(--owner-color)}
+      .mono-tile .mono-property-marker~em{z-index:3}
+      /* Reframe the board without horizontal enlargement that clips edge tiles. */
+      .mono-shell{padding-top:3px;gap:3px}
+      .mono-header{margin-bottom:0}
+      .mono-board-wrap{padding:0 1px 20px;align-items:flex-start}
+      .mono-board{width:100%;max-width:760px;transform:perspective(1400px) rotateX(16deg) rotateY(-1deg) scale(1,1.07);transform-origin:50% 48%}
+      .mono-bottom{margin-top:-2px}
+      @media(max-width:480px){
+        .mono-shell{padding:2px 2px 5px;gap:3px}
+        .mono-header{padding:4px 7px;min-height:38px}
+        .mono-board-wrap{padding:0 1px 18px}
+        .mono-board{width:100%;gap:3px;padding:6px;transform:perspective(1000px) rotateX(15deg) rotateY(-1deg) scale(1,1.06)}
+        .mono-tile{padding:3px 1px 2px}
+        .mono-tile em{min-height:clamp(23px,6.2vw,31px)}
+        .mono-tile i.mono-token{width:clamp(18px,5.2vw,25px);height:clamp(27px,7.2vw,36px);margin-left:-7px}
+      }
+      @media(max-width:360px){
+        .mono-board{gap:2px;padding:4px}
+        .mono-property-marker{gap:1px;padding:1px 2px}
+        .mono-building{width:6px;height:5px}
+      }
       /* v230: bold tabletop miniature, larger pieces and compact lord tabs */
       #monopoly-mode{overflow-y:auto;overflow-x:hidden;background:#17251f}
       .mono-shell{min-height:100dvh;height:auto;padding:5px 5px 8px;gap:5px;align-items:stretch;background:radial-gradient(ellipse at 50% 10%,#54734b 0%,#294b39 56%,#172d25 100%)}
