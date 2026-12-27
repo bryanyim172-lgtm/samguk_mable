@@ -63,7 +63,7 @@
     '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
     '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, manageAvailableTile:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function chosenAI() {
@@ -103,7 +103,7 @@
     const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
     state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
-    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;state.diceRolling=false;state.movingPlayerId=null;
+    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;state.diceRolling=false;state.movingPlayerId=null;state.manageAvailableTile=null;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
   function addLog(msg) { state.log.unshift(msg); state.log=state.log.slice(0,8); }
@@ -136,7 +136,7 @@
     });
     const current=getPlayer();
     const currentTile=current?state.tiles[current.pos]:null;
-    const canManageCurrentTile=Boolean(state.active&&!state.busy&&current&&current.alive&&current.id===window.__selectedStartFaction&&currentTile&&currentTile.type==='land'&&currentTile.owner===current.id);
+    const canManageCurrentTile=Boolean(state.active&&!state.busy&&current&&current.alive&&current.id===window.__selectedStartFaction&&currentTile&&currentTile.type==='land'&&currentTile.owner===current.id&&state.manageAvailableTile===current.pos);
     const selected=state.players.find(p=>p.id===state.selectedLordTab)||current||state.players[0];
     const owned=selected?state.tiles.filter(t=>t.type==='land'&&t.owner===selected.id):[];
     const levels=[0,0,0,0];
@@ -358,7 +358,7 @@
         .mono-lord-stats span{font-size:6px}
       }
       `;
-      style.textContent += '.mono-dice{display:flex;justify-content:center;align-items:center;gap:12px;min-height:42px;margin:8px 0 10px;perspective:500px}.mono-die{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:linear-gradient(145deg,#fffef8,#dfd0b2);border:2px solid #9b7847;color:#51371e;font-size:29px;line-height:1;box-shadow:0 4px 0 #72512d,0 6px 10px #24170f55;text-shadow:0 1px #fff;transform:translateY(0) rotate(0)}.mono-die.is-rolling{animation:mono-dice-tumble .72s cubic-bezier(.2,.7,.25,1) both;animation-delay:var(--die-delay,0ms)}@keyframes mono-dice-tumble{0%{transform:translateY(-8px) rotate(-18deg) scale(.88)}22%{transform:translateY(-17px) rotate(95deg) scale(1.08)}48%{transform:translateY(1px) rotate(210deg) scale(.96)}70%{transform:translateY(-7px) rotate(310deg) scale(1.03)}100%{transform:translateY(0) rotate(360deg) scale(1)}}.mono-token.is-moving{animation:mono-token-hop .29s ease-in-out infinite alternate;z-index:12!important;position:relative}@keyframes mono-token-hop{from{transform:translateY(1px) scale(1)}to{transform:translateY(-7px) scale(1.12)}}.mono-tile.has-player{overflow:visible}.mono-token{transition:filter .16s,transform .16s;will-change:transform}@media(prefers-reduced-motion:reduce){.mono-die.is-rolling,.mono-token.is-moving{animation:none!important}.mono-token{transition:none!important}}';
+      style.textContent += '.mono-tile.is-owned{background:linear-gradient(180deg,color-mix(in srgb,var(--owner-color) 20%,#fffdf5),color-mix(in srgb,var(--owner-color) 9%,#f2e5c9))!important;border-color:var(--owner-color)!important;box-shadow:inset 0 0 0 2px var(--owner-color),0 1px 2px #3d2b1820!important}.mono-tile.is-owned:before{height:6px!important;background:var(--owner-color)!important}.mono-tile.is-owned .mono-building{background:linear-gradient(180deg,#f4d58a 0 28%,var(--owner-color) 28%)!important;border-color:#49301e!important;filter:drop-shadow(1px 1px 0 #24170f)}.mono-tile.is-owned .mono-property-marker{border-color:var(--owner-color)!important;box-shadow:1px 2px 0 #17251f,0 0 0 1px #fff8e8!important}.mono-dice{display:flex;justify-content:center;align-items:center;gap:12px;min-height:42px;margin:8px 0 10px;perspective:500px}.mono-die{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:linear-gradient(145deg,#fffef8,#dfd0b2);border:2px solid #9b7847;color:#51371e;font-size:29px;line-height:1;box-shadow:0 4px 0 #72512d,0 6px 10px #24170f55;text-shadow:0 1px #fff;transform:translateY(0) rotate(0)}.mono-die.is-rolling{animation:mono-dice-tumble .72s cubic-bezier(.2,.7,.25,1) both;animation-delay:var(--die-delay,0ms)}@keyframes mono-dice-tumble{0%{transform:translateY(-8px) rotate(-18deg) scale(.88)}22%{transform:translateY(-17px) rotate(95deg) scale(1.08)}48%{transform:translateY(1px) rotate(210deg) scale(.96)}70%{transform:translateY(-7px) rotate(310deg) scale(1.03)}100%{transform:translateY(0) rotate(360deg) scale(1)}}.mono-token.is-moving{animation:mono-token-hop .29s ease-in-out infinite alternate;z-index:12!important;position:relative}@keyframes mono-token-hop{from{transform:translateY(1px) scale(1)}to{transform:translateY(-7px) scale(1.12)}}.mono-tile.has-player{overflow:visible}.mono-token{transition:filter .16s,transform .16s;will-change:transform}@media(prefers-reduced-motion:reduce){.mono-die.is-rolling,.mono-token.is-moving{animation:none!important}.mono-token{transition:none!important}}';
       document.head.appendChild(style);
     }
   }
@@ -446,10 +446,14 @@
         else finishTurn(p);
         return;
       }
-      const choices=destinations.map(({tile,index})=>({label:(index+1)+'. '+tile.name,run:()=>{
-        addLog('천리마를 타고 '+tile.name+'으로 이동합니다.');
-        animateTo(p,index,()=>{addLog(tile.name+'에 도착했습니다.');afterArrival(p);});
-      }}));
+      const choices=destinations.map(({tile,index})=>{
+        const owner=tile.type==='land'&&tile.owner?LORDS.find(x=>x.id===tile.owner):null;
+        const info=tile.type==='land'?' · '+(owner?'소유 '+owner.name:'무주')+' · 매입가 '+money(tile.price)+' · 통행료 '+money(rentFor(tile)):' · '+(tile.type==='start'?'월급 '+money(SALARY):tile.type==='tax'?'공납 '+money(tile.amount):tile.type==='festival'?'황제 축제':tile.type==='card'?'천명패':tile.type==='island'?'유배지':tile.type==='luck'?'천운 시험':tile.type==='fund'?'국고 환급':'특수 칸');
+        return {label:(index+1)+'. '+tile.name+info,run:()=>{
+          addLog('천리마를 타고 '+tile.name+'으로 이동합니다.');
+          animateTo(p,index,()=>{addLog(tile.name+'에 도착했습니다.');afterArrival(p);});
+        }};
+      });
       dialog('천리마 · 목적지 선택','원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',choices);
       return;
     }
@@ -457,7 +461,7 @@
     else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
     finishTurn(p);
   }
-  function finishTurn(p){render();state.busy=false;if(!p.alive){nextTurn();return;}if(state.pendingDouble){state.pendingDouble=false;addLog(p.name+' 군주가 더블 보너스로 한 번 더 이동합니다.');render();if(p.id!==window.__selectedStartFaction)setTimeout(()=>aiTurn(p),500);return;}nextTurn();}
+  function finishTurn(p){state.manageAvailableTile=null;render();state.busy=false;if(!p.alive){nextTurn();return;}if(state.pendingDouble){state.pendingDouble=false;addLog(p.name+' 군주가 더블 보너스로 한 번 더 이동합니다.');render();if(p.id!==window.__selectedStartFaction)setTimeout(()=>aiTurn(p),500);return;}nextTurn();}
   function drawCard(p){
     const cards=[
       ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
@@ -528,6 +532,7 @@
     const advance=remaining=>{
       if(remaining<=0){
         state.movingPlayerId=null;
+        state.manageAvailableTile=p.pos;
         render();
         if(onComplete)onComplete();
         return;
@@ -543,6 +548,7 @@
   }
   function roll(p,ai=false){
     if(state.busy||!p||!p.alive)return;
+    state.manageAvailableTile=null;
     state.busy=true;
     let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),escapedJail=false,jailedFailed=false,thirdDouble=false;
     if(p.jailed>0){
