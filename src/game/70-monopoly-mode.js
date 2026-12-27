@@ -69,7 +69,7 @@
     '북해': { price:24000, rents:[2000,10000,75000,110000], buildCosts:[15000,45000,75000] },
     '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null, purchaseEffect:null };
   // Camera state is separate from game state so full DOM renders never reset it.
   const boardCamera = { x:0, y:0, scale:1.22, frame:0, targetX:0, targetY:0, vx:0, vy:0, lastTime:0, initialized:false };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
@@ -180,6 +180,17 @@
       ctx.strokeStyle='#17130d';ctx.lineWidth=1;ctx.strokeRect(left*cell+1,top*cell+1,Math.max(0,viewW*cell-2),Math.max(0,viewH*cell-2));
     }
   }
+  let purchaseEffectTimer=0;
+  function showPurchaseEffect(tileIndex,ownerId){
+    const token=Date.now()+Math.random();
+    state.purchaseEffect={tileIndex,ownerId,token};
+    render();
+    if(purchaseEffectTimer)clearTimeout(purchaseEffectTimer);
+    purchaseEffectTimer=setTimeout(()=>{
+      if(state.purchaseEffect&&state.purchaseEffect.token===token){state.purchaseEffect=null;render();}
+      purchaseEffectTimer=0;
+    },1150);
+  }
   function updateBoardCamera(player, immediate=false){
     const viewport=document.querySelector('#monopoly-mode .mono-camera-viewport');
     const layer=document.querySelector('#monopoly-mode .mono-camera-layer');
@@ -240,15 +251,14 @@
       const buildings=owner?Array.from({length:Math.max(0,t.level)},(_,n)=>'<i class="mono-building level-'+(n+1)+'"></i>').join(''):'';
       const propertyMarker=prop?'<span class="mono-property-marker '+(owner?'is-owned-marker':'is-unowned-marker')+'">'+(owner?'<i class="mono-owner-crest">'+esc(owner.name.slice(0,1))+'</i>'+buildings:'<i class="mono-unclaimed-mark"></i>')+'</span>':'';
       const tileFooter=prop?(owner?owner.name:levelNames[0]):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수';
-      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(prop?' mono-region-'+Object.keys(REGIONS).indexOf(t.region):'')+(owner?' is-owned level-'+t.level:' is-unowned')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small class="mono-tile-index">'+(i+1)+'</small><b class="mono-tile-name">'+esc(t.name)+'</b><span class="mono-tile-region">'+esc(prop?t.region:detail)+'</span><strong class="mono-tile-owner">'+esc(tileFooter)+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
+      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(prop?' mono-region-'+Object.keys(REGIONS).indexOf(t.region):'')+(owner?' is-owned level-'+t.level:' is-unowned')+(state.purchaseEffect&&state.purchaseEffect.tileIndex===i?' is-purchase-flash':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small class="mono-tile-index">'+(i+1)+'</small><b class="mono-tile-name">'+esc(t.name)+'</b><span class="mono-tile-region">'+esc(prop?t.region:detail)+'</span><strong class="mono-tile-owner">'+esc(tileFooter)+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
     const currentTile=current?state.tiles[current.pos]:null;
     const canManageCurrentTile=Boolean(state.active&&!state.busy&&current&&current.alive&&current.id===window.__selectedStartFaction&&currentTile&&currentTile.type==='land'&&currentTile.owner===current.id&&state.manageAvailableTile===current.pos);
     const selected=state.players.find(p=>p.id===state.selectedLordTab)||current||state.players[0];
     const owned=selected?state.tiles.filter(t=>t.type==='land'&&t.owner===selected.id):[];
-    const levels=[0,0,0,0];
-    owned.forEach(t=>levels[t.level]++);
+    const levels=[0,0,0,0];    owned.forEach(t=>levels[t.level]++);
     const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
     const eventPanel='<section class="mono-event-panel"><div class="mono-event-head"><b>천하 소식</b><span>최근 주요 상황</span></div><div class="mono-event-list">'+(state.log.length?state.log.slice(0,2).map((msg,n)=>'<p class="'+(n===0?'is-latest':'')+'">'+esc(msg)+'</p>').join(''):'<p>아직 기록된 사건이 없습니다. 첫 주사위를 굴려 천하의 여정을 시작하세요.</p>')+'</div></section>';
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
@@ -497,8 +507,7 @@
       `;
       style.textContent += `
       /* v241: refined Three Kingdoms diorama board and clean property tiles */
-      .mono-board{
-        border:5px solid #2b2118!important;
+      .mono-board{        border:5px solid #2b2118!important;
         border-radius:5px!important;
         background:
           linear-gradient(90deg,#4a2e1d 0 2px,transparent 2px calc(100% - 2px),#4a2e1d calc(100% - 2px)),
@@ -638,6 +647,47 @@
       @media(max-width:360px){.mono-control-status{gap:4px}.mono-control-status>span{font-size:7px}.mono-control-panel .mono-actions button{font-size:8px}}
 
       `;
+      style.textContent += `
+      /* Purchase feedback: brief golden focus without changing board or economy state. */
+      .mono-tile.is-purchase-flash{
+        z-index:12!important;
+        animation:mono-purchase-arrival 1.1s ease-out both;
+        outline:3px solid #ffe28a;
+        outline-offset:2px;
+      }
+      .mono-tile.is-purchase-flash .mono-property-marker{
+        background:#fff0ad;
+        border:2px solid #fff4c6;
+        box-shadow:0 0 0 2px var(--owner-color),0 0 16px 7px #ffd45dcc;
+        animation:mono-purchase-crest .9s ease-out both;
+      }
+      .mono-tile.is-purchase-flash .mono-owner-crest{
+        display:grid;
+        place-items:center;
+        min-width:16px;
+        min-height:16px;
+        padding:1px 3px;
+        color:#fff7d7;
+        background:var(--owner-color);
+        border:1px solid #fff0bd;
+        box-shadow:0 0 0 1px #4a321d,1px 2px 0 #17251f;
+        font:900 10px/1 monospace;
+      }
+      @keyframes mono-purchase-arrival{
+        0%{filter:brightness(1);box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b}
+        22%{filter:brightness(1.55) saturate(1.3);box-shadow:0 0 0 4px #ffe28a,0 0 24px 10px #ffc84d99,0 9px 0 #68482d}
+        68%{filter:brightness(1.2);box-shadow:0 0 0 2px #f4d27c,0 0 14px 5px #e7b54b77,0 9px 0 #68482d}
+        100%{filter:brightness(1);box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b}
+      }
+      @keyframes mono-purchase-crest{
+        0%{transform:scale(.55);opacity:.35}
+        35%{transform:scale(1.25);opacity:1}
+        100%{transform:scale(1);opacity:1}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .mono-tile.is-purchase-flash,.mono-tile.is-purchase-flash .mono-property-marker{animation:none!important}
+      }
+      `;
       document.head.appendChild(style);
     }
   }
@@ -685,9 +735,9 @@
     if(t.type==='start'){addLog(p.name+' 군주가 낙양에 도착했습니다.');return finishTurn(p);}
     if(t.type==='land'){
       if(!t.owner){
-        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');showPurchaseEffect(p.pos,p.id);}return finishTurn(p);}
         dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(t.price)+'</b><br>보유 금화: '+money(p.gold),[
-          {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');}finishTurn(p);}},
+          {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');showPurchaseEffect(p.pos,p.id);}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
         ]);return;
       }
@@ -747,8 +797,7 @@
       {name:'천리마를 얻었다',kind:'instant',run:()=>{addLog(p.name+' 군주가 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}},
       {name:'풍년',kind:'instant',run:()=>{p.gold+=30000;addLog(p.name+' 군주가 풍년으로 30,000금화를 얻었습니다.');}},
       {name:'흉년',kind:'instant',run:()=>{pay(p,20000);}},
-      {name:'국고 환급',kind:'instant',run:()=>{p.gold+=state.pot;state.pot=0;addLog(p.name+' 군주가 국고 환급금을 받았습니다.');}},
-      {name:'군주 약탈',kind:'attack',target:'lord'},
+      {name:'국고 환급',kind:'instant',run:()=>{p.gold+=state.pot;state.pot=0;addLog(p.name+' 군주가 국고 환급금을 받았습니다.');}},      {name:'군주 약탈',kind:'attack',target:'lord'},
       {name:'성곽 파괴',kind:'attack',target:'castle'},
       {name:'수비령',kind:'held'},
       {name:'통행권',kind:'held'},
