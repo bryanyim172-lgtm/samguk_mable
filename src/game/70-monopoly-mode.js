@@ -70,6 +70,8 @@
     '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
   const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null };
+  // Camera state is separate from game state so full DOM renders never reset it.
+  const boardCamera = { x:0, y:0, scale:1.22, frame:0, targetX:0, targetY:0, vx:0, vy:0, lastTime:0, initialized:false };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function chosenAI() {
@@ -138,14 +140,56 @@
     const frame=state.movingPlayerId===player.id?(state.moveFrame||0)%Math.max(1,directionFrames.length):0;
     return directionFrames[frame]||directionFrames[0]||'';
   }
-  function render() {
-    const root=document.getElementById('monopoly-mode'); if(!root)return;
-    const cells=Array(64).fill('');
+  function boardTrackCoords(){
     const coords=[];
     for(let c=0;c<8;c++)coords.push([0,c]);
     for(let r=1;r<8;r++)coords.push([r,7]);
     for(let c=6;c>=0;c--)coords.push([7,c]);
     for(let r=6;r>=1;r--)coords.push([r,0]);
+    return coords;
+  }
+  function updateBoardCamera(player, immediate=false){
+    const viewport=document.querySelector('#monopoly-mode .mono-camera-viewport');
+    const layer=document.querySelector('#monopoly-mode .mono-camera-layer');
+    const board=document.querySelector('#monopoly-mode .mono-board');
+    if(!viewport||!layer||!board||!player)return;
+    const point=boardTrackCoords()[player.pos]||[0,0];
+    const width=board.offsetWidth,height=board.offsetHeight;
+    if(!width||!height)return;
+    const centerX=(viewport.clientWidth-width)/2+width*(point[1]+0.5)/8;
+    const centerY=height*(point[0]+0.5)/8;
+    boardCamera.targetX=viewport.clientWidth/2-centerX*boardCamera.scale;
+    boardCamera.targetY=viewport.clientHeight/2-centerY*boardCamera.scale;
+    if(immediate||!boardCamera.initialized){
+      boardCamera.x=boardCamera.targetX;boardCamera.y=boardCamera.targetY;
+      boardCamera.vx=0;boardCamera.vy=0;boardCamera.initialized=true;
+      if(boardCamera.frame)cancelAnimationFrame(boardCamera.frame);
+      boardCamera.frame=0;boardCamera.lastTime=0;
+      layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      return;
+    }
+    if(boardCamera.frame)return;
+    const tick=timestamp=>{
+      const dt=boardCamera.lastTime?Math.min(0.05,Math.max(0.001,(timestamp-boardCamera.lastTime)/1000)):1/60;
+      boardCamera.lastTime=timestamp;
+      const stiffness=105,damping=20;
+      boardCamera.vx+=(boardCamera.targetX-boardCamera.x)*stiffness*dt-boardCamera.vx*damping*dt;
+      boardCamera.vy+=(boardCamera.targetY-boardCamera.y)*stiffness*dt-boardCamera.vy*damping*dt;
+      boardCamera.x+=boardCamera.vx*dt;boardCamera.y+=boardCamera.vy*dt;
+      layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      if(Math.abs(boardCamera.targetX-boardCamera.x)<0.35&&Math.abs(boardCamera.targetY-boardCamera.y)<0.35&&Math.abs(boardCamera.vx)<0.8&&Math.abs(boardCamera.vy)<0.8){
+        boardCamera.x=boardCamera.targetX;boardCamera.y=boardCamera.targetY;boardCamera.vx=0;boardCamera.vy=0;
+        layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+        boardCamera.frame=0;boardCamera.lastTime=0;return;
+      }
+      boardCamera.frame=requestAnimationFrame(tick);
+    };
+    boardCamera.frame=requestAnimationFrame(tick);
+  }
+  function render() {
+    const root=document.getElementById('monopoly-mode'); if(!root)return;
+    const cells=Array(64).fill('');
+    const coords=boardTrackCoords();
     TILES.forEach((tile,i)=>{
       const [r,c]=coords[i], t=state.tiles[i], prop=t.type==='land';
       const owner=prop&&t.owner?LORDS.find(x=>x.id===t.owner):null;
@@ -173,8 +217,10 @@
     const eventPanel='<section class="mono-event-panel"><div class="mono-event-head"><b>천하 소식</b><span>최근 주요 상황</span></div><div class="mono-event-list">'+(state.log.length?state.log.slice(0,2).map((msg,n)=>'<p class="'+(n===0?'is-latest':'')+'">'+esc(msg)+'</p>').join(''):'<p>아직 기록된 사건이 없습니다. 첫 주사위를 굴려 천하의 여정을 시작하세요.</p>')+'</div></section>';
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-cards" type="button" onclick="window.__monopolyCards()">보유 천명패 '+((current&&current.cards)?current.cards.length:0)+'</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
+      '<section class="mono-camera-viewport"><div class="mono-camera-layer"><div class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-cards" type="button" onclick="window.__monopolyCards()">보유 천명패 '+((current&&current.cards)?current.cards.length:0)+'</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></div></div></section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section>'+eventPanel+'</div>';
+    const focusPlayer=state.players.find(p=>p.id===state.movingPlayerId&&p.alive)||current;
+    updateBoardCamera(focusPlayer);
   }
   function createRoot() {
     let root=document.getElementById('monopoly-mode');
@@ -520,6 +566,15 @@
       .mono-tile.mono-special .mono-tile-region{background:#fff8e7dd!important;border-color:color-mix(in srgb,var(--tile-accent) 55%,#fff)!important;color:#51412e!important}
       .mono-tile.mono-special .mono-tile-owner{color:#4a3928!important}
       .mono-tile.mono-special:after{background:linear-gradient(180deg,#a87943,#533923)!important}
+      `;
+      style.textContent += `
+      /* v243: dedicated camera viewport; board perspective remains inside the moving layer */
+      .mono-camera-viewport{position:relative;width:min(100%,760px);height:clamp(330px,62vh,620px);margin:0 auto;overflow:hidden;isolation:isolate;border:2px solid #b58b49;border-radius:5px;background:radial-gradient(ellipse at center,#45684a 0%,#294635 68%,#172820 100%);box-shadow:inset 0 0 0 3px #17251f,inset 0 0 24px #07130e99}
+      .mono-camera-layer{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;will-change:transform}
+      .mono-camera-viewport .mono-board-wrap{width:100%;padding:0 1px 20px;justify-content:center}
+      .mono-camera-viewport .mono-board{width:100%;max-width:760px}
+      @media(max-width:480px){.mono-camera-viewport{width:100%;height:clamp(300px,58vh,500px);border-radius:2px}.mono-camera-viewport .mono-board-wrap{padding:0 1px 18px}}
+      @media(prefers-reduced-motion:reduce){.mono-camera-layer{will-change:auto}}
       `;
       document.head.appendChild(style);
     }
