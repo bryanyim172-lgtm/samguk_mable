@@ -63,7 +63,7 @@
     '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
     '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function chosenAI() {
@@ -125,7 +125,7 @@
     TILES.forEach((tile,i)=>{
       const [r,c]=coords[i], t=state.tiles[i], prop=t.type==='land';
       const owner=prop&&t.owner?LORDS.find(x=>x.id===t.owner):null;
-      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>'<i class="mono-token mono-token-'+p.id.toLowerCase()+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'"><span>'+esc(p.name.slice(0,1))+'</span></i>').join('');
+      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>'<i class="mono-token mono-token-'+p.id.toLowerCase()+(state.movingPlayerId===p.id?' is-moving':'')+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'"><span>'+esc(p.name.slice(0,1))+'</span></i>').join('');
       const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':t.type==='inn'?'휴식':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
@@ -144,7 +144,7 @@
     const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join('  ·  '):'⚄  ⚄')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
+      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section></div>';
   }
   function createRoot() {
@@ -153,6 +153,7 @@
     root.classList.remove('hidden');
     if(!document.getElementById('monopoly-style')){
       const style=document.createElement('style');style.id='monopoly-style';
+      style.textContent+= '.mono-dice{display:flex;justify-content:center;align-items:center;gap:12px;min-height:42px;margin:8px 0 10px;perspective:500px}.mono-die{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:linear-gradient(145deg,#fffef8,#dfd0b2);border:2px solid #9b7847;color:#51371e;font-size:29px;line-height:1;box-shadow:0 4px 0 #72512d,0 6px 10px #24170f55;text-shadow:0 1px #fff;transform:translateY(0) rotate(0)}.mono-die.is-rolling{animation:mono-dice-tumble .72s cubic-bezier(.2,.7,.25,1) both;animation-delay:var(--die-delay,0ms)}@keyframes mono-dice-tumble{0%{transform:translateY(-8px) rotate(-18deg) scale(.88)}22%{transform:translateY(-17px) rotate(95deg) scale(1.08)}48%{transform:translateY(1px) rotate(210deg) scale(.96)}70%{transform:translateY(-7px) rotate(310deg) scale(1.03)}100%{transform:translateY(0) rotate(360deg) scale(1)}}.mono-token.is-moving{animation:mono-token-hop .29s ease-in-out infinite alternate;z-index:12!important;position:relative}@keyframes mono-token-hop{from{transform:translateY(1px) scale(1)}to{transform:translateY(-7px) scale(1.12)}}.mono-tile.has-player{overflow:visible}.mono-token{transition:filter .16s,transform .16s;will-change:transform}@media(prefers-reduced-motion:reduce){.mono-die.is-rolling,.mono-token.is-moving{animation:none!important}.mono-token{transition:none!important}}';
       style.textContent='#monopoly-mode{position:absolute;inset:0;z-index:90;overflow:auto;background:#241a13;color:#2d2218;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;overscroll-behavior:contain}.mono-shell{min-height:100%;padding:10px;display:flex;flex-direction:column;gap:10px;background:radial-gradient(ellipse at 50% 15%,#fff9e9 0%,#ead9b9 58%,#d7bd91 100%)}.mono-header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(115deg,#24170f,#51351f);color:#f8e7bc;padding:11px 13px;border:1px solid #c39a52;border-radius:13px;box-shadow:0 4px 12px #49331d33}.mono-brand small{display:block;font-size:9px;letter-spacing:2px;color:#d8b978}.mono-brand h2{font-family:serif;font-size:23px;line-height:1.2;font-weight:900;letter-spacing:1px}.mono-header-meta{display:flex;align-items:center;gap:8px}.mono-header-meta span{font-size:9px;font-weight:900;letter-spacing:1px;color:#e9c77e}.mono-header button{background:#6f201b;color:#fff4d8;border:1px solid #bd8e4b;border-radius:8px;padding:8px 10px;font-size:10px;font-weight:800}.mono-board-wrap{width:100%;display:flex;justify-content:center}.mono-board{width:min(100%,620px);display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));gap:3px;aspect-ratio:1/1;padding:5px;border:2px solid #9d7138;border-radius:14px;background:linear-gradient(145deg,#9d7540,#604326);box-shadow:0 8px 20px #4a321f33,inset 0 0 0 1px #e7c987}.mono-tile{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #bda77d;border-radius:5px;background:#fff9e9;padding:5px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;color:#352719;box-shadow:0 1px 2px #3d2b1820;transition:filter .15s,transform .15s}.mono-tile:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--tile-accent)}.mono-tile:active{filter:brightness(.94);transform:scale(.97)}.mono-tile small{font-size:clamp(6px,1.7vw,9px);line-height:1;color:#8c795c}.mono-tile b{font-size:clamp(7px,2.2vw,12px);line-height:1.12;word-break:keep-all;overflow-wrap:anywhere}.mono-tile span{font-size:clamp(5px,1.45vw,8px);line-height:1.05;color:#77654d;word-break:keep-all}.mono-tile strong{font-size:clamp(5px,1.5vw,8px);line-height:1.05;color:#70451e;word-break:keep-all}.mono-tile.is-owned{background:linear-gradient(180deg,#fffdf5,#f2e5c9);border-color:var(--owner-color)}.mono-tile.is-owned strong{color:var(--owner-color);font-weight:900}.mono-tile em{display:flex;gap:2px;min-height:12px;font-style:normal;flex-wrap:wrap;justify-content:center;align-items:center}.mono-tile i{font-style:normal;color:white;border-radius:50%;width:clamp(10px,3vw,16px);height:clamp(10px,3vw,16px);font-size:clamp(6px,1.6vw,9px);font-weight:900;display:grid;place-items:center;background:var(--token);border:1px solid #fff;box-shadow:0 1px 2px #0005}.mono-special{background:linear-gradient(150deg,#f6e8c9,#ead4a9)}.mono-start{background:linear-gradient(150deg,#f9edc9,#e4c27d)}.mono-festival{background:linear-gradient(150deg,#fff0cf,#e9c27b)}.mono-travel{background:linear-gradient(150deg,#e4f0e3,#bdd3b5)}.mono-card{background:linear-gradient(150deg,#f1e5f6,#d7c0e2)}.mono-center{grid-row:2/8;grid-column:2/8;min-width:0;border:1px solid #b18a4d;border-radius:10px;background:radial-gradient(ellipse at 50% 10%,#fffdf4,#e8d4ad 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(4px,2vw,14px);gap:clamp(3px,1.1vw,8px);box-shadow:inset 0 0 0 3px #f6e8c8,inset 0 0 20px #a57c3c22}.mono-seal{width:clamp(32px,9vw,58px);height:clamp(32px,9vw,58px);display:grid;place-items:center;border:2px solid #a33b2c;border-radius:50%;color:#9b3028;font-family:serif;font-weight:900;font-size:clamp(7px,2vw,12px);letter-spacing:1px;transform:rotate(-8deg);box-shadow:inset 0 0 0 2px #f4dfb7}.mono-center>b{font-family:serif;font-size:clamp(10px,3vw,21px);font-weight:900;color:#4b2d19;word-break:keep-all}.mono-tagline{font-size:clamp(5px,1.5vw,9px);color:#806746;word-break:keep-all}.mono-turn-card{width:92%;padding:5px 4px;border:1px solid #c5a66f;border-radius:7px;background:#fff9e9cc;display:flex;flex-direction:column;gap:2px}.mono-turn-card small{font-size:clamp(5px,1.4vw,8px);color:#826b4c}.mono-turn-card strong{font-size:clamp(9px,2.5vw,16px);color:#8d2b22}.mono-turn-card span{font-size:clamp(6px,1.7vw,10px);font-weight:900;color:#8a5b1f}.mono-dice{font-size:clamp(12px,3.5vw,22px);font-weight:900;color:#8f1d1d;letter-spacing:2px}.mono-actions{width:100%;display:flex;flex-direction:column;gap:4px}.mono-actions button{width:100%;border-radius:7px;padding:clamp(5px,1.5vw,9px) 3px;font-size:clamp(7px,1.9vw,11px);font-weight:900;line-height:1.1}.mono-roll{background:linear-gradient(180deg,#9d3429,#701d19);color:#fff4dd;border:1px solid #d4a65d;box-shadow:0 2px 4px #5c201b33}.mono-manage{background:#f8edd5;color:#623e20;border:1px solid #b58b4e}.mono-actions button:disabled{opacity:.42;filter:grayscale(1)}.mono-salary{font-size:clamp(5px,1.4vw,8px);color:#796345;word-break:keep-all}.mono-bottom{width:min(100%,620px);margin:0 auto;display:flex;flex-direction:column;gap:8px}.mono-section-title{display:flex;align-items:center;justify-content:space-between;color:#56391f;padding:0 2px}.mono-section-title b{font-family:serif;font-size:13px;font-weight:900}.mono-section-title span{font-size:9px;color:#8a704d}.mono-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mono-player{min-width:0;border:1px solid #c9b58e;border-left:4px solid var(--player-color);border-radius:9px;background:#fffaf0;padding:7px 8px;display:flex;flex-direction:column;gap:3px;box-shadow:0 2px 5px #4c34151a}.mono-player.is-active{background:#fff2cc;border-color:#bd914b;box-shadow:0 0 0 1px #bd914b55,0 3px 8px #4c341522}.mono-player.dead{opacity:.42;filter:grayscale(1)}.mono-player-head{display:flex;align-items:center;gap:5px;min-width:0}.mono-player-head i{width:8px;height:8px;border-radius:50%;background:var(--player-color);flex:0 0 auto}.mono-player-head b{font-size:10px;color:#49301b}.mono-player-head small{margin-left:auto;font-size:8px;color:#8c6b3e;white-space:nowrap}.mono-player>strong{font-size:12px;color:#8b5b19;font-weight:900;overflow-wrap:anywhere}.mono-player>span{font-size:8px;color:#806b50}.mono-log-wrap{display:flex;flex-direction:column;gap:5px}.mono-log{background:#fffaf0;border:1px solid #c5a059;border-radius:9px;padding:7px 9px;max-height:120px;overflow:auto;box-shadow:inset 0 1px 3px #4b34141a}.mono-log p{font-size:9px;line-height:1.45;padding:4px 0;color:#58442d;border-bottom:1px solid #eee0c8}.mono-log p:last-child{border-bottom:0}.mono-log p b{display:inline-block;margin-right:5px;padding:1px 4px;border-radius:4px;background:#8f2c22;color:#fff3d8;font-size:7px}.mono-action{position:fixed;inset:0;z-index:95;background:#1d140dcc;display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}.mono-dialog{width:100%;max-width:380px;max-height:85vh;overflow:auto;background:linear-gradient(150deg,#fffaf0,#f0dfbd);border:2px solid #bd9655;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:9px;box-shadow:0 14px 40px #0006}.mono-dialog h3{font-family:serif;font-size:19px;font-weight:900;color:#56351e}.mono-dialog p{font-size:12px;line-height:1.6;color:#59452e}.mono-dialog button{border:1px solid #b58a48;border-radius:8px;padding:10px;font-size:12px;font-weight:900;background:#f1e3c8;color:#52361e}.mono-dialog button.primary{background:linear-gradient(180deg,#9d3429,#701d19);color:#fff4df;border-color:#d2a45d}@media(min-width:700px){.mono-shell{align-items:center;padding:16px;gap:12px}.mono-header,.mono-bottom{width:min(100%,620px)}.mono-players{grid-template-columns:repeat(4,minmax(0,1fr))}.mono-player{padding:9px}.mono-player>strong{font-size:13px}}@media(max-width:360px){.mono-shell{padding:6px;gap:7px}.mono-board{gap:2px;padding:3px}.mono-tile{gap:2px;padding:4px 1px 2px}.mono-tile b{font-size:7px}.mono-tile span,.mono-tile strong{font-size:5px}.mono-center{gap:3px;padding:3px}.mono-actions button{font-size:7px}.mono-player{padding:6px}.mono-player-head b{font-size:9px}}';
 
 
@@ -441,14 +442,13 @@
       if(p.id!==window.__selectedStartFaction){
         let target=destinations.find(x=>x.tile.type==='land'&&!x.tile.owner);
         if(!target)target=destinations.find(x=>x.tile.type==='land'&&x.tile.owner!==p.id);
-        if(target){if(target.index<p.pos)p.gold+=SALARY;p.pos=target.index;addLog(p.name+' 군주가 천리마를 타고 '+target.tile.name+'으로 이동했습니다.');afterArrival(p);}
+        if(target){addLog(p.name+' 군주가 천리마를 타고 '+target.tile.name+'으로 이동합니다.');animateTo(p,target.index,()=>{addLog(p.name+' 군주가 '+target.tile.name+'에 도착했습니다.');afterArrival(p);});}
         else finishTurn(p);
         return;
       }
       const choices=destinations.map(({tile,index})=>({label:(index+1)+'. '+tile.name,run:()=>{
-        if(index<p.pos)p.gold+=SALARY;
-        p.pos=index;addLog('천리마를 타고 '+tile.name+'으로 이동했습니다.');
-        afterArrival(p);
+        addLog('천리마를 타고 '+tile.name+'으로 이동합니다.');
+        animateTo(p,index,()=>{addLog(tile.name+'에 도착했습니다.');afterArrival(p);});
       }}));
       dialog('천리마 · 목적지 선택','원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',choices);
       return;
@@ -462,7 +462,7 @@
     const cards=[
       ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
       ['조정의 특별 공납',()=>{pay(p,15000);}],
-      ['천리마를 얻었다',()=>{const old=p.pos;p.pos=tileIndex(p.pos+4);if(p.pos<old)p.gold+=SALARY;addLog('천리마를 타고 네 칸 전진합니다.');return true;}],
+      ['천리마를 얻었다',()=>{addLog('천명패의 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}],
       ['통행세 면제',()=>{p.gold+=10000;addLog('통행세 면제 은전을 10,000금화로 환급받았습니다.');}],
       ['유배 탈출',()=>{p.jailed=0;addLog('천명패로 유배지에서 탈출했습니다.');}],
       ['풍년',()=>{p.gold+=30000;addLog('풍년으로 30,000금화를 얻었습니다.');}],
@@ -470,8 +470,8 @@
       ['국고 환급',()=>{p.gold+=state.pot;state.pot=0;addLog('국고 환급금을 받았습니다.');}]
     ];
     const card=cards[Math.floor(Math.random()*cards.length)];
-    if(p.id!==window.__selectedStartFaction){const moved=card[1]();if(moved){afterArrival(p);return;}return finishTurn(p);}
-    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved){afterArrival(p);return;}finishTurn(p);}}]);
+    if(p.id!==window.__selectedStartFaction){const moved=card[1]();if(moved==='moving')return;return finishTurn(p);}
+    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved==='moving')return;finishTurn(p);}}]);
   }
   function festival(p){
     const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
@@ -519,23 +519,52 @@
     if(stage===3){p.gold+=earned+gain;return finishTurn(p);}
     startLuckChallenge(p,stage+1,earned+gain);
   }
+  function animateTo(p,targetIndex,onComplete){
+    const distance=(targetIndex-p.pos+TILES.length)%TILES.length;
+    animateMove(p,distance,onComplete);
+  }
+  function animateMove(p,steps,onComplete){
+    state.movingPlayerId=p.id;
+    const advance=remaining=>{
+      if(remaining<=0){
+        state.movingPlayerId=null;
+        render();
+        if(onComplete)onComplete();
+        return;
+      }
+      const previous=p.pos;
+      p.pos=tileIndex(p.pos+1);
+      if(p.pos<previous){p.gold+=SALARY;addLog(p.name+' 군주가 낙양을 통과해 월급 '+money(SALARY)+'을 받았습니다.');}
+      render();
+      setTimeout(()=>advance(remaining-1),145);
+    };
+    if(steps<=0){state.movingPlayerId=null;render();if(onComplete)onComplete();return;}
+    advance(steps);
+  }
   function roll(p,ai=false){
     if(state.busy||!p||!p.alive)return;
     state.busy=true;
-    let a,b,escapedJail=false;
+    let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),escapedJail=false,jailedFailed=false,thirdDouble=false;
     if(p.jailed>0){
-      a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6);
       if(a===b){p.jailed=0;escapedJail=true;addLog(p.name+' 군주가 더블로 유배를 탈출했습니다.');}
-      else{p.jailed--;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');return finishTurn(p);}
-    } else {a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6);}
+      else{p.jailed--;jailedFailed=true;addLog(p.name+' 군주가 유배지에서 한 턴을 보냈습니다.');}
+    }
     const steps=a+b;
     state.lastRoll=[a,b];
-    if(a===b&&!escapedJail){p.doubles=(p.doubles||0)+1;if(p.doubles>=3){p.jailed=3;p.doubles=0;state.pendingDouble=false;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');return finishTurn(p);}state.pendingDouble=true;}
-    else {p.doubles=0;state.pendingDouble=false;}
-    const old=p.pos;p.pos=tileIndex(p.pos+steps);if(p.pos<old)p.gold+=SALARY;
-    addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
+    if(!jailedFailed&&a===b&&!escapedJail){
+      p.doubles=(p.doubles||0)+1;
+      if(p.doubles>=3){p.jailed=3;p.doubles=0;state.pendingDouble=false;thirdDouble=true;addLog(p.name+' 군주가 3연속 더블로 유배지에 갇혔습니다.');}
+      else state.pendingDouble=true;
+    }else if(!jailedFailed){p.doubles=0;state.pendingDouble=false;}
+    state.diceRolling=true;
     render();
-    if(ai){setTimeout(()=>afterArrival(p),350);}else afterArrival(p);
+    setTimeout(()=>{
+      state.diceRolling=false;
+      render();
+      if(jailedFailed||thirdDouble){finishTurn(p);return;}
+      addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
+      animateMove(p,steps,()=>afterArrival(p));
+    },720);
   }
   function manageProperties(){
     const p=getPlayer();
