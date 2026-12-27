@@ -935,7 +935,7 @@
     ]);
   }
   function startLuckChallenge(p,stage,earned){
-    const rewards=[50000,100000,200000];
+    const rewards=[200000,400000,800000];
     if(p.id!==window.__selectedStartFaction){const win=Math.random()<0.5;if(!win){addLog('AI '+p.name+' 군주가 천운 시험에 실패해 누적 보상을 모두 반납했습니다.');return finishTurn(p);}const gain=rewards[stage-1];const total=earned+gain;addLog('AI '+p.name+' 군주가 천운 시험 '+stage+'차에 성공했습니다.');if(stage===3||Math.random()<(stage===1?0.55:0.35)){p.gold+=total;addLog('AI '+p.name+' 군주가 '+money(total)+'을 확정했습니다.');return finishTurn(p);}return startLuckChallenge(p,stage+1,total);}
     if(stage>3){p.gold+=earned;addLog('천운 시험 3연속 성공! '+money(earned)+' 획득.');return finishTurn(p);}
     const ordinal=['첫 번째','두 번째','세 번째'][stage-1];
@@ -950,7 +950,7 @@
     const outcome=Math.random()<0.5?0:1;
     const win=choice===outcome;
     if(!win){addLog('천운 시험 '+stage+'차 실패! 누적 금화 '+money(earned)+'까지 반납합니다.');return finishTurn(p);}
-    const gain=[50000,100000,200000][stage-1];addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 누적.');
+    const gain=[200000,400000,800000][stage-1];addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 누적.');
     if(stage===3){p.gold+=earned+gain;addLog('천운 시험 3연속 성공! '+money(earned+gain)+' 획득.');return finishTurn(p);}
     startLuckChallenge(p,stage+1,earned+gain);
   }
