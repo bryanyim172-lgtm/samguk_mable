@@ -893,7 +893,7 @@
   }
   function resolveToll(p,owner,t,amount){
     const use=()=>{p.cards.splice(p.cards.indexOf('통행권'),1);addLog(p.name+' 군주가 통행권을 사용해 '+t.name+' 통행료를 면제받았습니다.');finishTurn(p);};
-    const payToll=()=>{pay(p,amount,owner);addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');finishTurn(p);};
+    const payToll=()=>{const paid=pay(p,amount,owner);if(paid)addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');finishTurn(p);};
     if((p.cards||[]).includes('통행권')){
       if(p.id!==window.__selectedStartFaction)return use();
       dialog('통행권 사용',t.name+' 통행료 '+money(amount)+'을 지불해야 합니다. 보유한 통행권을 사용하겠습니까?',[{label:'통행권 사용',run:use},{label:'금화 지불',run:payToll}]);return;
