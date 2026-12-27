@@ -474,6 +474,52 @@
         .mono-building{width:5px!important;height:6px!important}
       }
       @media(prefers-reduced-motion:reduce){.mono-tile{transition:none!important}}
+      /* v242: distinct visual identities for every special space */
+      .mono-tile.mono-special.mono-start{
+        background:linear-gradient(145deg,#ffe8a0 0%,#f2c45e 58%,#d99b39 100%)!important;
+        border-color:#9b6424!important;
+        --tile-accent:#bd7c25;
+      }
+      .mono-tile.mono-special.mono-luck{
+        background:linear-gradient(145deg,#f0dcff 0%,#d2b0ee 58%,#ad82d4 100%)!important;
+        border-color:#70449a!important;
+        --tile-accent:#8754ad;
+      }
+      .mono-tile.mono-special.mono-card{
+        background:linear-gradient(145deg,#e8e0ff 0%,#c7b8f1 58%,#9f8bd9 100%)!important;
+        border-color:#594b9b!important;
+        --tile-accent:#6d5bb5;
+      }
+      .mono-tile.mono-special.mono-tax{
+        background:linear-gradient(145deg,#ffe0d7 0%,#efb4a4 58%,#d98778 100%)!important;
+        border-color:#994b42!important;
+        --tile-accent:#ad5148;
+      }
+      .mono-tile.mono-special.mono-festival{
+        background:linear-gradient(145deg,#fff0b2 0%,#f4d36d 55%,#dcae42 100%)!important;
+        border-color:#a77722!important;
+        --tile-accent:#c28a24;
+      }
+      .mono-tile.mono-special.mono-travel{
+        background:linear-gradient(145deg,#d6f4e8 0%,#9fd8c3 58%,#6eb69e 100%)!important;
+        border-color:#347b69!important;
+        --tile-accent:#398d79;
+      }
+      .mono-tile.mono-special.mono-island{
+        background:linear-gradient(145deg,#d9edff 0%,#a9cdec 58%,#7fa9d1 100%)!important;
+        border-color:#416d9d!important;
+        --tile-accent:#4e7fae;
+      }
+      .mono-tile.mono-special.mono-fund{
+        background:linear-gradient(145deg,#d9f0e2 0%,#a7d4b5 58%,#78b88e 100%)!important;
+        border-color:#39734f!important;
+        --tile-accent:#43875c;
+      }
+      .mono-tile.mono-special:before{background:linear-gradient(180deg,#fff8df 0 18%,var(--tile-accent) 18% 100%)!important}
+      .mono-tile.mono-special .mono-tile-name{color:#30251b!important}
+      .mono-tile.mono-special .mono-tile-region{background:#fff8e7dd!important;border-color:color-mix(in srgb,var(--tile-accent) 55%,#fff)!important;color:#51412e!important}
+      .mono-tile.mono-special .mono-tile-owner{color:#4a3928!important}
+      .mono-tile.mono-special:after{background:linear-gradient(180deg,#a87943,#533923)!important}
       `;
       document.head.appendChild(style);
     }
