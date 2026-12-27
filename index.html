@@ -12771,7 +12771,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     '북해': { price:24000, rents:[2000,10000,75000,110000], buildCosts:[15000,45000,75000] },
     '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null, purchaseEffect:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null, purchaseEffect:null, upgradeEffect:null };
   // Camera state is separate from game state so full DOM renders never reset it.
   const boardCamera = { x:0, y:0, scale:1.22, frame:0, targetX:0, targetY:0, vx:0, vy:0, lastTime:0, initialized:false };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
@@ -12897,6 +12897,23 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       }
     },1150);
   }
+  let upgradeEffectTimer=0;
+  function showUpgradeEffect(tileIndex,level,onComplete){
+    const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reducedMotion){if(onComplete)onComplete();return;}
+    const token=Date.now()+Math.random();
+    state.upgradeEffect={tileIndex,level,token};
+    render();
+    if(upgradeEffectTimer)clearTimeout(upgradeEffectTimer);
+    upgradeEffectTimer=setTimeout(()=>{
+      if(state.upgradeEffect&&state.upgradeEffect.token===token){
+        state.upgradeEffect=null;
+        render();
+        upgradeEffectTimer=0;
+        if(onComplete)onComplete();
+      }
+    },1050);
+  }
   function updateBoardCamera(player, immediate=false){
     const viewport=document.querySelector('#monopoly-mode .mono-camera-viewport');
     const layer=document.querySelector('#monopoly-mode .mono-camera-layer');
@@ -12954,10 +12971,10 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
       const side=i<8?'top':i<15?'right':i<22?'bottom':'left';
-      const buildings=owner?Array.from({length:Math.max(0,t.level)},(_,n)=>'<i class="mono-building level-'+(n+1)+'"></i>').join(''):'';
+      const buildings=owner?Array.from({length:Math.max(0,t.level)},(_,n)=>'<i class="mono-building level-'+(n+1)+(state.upgradeEffect&&state.upgradeEffect.tileIndex===i&&state.upgradeEffect.level===n+1?' is-upgrade-new':'')+'"></i>').join(''):'';
       const propertyMarker=prop?'<span class="mono-property-marker '+(owner?'is-owned-marker':'is-unowned-marker')+'">'+(owner?'<i class="mono-owner-crest">'+esc(owner.name.slice(0,1))+'</i>'+buildings:'<i class="mono-unclaimed-mark"></i>')+'</span>':'';
       const tileFooter=prop?(owner?owner.name:levelNames[0]):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수';
-      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(prop?' mono-region-'+Object.keys(REGIONS).indexOf(t.region):'')+(owner?' is-owned level-'+t.level:' is-unowned')+(state.purchaseEffect&&state.purchaseEffect.tileIndex===i?' is-purchase-flash':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small class="mono-tile-index">'+(i+1)+'</small><b class="mono-tile-name">'+esc(t.name)+'</b><span class="mono-tile-region">'+esc(prop?t.region:detail)+'</span><strong class="mono-tile-owner">'+esc(tileFooter)+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
+      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(prop?' mono-region-'+Object.keys(REGIONS).indexOf(t.region):'')+(owner?' is-owned level-'+t.level:' is-unowned')+(state.purchaseEffect&&state.purchaseEffect.tileIndex===i?' is-purchase-flash':'')+(state.upgradeEffect&&state.upgradeEffect.tileIndex===i?' is-upgrade-flash':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small class="mono-tile-index">'+(i+1)+'</small><b class="mono-tile-name">'+esc(t.name)+'</b><span class="mono-tile-region">'+esc(prop?t.region:detail)+'</span><strong class="mono-tile-owner">'+esc(tileFooter)+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
     const currentTile=current?state.tiles[current.pos]:null;
@@ -13392,6 +13409,33 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
         35%{transform:scale(1.25);opacity:1}
         100%{transform:scale(1);opacity:1}
       }
+      /* Upgrade feedback: animate only the newly added building level. */
+      .mono-tile.is-upgrade-flash{
+        z-index:12!important;
+        outline:3px solid #f5d17a;
+        outline-offset:2px;
+        animation:mono-upgrade-tile 1.05s ease-out both;
+      }
+      .mono-tile.is-upgrade-flash .mono-building.is-upgrade-new{
+        position:relative;
+        z-index:2;
+        animation:mono-upgrade-building .82s cubic-bezier(.18,.78,.25,1) both;
+        transform-origin:center bottom;
+      }
+      @keyframes mono-upgrade-tile{
+        0%{filter:brightness(1);box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d}
+        25%{filter:brightness(1.5) saturate(1.2);box-shadow:0 0 0 4px #f5d17a,0 0 22px 9px #e8b94c99}
+        72%{filter:brightness(1.18);box-shadow:0 0 0 2px #e8c36e,0 0 12px 4px #e8b94c66}
+        100%{filter:brightness(1);box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d}
+      }
+      @keyframes mono-upgrade-building{
+        0%{opacity:.15;transform:translateY(7px) scale(.55);filter:brightness(2.2)}
+        55%{opacity:1;transform:translateY(-2px) scale(1.22);filter:brightness(1.7)}
+        100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .mono-tile.is-upgrade-flash,.mono-tile.is-upgrade-flash .mono-building.is-upgrade-new{animation:none!important}
+      }
       @media(prefers-reduced-motion:reduce){
         .mono-tile.is-purchase-flash,.mono-tile.is-purchase-flash .mono-property-marker{animation:none!important}
       }
@@ -13456,11 +13500,12 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
             if(p.gold>=cost+15000&&Math.random()<0.45){
               p.gold-=cost;t.level++;
               addLog(p.name+' 군주가 도착한 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');
+              return showUpgradeEffect(p.pos,t.level,()=>finishTurn(p));
             }
             return finishTurn(p);
           }
           dialog(t.name+' 발전', '현재 '+['땅','소성','중성','대성'][t.level]+' · 발전 비용 '+money(cost),[
-            {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}finishTurn(p);}},
+            {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');return showUpgradeEffect(p.pos,t.level,()=>finishTurn(p));}finishTurn(p);}},
             {label:'다음',run:()=>finishTurn(p)}
           ]);return;
         }
