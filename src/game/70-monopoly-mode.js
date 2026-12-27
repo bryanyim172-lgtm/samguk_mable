@@ -227,6 +227,30 @@
     const reserve=aiCashReserve(p);
     return amount>=Math.max(8000,p.gold*0.18)||p.gold-amount<reserve||amount>=p.gold;
   }
+  function aiIncomingAttackDamage(target,card){
+    if(card.name==='군주 약탈')return Math.min(15000,Math.max(0,target.gold));
+    if(card.name==='성곽 파괴'){
+      return state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0)
+        .reduce((best,t)=>{
+          const before=rentFor(t);
+          t.level--;
+          const after=rentFor(t);
+          t.level++;
+          return Math.max(best,before-after);
+        },0);
+    }
+    return 0;
+  }
+  function aiShouldUseDefenseCard(target,card){
+    const damage=aiIncomingAttackDamage(target,card);
+    if(damage<=0)return false;
+    const threshold=card.name==='군주 약탈'?5000:4000;
+    return damage>=threshold||target.gold<=aiCashReserve(target);
+  }
+  function aiShouldUseJailEscape(p){
+    // 남은 유배 기간이 1턴이면 더블 탈출 기회를 남기고 탈출권을 보존한다.
+    return (p.jailed||0)>=2;
+  }
   function getMonopolySpriteFrames(id) {
     try {
       if(id==='SHU' && typeof SHU_LIUBEI_WALK_SPRITES!=='undefined') return SHU_LIUBEI_WALK_SPRITES;
@@ -987,7 +1011,11 @@
         dialog('공격 대상 성 선택',target.name+' 군주의 성 중 하나를 선택하세요.',castles.map(t=>({label:t.name+' · '+['땅','소성','중성','대성'][t.level],run:()=>{t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 한 단계 낮췄습니다.');finishTurn(p);}})));
       };
       if((target.cards||[]).includes('수비령')){
-        if(target.id!==window.__selectedStartFaction){target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');return finishTurn(p);}
+        if(target.id!==window.__selectedStartFaction){
+          if(aiShouldUseDefenseCard(target,card)){target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 예상 피해 '+money(aiIncomingAttackDamage(target,card))+'을 고려해 수비령으로 공격을 막았습니다.');return finishTurn(p);}
+          addLog(target.name+' 군주가 예상 피해가 작다고 판단해 수비령을 보존했습니다.');
+          return apply();
+        }
         dialog('수비령 발동','공격을 받은 '+target.name+' 군주가 수비령을 보유하고 있습니다. 사용해 공격을 막을까요?',[{label:'사용',run:()=>{target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');finishTurn(p);}},{label:'사용하지 않기',run:apply}]);
         return;
       }
@@ -1008,7 +1036,11 @@
   function offerJailEscape(p,onSkip){
     if(!(p.cards||[]).includes('유배지 탈출권'))return onSkip();
     const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 즉시 탈출했습니다.');finishTurn(p);};
-    if(p.id!==window.__selectedStartFaction)return use();
+    if(p.id!==window.__selectedStartFaction){
+      if(aiShouldUseJailEscape(p)){addLog(p.name+' 군주가 남은 유배 기간을 고려해 탈출권을 사용했습니다.');return use();}
+      addLog(p.name+' 군주가 남은 유배 기간이 짧아 탈출권을 보유합니다.');
+      return onSkip();
+    }
     dialog('유배지 탈출권','유배지 탈출권을 사용해 즉시 탈출할 수 있습니다.',[{label:'탈출권 사용',run:use},{label:'보유',run:onSkip}]);
   }
   function festival(p){
@@ -1104,7 +1136,7 @@
     if(state.busy||!p||!p.alive)return;
     if(!skipEscapeOffer&&p.jailed>0&&(p.cards||[]).includes('유배지 탈출권')){
       const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 유배 차례를 건너뛰었습니다.');roll(p,ai,true);};
-      if(p.id!==window.__selectedStartFaction){use();return;}
+      if(p.id!==window.__selectedStartFaction){if(aiShouldUseJailEscape(p)){use();return;}addLog(p.name+' 군주가 남은 유배 기간이 짧아 탈출권을 보유합니다.');roll(p,ai,true);return;}
       dialog('유배지 탈출권','유배지에 머무는 중입니다. 탈출권을 사용해 이번 차례에 바로 주사위를 굴릴까요?',[{label:'탈출권 사용',run:use},{label:'보유하고 주사위 굴리기',run:()=>roll(p,ai,true)}]);return;
     }
     state.manageAvailableTile=null;
