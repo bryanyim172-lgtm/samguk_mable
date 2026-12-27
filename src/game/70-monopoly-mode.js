@@ -135,6 +135,8 @@
       cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':t.type==='inn'?'객잔':'특수')+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
+    const currentTile=current?state.tiles[current.pos]:null;
+    const canManageCurrentTile=Boolean(state.active&&!state.busy&&current&&current.alive&&current.id===window.__selectedStartFaction&&currentTile&&currentTile.type==='land'&&currentTile.owner===current.id);
     const selected=state.players.find(p=>p.id===state.selectedLordTab)||current||state.players[0];
     const owned=selected?state.tiles.filter(t=>t.type==='land'&&t.owner===selected.id):[];
     const levels=[0,0,0,0];
@@ -142,7 +144,7 @@
     const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join('  ·  '):'⚄  ⚄')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(state.busy||!current||current.id!==window.__selectedStartFaction?'disabled':'')+'>내 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
+      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.join('  ·  '):'⚄  ⚄')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section></div>';
   }
   function createRoot() {
@@ -412,7 +414,13 @@
       if(t.owner===p.id){
         if(t.level<3){
           const cost=t.buildCosts[t.level]||0;
-          if(p.id!==window.__selectedStartFaction){return finishTurn(p);}
+          if(p.id!==window.__selectedStartFaction){
+            if(p.gold>=cost+15000&&Math.random()<0.45){
+              p.gold-=cost;t.level++;
+              addLog(p.name+' 군주가 도착한 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');
+            }
+            return finishTurn(p);
+          }
           dialog(t.name+' 발전', '현재 '+['땅','소성','중성','대성'][t.level]+' · 발전 비용 '+money(cost),[
             {label:'발전',run:()=>{if(p.gold>=cost){p.gold-=cost;t.level++;addLog(p.name+' 군주가 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}finishTurn(p);}},
             {label:'다음',run:()=>finishTurn(p)}
@@ -532,36 +540,32 @@
   function manageProperties(){
     const p=getPlayer();
     if(!state.active||!p||p.id!==window.__selectedStartFaction||state.busy)return;
-    const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
-    if(!owned.length){dialog('성 관리','아직 보유한 성이 없습니다.',[{label:'닫기',run:render}]);return;}
+    const t=state.tiles[p.pos];
+    if(!t||t.type!=='land'||t.owner!==p.id){
+      dialog('성 관리','자신이 소유한 성에 도착했을 때만 해당 성을 관리할 수 있습니다.',[{label:'닫기',run:render}]);
+      return;
+    }
     const actions=[];
-    owned.forEach(t=>{
-      if(t.level<3){
-        const cost=t.buildCosts[t.level]||0;
-        actions.push({label:t.name+' · '+['땅','소성','중성','대성'][t.level]+' → '+['소성','중성','대성'][t.level]+' · 증축 '+money(cost),run:()=>{
-          if(p.gold>=cost){p.gold-=cost;t.level++;addLog(t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}
-          else addLog('금화가 부족해 '+t.name+'을 증축하지 못했습니다.');
-          render();manageProperties();
-        }});
-      }
-      if(t.level>0){
-        const refund=t.buildCosts[t.level-1]||0;
-        actions.push({label:t.name+' · '+['','소성','중성','대성'][t.level]+' 매각 +'+money(refund),run:()=>{
-          t.level--;p.gold+=refund;addLog(t.name+'의 성곽 단계를 매각해 '+money(refund)+'을 회수했습니다.');
-          render();manageProperties();
-        }});
-      }
-    });
+    if(t.level<3){
+      const cost=t.buildCosts[t.level]||0;
+      actions.push({label:t.name+' · '+['땅','소성','중성','대성'][t.level]+' → '+['소성','중성','대성'][t.level]+' · 증축 '+money(cost),run:()=>{
+        if(p.gold>=cost){p.gold-=cost;t.level++;addLog(t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');}
+        else addLog('금화가 부족해 '+t.name+'을 증축하지 못했습니다.');
+        render();manageProperties();
+      }});
+    }
+    if(t.level>0){
+      const refund=t.buildCosts[t.level-1]||0;
+      actions.push({label:t.name+' · '+['','소성','중성','대성'][t.level]+' 매각 +'+money(refund),run:()=>{
+        t.level--;p.gold+=refund;addLog(t.name+'의 성곽 단계를 매각해 '+money(refund)+'을 회수했습니다.');
+        render();manageProperties();
+      }});
+    }
     actions.push({label:'닫기',run:render});
-    dialog('성 관리 · 증축과 매각','자기 차례에는 현재 위치와 관계없이 보유 성을 발전시키거나 건설물을 매각할 수 있습니다. 건설물은 매입 당시 비용으로 은행에 되팔 수 있습니다.',actions);
+    dialog(t.name+' 관리 · 증축과 매각','현재 도착한 '+t.name+'만 관리할 수 있습니다. 건설물은 매입 당시 비용으로 은행에 되팔 수 있습니다.',actions);
   }
   function aiTurn(p){
     if(!state.active||!p||!p.alive)return;
-    const investments=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id&&t.level<3)
-      .map(t=>({tile:t,cost:t.buildCosts[t.level]||0,score:(rentFor({...t,level:t.level+1})-rentFor(t))/Math.max(1,t.buildCosts[t.level]||1)}))
-      .filter(x=>p.gold>=x.cost+15000)
-      .sort((a,b)=>b.score-a.score);
-    if(investments.length&&Math.random()<0.45){const t=investments[0].tile,cost=investments[0].cost;p.gold-=cost;t.level++;addLog(p.name+' 군주가 차례 중 '+t.name+'을 발전시켰습니다.');}
     roll(p,true);
   }
   function finishGameStart(playerId,aiIds){
