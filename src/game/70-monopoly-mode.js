@@ -183,6 +183,50 @@
     });
     return best;
   }
+  function aiAttackTargetScore(p,target,card){
+    if(!target||!target.alive)return -Infinity;
+    const hasShield=(target.cards||[]).includes('수비령');
+    let score=0;
+    if(card.name==='군주 약탈'){
+      score=Math.min(15000,Math.max(0,target.gold))*3+Math.min(5000,target.gold)*0.2;
+    }else{
+      const castles=state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0);
+      castles.forEach(t=>{
+        const before=rentFor(t);
+        t.level--;
+        const after=rentFor(t);
+        t.level++;
+        const damage=before-after;
+        const monopoly=state.tiles.filter(x=>x.type==='land'&&x.region===t.region).every(x=>x.owner===target.id)?1.25:1;
+        const festival=state.festival&&state.festival.owner===target.id&&state.festival.tile===t.name?1.35:1;
+        score=Math.max(score,damage*1.5*monopoly*festival+t.level*1800);
+      });
+    }
+    if(hasShield)score-=100000;
+    if(target.gold<=aiCashReserve(target))score+=1200;
+    if(target.gold>p.gold)score+=900;
+    return score;
+  }
+  function aiChooseAttackTarget(p,rivals,card){
+    return rivals.map(target=>({target,score:aiAttackTargetScore(p,target,card)}))
+      .sort((a,b)=>b.score-a.score)[0]?.target||rivals[0];
+  }
+  function aiChooseAttackCastle(target){
+    return state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0)
+      .map(t=>{
+        const before=rentFor(t);
+        t.level--;
+        const after=rentFor(t);
+        t.level++;
+        const regionComplete=state.tiles.filter(x=>x.type==='land'&&x.region===t.region).every(x=>x.owner===target.id);
+        const festival=state.festival&&state.festival.owner===target.id&&state.festival.tile===t.name;
+        return {tile:t,score:(before-after)*(regionComplete?1.25:1)*(festival?1.35:1)+t.level*1800};
+      }).sort((a,b)=>b.score-a.score)[0]?.tile||null;
+  }
+  function aiShouldUsePass(p,amount){
+    const reserve=aiCashReserve(p);
+    return amount>=Math.max(8000,p.gold*0.18)||p.gold-amount<reserve||amount>=p.gold;
+  }
   function getMonopolySpriteFrames(id) {
     try {
       if(id==='SHU' && typeof SHU_LIUBEI_WALK_SPRITES!=='undefined') return SHU_LIUBEI_WALK_SPRITES;
@@ -939,7 +983,7 @@
         }
         const castles=state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0);
         if(!castles.length){addLog(target.name+' 군주에게 공격 가능한 발전 성이 없어 공격이 무산됐습니다.');return finishTurn(p);}
-        if(p.id!==window.__selectedStartFaction){const t=castles.sort((a,b)=>b.level-a.level)[0];t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 파괴했습니다.');return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){const t=aiChooseAttackCastle(target);if(!t){addLog(target.name+' 군주에게 공격 가능한 발전 성이 없어 공격이 무산됐습니다.');return finishTurn(p);}t.level--;addLog(p.name+' 군주가 통행료 손실이 가장 큰 '+target.name+'의 '+t.name+' 성곽을 파괴했습니다.');return finishTurn(p);}
         dialog('공격 대상 성 선택',target.name+' 군주의 성 중 하나를 선택하세요.',castles.map(t=>({label:t.name+' · '+['땅','소성','중성','대성'][t.level],run:()=>{t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 한 단계 낮췄습니다.');finishTurn(p);}})));
       };
       if((target.cards||[]).includes('수비령')){
@@ -949,14 +993,14 @@
       }
       apply();
     };
-    if(p.id!==window.__selectedStartFaction){return targetLord(rivals[Math.floor(Math.random()*rivals.length)]);}
+    if(p.id!==window.__selectedStartFaction){const target=aiChooseAttackTarget(p,rivals,card);addLog(p.name+' 군주가 공격 효과와 상대의 방어 카드·자산을 비교해 '+target.name+' 군주를 공격 대상으로 선택했습니다.');return targetLord(target);}
     dialog('천명패 · '+card.name,'공격할 상대 군주를 선택하세요.',rivals.map(x=>({label:x.name+' 군주',run:()=>targetLord(x)})));
   }
   function resolveToll(p,owner,t,amount){
     const use=()=>{p.cards.splice(p.cards.indexOf('통행권'),1);addLog(p.name+' 군주가 통행권을 사용해 '+t.name+' 통행료를 면제받았습니다.');finishTurn(p);};
     const payToll=()=>{const paid=pay(p,amount,owner);if(paid)addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');finishTurn(p);};
     if((p.cards||[]).includes('통행권')){
-      if(p.id!==window.__selectedStartFaction)return use();
+      if(p.id!==window.__selectedStartFaction){if(aiShouldUsePass(p,amount)){addLog(p.name+' 군주가 높은 통행료와 운영 자금을 고려해 통행권을 사용했습니다.');return use();}addLog(p.name+' 군주가 통행료를 지불하고 통행권을 보유했습니다.');return payToll();}
       dialog('통행권 사용',t.name+' 통행료 '+money(amount)+'을 지불해야 합니다. 보유한 통행권을 사용하겠습니까?',[{label:'통행권 사용',run:use},{label:'금화 지불',run:payToll}]);return;
     }
     payToll();
