@@ -34,13 +34,13 @@
     {type:'land',name:'무도',region:'귀주'},
     {type:'travel',name:'천리마'},
     {type:'land',name:'장안',region:'중원'},
-    {type:'card',name:'천명패'},
+    {type:'inn',name:'객잔'},
     {type:'land',name:'업',region:'하북'},
     {type:'festival',name:'황제 축제'},
     {type:'land',name:'남피',region:'하북'},
     {type:'inn',name:'객잔'},
     {type:'land',name:'허창',region:'중원'},
-    {type:'card',name:'천명패'},
+    {type:'inn',name:'객잔'},
     {type:'land',name:'진류',region:'중원'},
     {type:'fund',name:'국고 환급소'},
     {type:'land',name:'낙양 외성',region:'중원'}
@@ -105,7 +105,7 @@
     const ids=[playerId,...aiIds.filter(x=>x!==playerId)].slice(0,4);
     const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
-    state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
+    state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));state.players.forEach(p=>p.cards=[]);
     state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;state.diceRolling=false;state.movingPlayerId=null;state.manageAvailableTile=null;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
@@ -454,11 +454,11 @@
       } else {
         const owner=state.players.find(x=>x.id===t.owner);
         const amount=rentFor(t);
-        if(owner&&owner.alive){pay(p,amount,owner);addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');}
+        if(owner&&owner.alive){return resolveToll(p,owner,t,amount);}
       }
     } else if(t.type==='tax'){pay(p,t.amount);addLog('조정 공납 '+money(t.amount)+' 납부.');}
     else if(t.type==='fund'){p.gold+=state.pot;addLog(p.name+' 군주가 국고 환급 '+money(state.pot)+'을 받았습니다.');state.pot=0;}
-    else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');}
+    else if(t.type==='island'){p.jailed=3;state.pendingDouble=false;addLog(p.name+' 군주가 유배지에 갇혔습니다.');return offerJailEscape(p,()=>finishTurn(p));}
     else if(t.type==='card') return drawCard(p);
     else if(t.type==='festival') return festival(p);
     else if(t.type==='travel'){
@@ -487,19 +487,69 @@
   }
   function finishTurn(p){state.manageAvailableTile=null;render();state.busy=false;if(!p.alive){nextTurn();return;}if(state.pendingDouble){state.pendingDouble=false;addLog(p.name+' 군주가 더블 보너스로 한 번 더 이동합니다.');render();if(p.id!==window.__selectedStartFaction)setTimeout(()=>aiTurn(p),500);return;}nextTurn();}
   function drawCard(p){
-    const cards=[
-      ['군량미 조달',()=>{p.gold+=20000;addLog(p.name+' 군주가 천명패로 20,000금화를 얻었습니다.');}],
-      ['조정의 특별 공납',()=>{pay(p,15000);}],
-      ['천리마를 얻었다',()=>{addLog('천명패의 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}],
-      ['통행세 면제',()=>{p.gold+=10000;addLog('통행세 면제 은전을 10,000금화로 환급받았습니다.');}],
-      ['유배 탈출',()=>{p.jailed=0;addLog('천명패로 유배지에서 탈출했습니다.');}],
-      ['풍년',()=>{p.gold+=30000;addLog('풍년으로 30,000금화를 얻었습니다.');}],
-      ['흉년',()=>{pay(p,20000);}],
-      ['국고 환급',()=>{p.gold+=state.pot;state.pot=0;addLog('국고 환급금을 받았습니다.');}]
+    const deck=[
+      {name:'군량미 조달',kind:'instant',run:()=>{p.gold+=20000;addLog(p.name+' 군주가 군량미 조달로 20,000금화를 얻었습니다.');}},
+      {name:'조정의 특별 공납',kind:'instant',run:()=>{pay(p,15000);}},
+      {name:'천리마를 얻었다',kind:'instant',run:()=>{addLog(p.name+' 군주가 천리마를 타고 네 칸 이동합니다.');animateMove(p,4,()=>afterArrival(p));return 'moving';}},
+      {name:'풍년',kind:'instant',run:()=>{p.gold+=30000;addLog(p.name+' 군주가 풍년으로 30,000금화를 얻었습니다.');}},
+      {name:'흉년',kind:'instant',run:()=>{pay(p,20000);}},
+      {name:'국고 환급',kind:'instant',run:()=>{p.gold+=state.pot;state.pot=0;addLog(p.name+' 군주가 국고 환급금을 받았습니다.');}},
+      {name:'군주 약탈',kind:'attack',target:'lord'},
+      {name:'성곽 파괴',kind:'attack',target:'castle'},
+      {name:'수비령',kind:'held'},
+      {name:'통행권',kind:'held'},
+      {name:'유배지 탈출권',kind:'held'}
     ];
-    const card=cards[Math.floor(Math.random()*cards.length)];
-    if(p.id!==window.__selectedStartFaction){const moved=card[1]();if(moved==='moving')return;return finishTurn(p);}
-    dialog('천명패 · '+card[0], '천명의 뜻이 내려졌습니다.',[{label:'확인',run:()=>{const moved=card[1]();render();if(moved==='moving')return;finishTurn(p);}}]);
+    const card=deck[Math.floor(Math.random()*deck.length)];
+    if(card.kind==='held'){
+      p.cards=p.cards||[];p.cards.push(card.name);addLog(p.name+' 군주가 '+card.name+'을 보유했습니다.');
+      if(p.id===window.__selectedStartFaction)dialog('천명패 · 보유 카드','<b>'+esc(card.name)+'</b>을 보유했습니다. 사용 조건이 생기면 선택할 수 있습니다.',[{label:'확인',run:()=>finishTurn(p)}]);
+      else finishTurn(p);
+      return;
+    }
+    if(card.kind==='attack')return resolveAttackCard(p,card);
+    if(p.id!==window.__selectedStartFaction){const moved=card.run();if(moved==='moving')return;return finishTurn(p);}
+    dialog('천명패 · '+card.name,'즉시 효과가 발동됩니다.',[{label:'확인',run:()=>{const moved=card.run();render();if(moved==='moving')return;finishTurn(p);}}]);
+  }
+  function resolveAttackCard(p,card){
+    const rivals=state.players.filter(x=>x.alive&&x.id!==p.id);
+    if(!rivals.length){addLog('공격할 상대 군주가 없습니다.');return finishTurn(p);}
+    const targetLord=target=>{
+      const apply=()=>{
+        if(card.name==='군주 약탈'){
+          const amount=Math.min(15000,target.gold);target.gold-=amount;p.gold+=amount;
+          addLog(p.name+' 군주가 '+target.name+'에게서 '+money(amount)+'을 약탈했습니다.');
+          return finishTurn(p);
+        }
+        const castles=state.tiles.filter(t=>t.type==='land'&&t.owner===target.id&&t.level>0);
+        if(!castles.length){addLog(target.name+' 군주에게 공격 가능한 발전 성이 없어 공격이 무산됐습니다.');return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){const t=castles.sort((a,b)=>b.level-a.level)[0];t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 파괴했습니다.');return finishTurn(p);}
+        dialog('공격 대상 성 선택',target.name+' 군주의 성 중 하나를 선택하세요.',castles.map(t=>({label:t.name+' · '+['땅','소성','중성','대성'][t.level],run:()=>{t.level--;addLog(p.name+' 군주가 '+target.name+'의 '+t.name+' 성곽을 한 단계 낮췄습니다.');finishTurn(p);}})));
+      };
+      if((target.cards||[]).includes('수비령')){
+        if(target.id!==window.__selectedStartFaction){target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');return finishTurn(p);}
+        dialog('수비령 발동','공격을 받은 '+target.name+' 군주가 수비령을 보유하고 있습니다. 사용해 공격을 막을까요?',[{label:'사용',run:()=>{target.cards.splice(target.cards.indexOf('수비령'),1);addLog(target.name+' 군주가 수비령으로 공격을 막았습니다.');finishTurn(p);}},{label:'사용하지 않기',run:apply}]);
+        return;
+      }
+      apply();
+    };
+    if(p.id!==window.__selectedStartFaction){return targetLord(rivals[Math.floor(Math.random()*rivals.length)]);}
+    dialog('천명패 · '+card.name,'공격할 상대 군주를 선택하세요.',rivals.map(x=>({label:x.name+' 군주',run:()=>targetLord(x)})));
+  }
+  function resolveToll(p,owner,t,amount){
+    const use=()=>{p.cards.splice(p.cards.indexOf('통행권'),1);addLog(p.name+' 군주가 통행권을 사용해 '+t.name+' 통행료를 면제받았습니다.');finishTurn(p);};
+    const payToll=()=>{pay(p,amount,owner);addLog(p.name+' 군주가 '+t.name+' 통행료 '+money(amount)+'을 지불했습니다.');finishTurn(p);};
+    if((p.cards||[]).includes('통행권')){
+      if(p.id!==window.__selectedStartFaction)return use();
+      dialog('통행권 사용',t.name+' 통행료 '+money(amount)+'을 지불해야 합니다. 보유한 통행권을 사용하겠습니까?',[{label:'통행권 사용',run:use},{label:'금화 지불',run:payToll}]);return;
+    }
+    payToll();
+  }
+  function offerJailEscape(p,onSkip){
+    if(!(p.cards||[]).includes('유배지 탈출권'))return onSkip();
+    const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 즉시 탈출했습니다.');finishTurn(p);};
+    if(p.id!==window.__selectedStartFaction)return use();
+    dialog('유배지 탈출권','유배지 탈출권을 사용해 즉시 탈출할 수 있습니다.',[{label:'탈출권 사용',run:use},{label:'보유',run:onSkip}]);
   }
   function festival(p){
     const owned=state.tiles.filter(t=>t.type==='land'&&t.owner===p.id);
