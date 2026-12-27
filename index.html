@@ -12850,6 +12850,38 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     for(let r=6;r>=1;r--)coords.push([r,0]);
     return coords;
   }
+  function drawBoardMinimap(){
+    const canvas=document.querySelector('#monopoly-mode .mono-minimap-canvas');
+    const viewport=document.querySelector('#monopoly-mode .mono-camera-viewport');
+    const board=document.querySelector('#monopoly-mode .mono-board');
+    if(!canvas||!viewport||!board)return;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    const w=canvas.width,h=canvas.height,cell=w/8;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#172820';ctx.fillRect(0,0,w,h);
+    const coords=boardTrackCoords();
+    coords.forEach((point,index)=>{
+      const [r,c]=point,tile=state.tiles[index];
+      const owner=tile&&tile.owner?LORDS.find(l=>l.id===tile.owner):null;
+      ctx.fillStyle=owner?owner.color:(tile&&tile.type==='land'?'#d5b77c':'#b78c4d');
+      ctx.fillRect(c*cell+1,r*cell+1,cell-2,cell-2);
+      if(tile&&tile.type!=='land'){
+        ctx.fillStyle='#38271b';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(index===0?'出':tile.type==='card'?'天':tile.type==='travel'?'馬':tile.type==='island'?'配':tile.type==='tax'?'稅':tile.type==='fund'?'庫':tile.type==='festival'?'宴':'運',(c+.5)*cell,(r+.5)*cell);
+      }
+    });
+    state.players.filter(p=>p.alive).forEach(p=>{
+      const point=coords[p.pos];if(!point)return;
+      ctx.beginPath();ctx.arc((point[1]+.5)*cell,(point[0]+.5)*cell,3.4,0,Math.PI*2);
+      ctx.fillStyle=p.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#fff5d8';ctx.stroke();
+    });
+    const boardW=board.offsetWidth,boardH=board.offsetHeight,scale=boardCamera.scale;
+    if(boardW&&boardH&&scale){
+      const left=(-boardCamera.x/scale)/boardW*8,top=(-boardCamera.y/scale)/boardH*8;
+      const viewW=viewport.clientWidth/scale/boardW*8,viewH=viewport.clientHeight/scale/boardH*8;
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(left*cell,top*cell,viewW*cell,viewH*cell);
+      ctx.strokeStyle='#17130d';ctx.lineWidth=1;ctx.strokeRect(left*cell+1,top*cell+1,Math.max(0,viewW*cell-2),Math.max(0,viewH*cell-2));
+    }
+  }
   function updateBoardCamera(player, immediate=false){
     const viewport=document.querySelector('#monopoly-mode .mono-camera-viewport');
     const layer=document.querySelector('#monopoly-mode .mono-camera-layer');
@@ -12882,6 +12914,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       boardCamera.vy+=(boardCamera.targetY-boardCamera.y)*stiffness*dt-boardCamera.vy*damping*dt;
       boardCamera.x+=boardCamera.vx*dt;boardCamera.y+=boardCamera.vy*dt;
       liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      drawBoardMinimap();
       if(Math.abs(boardCamera.targetX-boardCamera.x)<0.35&&Math.abs(boardCamera.targetY-boardCamera.y)<0.35&&Math.abs(boardCamera.vx)<0.8&&Math.abs(boardCamera.vy)<0.8){
         boardCamera.x=boardCamera.targetX;boardCamera.y=boardCamera.targetY;boardCamera.vx=0;boardCamera.vy=0;
         liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
@@ -12923,10 +12956,11 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     const centerPanel='<section class="mono-control-panel"><div class="mono-control-status"><span>현재 차례</span><strong>'+esc(current?current.name:'')+'</strong><b>'+money(current?current.gold:0)+'</b><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div></div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-cards" type="button" onclick="window.__monopolyCards()">천명패 '+((current&&current.cards)?current.cards.length:0)+'</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>성 관리</button></div></section>';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-camera-viewport"><div class="mono-camera-layer"><div class="mono-board-wrap"><div class="mono-board">'+cells.join('')+'</div></div></div></section>'+centerPanel+
+      '<section class="mono-camera-viewport"><div class="mono-camera-layer"><div class="mono-board-wrap"><div class="mono-board">'+cells.join('')+'</div></div></div></section><section class="mono-minimap-panel"><div class="mono-minimap-label"><b>전장 미니맵</b><span>군주 위치 · 현재 화면</span></div><canvas class="mono-minimap-canvas" width="160" height="160" aria-label="28칸 보드 미니맵"></canvas></section>'+centerPanel+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section>'+eventPanel+'</div>';
     const focusPlayer=state.players.find(p=>p.id===state.movingPlayerId&&p.alive)||current;
     updateBoardCamera(focusPlayer);
+    drawBoardMinimap();
   }
   function createRoot() {
     let root=document.getElementById('monopoly-mode');
@@ -13281,6 +13315,13 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       .mono-camera-viewport .mono-board{width:100%;max-width:760px}
       @media(max-width:480px){.mono-camera-viewport{width:100%;height:clamp(300px,58vh,500px);border-radius:2px}.mono-camera-viewport .mono-board-wrap{padding:0 1px 18px}}
       @media(prefers-reduced-motion:reduce){.mono-camera-layer{will-change:auto}}
+      /* Compact 28-space overview, outside the camera viewport and controls. */
+      .mono-minimap-panel{width:min(100%,760px);margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:3px 4px}
+      .mono-minimap-label{display:flex;flex-direction:column;gap:3px;margin-right:auto;color:#e8d4a9}
+      .mono-minimap-label b{font-family:serif;font-size:11px;color:#f6e8bc}
+      .mono-minimap-label span{font-size:9px;color:#c5b58e}
+      .mono-minimap-canvas{display:block;width:112px;height:112px;border:2px solid #b58b49;border-radius:5px;background:#172820;box-shadow:2px 3px 0 #101b17;image-rendering:pixelated;flex:0 0 auto}
+      @media(max-width:360px){.mono-minimap-canvas{width:92px;height:92px}.mono-minimap-panel{gap:7px}}
       /* Compact controls stay below the board; the camera viewport remains unobstructed. */
       .mono-control-panel{width:min(100%,760px);margin:2px auto 0;padding:6px 8px;display:flex;flex-direction:column;gap:5px;background:linear-gradient(145deg,#243c35,#182b25);border:2px solid #b58b49;box-shadow:3px 4px 0 #101b17;color:#f6e8bc}
       .mono-control-status{display:flex;align-items:center;gap:8px;min-height:30px;font-family:monospace}
