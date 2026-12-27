@@ -168,7 +168,7 @@
     const playerTabs=state.players.map(p=>'<button type="button" class="mono-lord-tab '+(selected&&selected.id===p.id?'is-selected ':'')+(p.alive?'':'is-dead ')+(current&&current.id===p.id?'is-turn':'')+'" style="--player-color:'+p.color+'" onclick="window.__monopolySelectLord(\''+p.id+'\')"><i></i><b>'+esc(p.name)+'</b><small>'+(current&&current.id===p.id?'차례':p.alive?'생존':'탈락')+'</small></button>').join('');
     const lordPanel=selected?'<div class="mono-lord-detail"><div class="mono-lord-summary"><strong>'+esc(selected.name)+' 군주</strong><b>'+money(selected.gold)+'</b></div><div class="mono-lord-stats"><span>위치 <b>'+(selected.pos+1)+' · '+esc(TILES[selected.pos].name)+'</b></span><span>보유 성 <b>'+owned.length+'곳</b></span><span>발전 <b>소성 '+levels[1]+' · 중성 '+levels[2]+' · 대성 '+levels[3]+'</b></span><span>상태 <b>'+(selected.alive?(selected.jailed?'유배 '+selected.jailed+'턴':'정상'):'탈락')+'</b></span></div><div class="mono-owned-list">'+(owned.length?owned.map(t=>'<span>'+esc(t.name)+' <b>'+['땅','소성','중성','대성'][t.level]+'</b></span>').join(''):'보유한 성이 없습니다.')+'</div></div>':'';
     root.innerHTML='<div class="mono-shell"><header class="mono-header"><div class="mono-brand"><small>三國志 · 天下遊覽</small><h2>천하유람</h2></div><div class="mono-header-meta"><span>ROUND '+state.round+'</span><button type="button" onclick="window.__monopolyExit()">나가기</button></div></header>'+
-      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
+      '<section class="mono-board-wrap"><div class="mono-board"><div class="mono-center"><div class="mono-seal">天下遊覽</div><b>천하를 향한 여정</b><span class="mono-tagline">최후의 한 군주가 천하를 차지한다</span><div class="mono-turn-card"><small>현재 차례</small><strong>'+esc(current?current.name:'')+'</strong><span>'+money(current?current.gold:0)+'</span></div><div class="mono-dice">'+(state.lastRoll?state.lastRoll.map((n,i)=>'<span class="mono-die '+(state.diceRolling?'is-rolling':'')+'" style="--die-delay:'+(i*90)+'ms">'+(state.diceRolling?'⚄':['','⚀','⚁','⚂','⚃','⚄','⚅'][n])+'</span>').join(''):'<span class="mono-die">⚄</span><span class="mono-die">⚄</span>')+'</div><div class="mono-actions"><button class="mono-roll" type="button" onclick="window.__monopolyRoll()" '+(state.busy||!current||!current.alive?'disabled':'')+'>주사위 굴리기</button><button class="mono-cards" type="button" onclick="window.__monopolyCards()">보유 천명패 '+((current&&current.cards)?current.cards.length:0)+'</button><button class="mono-manage" type="button" onclick="window.__monopolyManage()" '+(!canManageCurrentTile?'disabled':'')+'>현재 성 관리</button></div><small class="mono-salary">완주 월급 '+money(SALARY)+'</small></div>'+cells.join('')+'</div></section>'+
       '<section class="mono-bottom"><div class="mono-section-title"><b>군주 현황</b><span>'+state.players.filter(p=>p.alive).length+'명 생존</span></div><nav class="mono-lord-tabs" aria-label="군주 선택">'+playerTabs+'</nav>'+lordPanel+'</section></div>';
   }
   function createRoot() {
@@ -621,8 +621,13 @@
     if(steps<=0){state.movingPlayerId=null;render();if(onComplete)onComplete();return;}
     advance(steps);
   }
-  function roll(p,ai=false){
+  function roll(p,ai=false,skipEscapeOffer=false){
     if(state.busy||!p||!p.alive)return;
+    if(!skipEscapeOffer&&p.jailed>0&&(p.cards||[]).includes('유배지 탈출권')){
+      const use=()=>{p.cards.splice(p.cards.indexOf('유배지 탈출권'),1);p.jailed=0;addLog(p.name+' 군주가 유배지 탈출권을 사용해 유배 차례를 건너뛰었습니다.');roll(p,ai,true);};
+      if(p.id!==window.__selectedStartFaction){use();return;}
+      dialog('유배지 탈출권','유배지에 머무는 중입니다. 탈출권을 사용해 이번 차례에 바로 주사위를 굴릴까요?',[{label:'탈출권 사용',run:use},{label:'보유하고 주사위 굴리기',run:()=>roll(p,ai,true)}]);return;
+    }
     state.manageAvailableTile=null;
     state.busy=true;
     let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),escapedJail=false,jailedFailed=false,thirdDouble=false;
@@ -691,6 +696,7 @@
   window.getMonopolyAISelection=()=>chosenAI().filter(id=>id!==(window.__selectedStartFaction||'SHU'));
   window.__monopolyRoll=()=>{if(state.active&&getPlayer()&&getPlayer().id===window.__selectedStartFaction)roll(getPlayer(),false);};
   window.__monopolyManage=manageProperties;
+  window.__monopolyCards=()=>{const p=getPlayer();if(!p)return;const cards=p.cards||[];dialog('보유 천명패',cards.length?cards.map((c,i)=>(i+1)+'. '+esc(c)).join('<br>'):'보유한 천명패가 없습니다.',[{label:'닫기',run:render}]);};
   window.__monopolySelectLord=id=>{if(state.players.some(p=>p.id===id)){state.selectedLordTab=id;render();}};
   window.__monopolyTileInfo=i=>{
     const t=state.tiles[i];if(!t)return;
