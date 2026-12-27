@@ -34,13 +34,13 @@
     {type:'land',name:'무도',region:'귀주'},
     {type:'travel',name:'천리마'},
     {type:'land',name:'장안',region:'중원'},
-    {type:'inn',name:'객잔'},
+    {type:'land',name:'복양',region:'하북'},
     {type:'land',name:'업',region:'하북'},
     {type:'festival',name:'황제 축제'},
     {type:'land',name:'남피',region:'하북'},
-    {type:'inn',name:'객잔'},
+    {type:'land',name:'북해',region:'하북'},
     {type:'land',name:'허창',region:'중원'},
-    {type:'inn',name:'객잔'},
+    {type:'land',name:'수춘',region:'중원'},
     {type:'land',name:'진류',region:'중원'},
     {type:'fund',name:'국고 환급소'},
     {type:'land',name:'낙양 외성',region:'중원'}
@@ -64,7 +64,10 @@
     '업': { price:28000, rents:[2400,12000,85000,120000], buildCosts:[15000,45000,75000] },
     '낙양 외성': { price:30000, rents:[2600,13000,90000,127000], buildCosts:[20000,60000,100000] },
     '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
-    '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
+    '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] },
+    '복양': { price:22000, rents:[1800,9000,68000,105000], buildCosts:[15000,45000,75000] },
+    '북해': { price:24000, rents:[2000,10000,75000,110000], buildCosts:[15000,45000,75000] },
+    '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
   const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
@@ -151,12 +154,12 @@
         return '<i class="mono-token mono-token-'+p.id.toLowerCase()+(state.movingPlayerId===p.id?' is-moving':'')+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'">'+(sprite?'<img src="'+sprite+'" alt="" draggable="false">':'<span>'+esc(p.name.slice(0,1))+'</span>')+'</i>';
       }).join('');
       const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
-      const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':t.type==='inn'?'휴식':'특수 칸';
+      const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
       const side=i<8?'top':i<15?'right':i<22?'bottom':'left';
       const buildings=owner?Array.from({length:Math.max(0,t.level-1)},()=>'<i class="mono-building"></i>').join(''):'';
       const propertyMarker=owner?'<span class="mono-property-marker"><i class="mono-owner-swatch"></i>'+buildings+'</span>':'';
-      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':t.type==='inn'?'객잔':'특수')+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
+      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수')+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
     const currentTile=current?state.tiles[current.pos]:null;
@@ -505,7 +508,6 @@
       dialog('천리마 · 목적지 선택','원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',choices);
       return;
     }
-    else if(t.type==='inn')p.gold+=0;
     else if(t.type==='luck'){startLuckChallenge(p,1,0);return;}
     finishTurn(p);
   }
@@ -740,7 +742,6 @@
         festival:'금화를 지불하고 자신의 성 하나에 황제 축제 효과를 적용하거나 배수를 높입니다.',
         travel:'천리마를 타고 원하는 칸으로 이동합니다. 이동 중 낙양을 통과하면 월급을 받습니다.',
         island:'유배지에서 3턴 동안 머무릅니다. 더블을 굴리면 탈출할 수 있습니다.',
-        inn:'객잔입니다. 현재 별도의 금화 변동은 없습니다.',
         fund:'공동 국고에 모인 금화를 환급받습니다.'
       };
       body=descriptions[t.type]||'특수 효과가 적용되는 칸입니다.';
