@@ -400,7 +400,7 @@
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
       const side=i<8?'top':i<15?'right':i<22?'bottom':'left';
-      const buildings=owner?Array.from({length:Math.max(0,t.level)},(_,n)=>'<i class="mono-building level-'+(n+1)+(state.upgradeEffect&&state.upgradeEffect.tileIndex===i&&state.upgradeEffect.level===n+1?' is-upgrade-new':'')+'"></i>').join(''):'';
+      const buildings=owner&&t.level>0?'<i class="mono-building level-'+t.level+(state.upgradeEffect&&state.upgradeEffect.tileIndex===i&&state.upgradeEffect.level===t.level?' is-upgrade-new':'')+'" aria-label="'+['','소성','중성','대성'][t.level]+'"></i>':'';
       const propertyMarker=prop?'<span class="mono-property-marker '+(owner?'is-owned-marker':'is-unowned-marker')+'">'+(owner?'<i class="mono-owner-crest mono-crest-'+owner.id.toLowerCase()+'" aria-hidden="true">'+esc(LORD_EMBLEMS[owner.id]||owner.name.slice(0,1))+'</i>'+buildings:'<i class="mono-unclaimed-mark"></i>')+'</span>':'';
       const tileFooter=prop?(owner?owner.name:levelNames[0]):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수';
       const specialArt=!prop?'<span class="mono-special-art mono-art-'+t.type+'" aria-hidden="true"><i>'+esc(SPECIAL_GLYPHS[t.type]||'·')+'</i></span>':'';
