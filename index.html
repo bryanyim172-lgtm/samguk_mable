@@ -12883,14 +12883,18 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     }
   }
   let purchaseEffectTimer=0;
-  function showPurchaseEffect(tileIndex,ownerId){
+  function showPurchaseEffect(tileIndex,ownerId,onComplete){
     const token=Date.now()+Math.random();
     state.purchaseEffect={tileIndex,ownerId,token};
     render();
     if(purchaseEffectTimer)clearTimeout(purchaseEffectTimer);
     purchaseEffectTimer=setTimeout(()=>{
-      if(state.purchaseEffect&&state.purchaseEffect.token===token){state.purchaseEffect=null;render();}
-      purchaseEffectTimer=0;
+      if(state.purchaseEffect&&state.purchaseEffect.token===token){
+        state.purchaseEffect=null;
+        render();
+        purchaseEffectTimer=0;
+        if(onComplete)onComplete();
+      }
     },1150);
   }
   function updateBoardCamera(player, immediate=false){
@@ -13439,9 +13443,9 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     if(t.type==='start'){addLog(p.name+' 군주가 낙양에 도착했습니다.');return finishTurn(p);}
     if(t.type==='land'){
       if(!t.owner){
-        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');showPurchaseEffect(p.pos,p.id);}return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');return showPurchaseEffect(p.pos,p.id,()=>finishTurn(p));}return finishTurn(p);}
         dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(t.price)+'</b><br>보유 금화: '+money(p.gold),[
-          {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');showPurchaseEffect(p.pos,p.id);}finishTurn(p);}},
+          {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');return showPurchaseEffect(p.pos,p.id,()=>finishTurn(p));}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
         ]);return;
       }
