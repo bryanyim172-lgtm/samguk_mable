@@ -302,45 +302,55 @@
       @media(prefers-reduced-motion:reduce){.mono-board,.mono-tile{transition:none}}
 `;
 
-      /* v232: final mobile framing and inward property markers (after all legacy overrides) */
+      /* v233: correct mobile board box sizing, tile marker anchors and layer order */
       style.textContent += `
-      #monopoly-mode{overflow-x:hidden;overflow-y:auto}
-      .mono-shell{padding:3px 3px 6px;gap:3px}
-      .mono-board-wrap{padding:0 0 17px;align-items:flex-start;overflow:visible;perspective:1400px}
-      .mono-board{width:100%;max-width:760px;transform:perspective(1300px) rotateX(15deg) rotateY(-1deg) scaleX(1) scaleY(1.075);transform-origin:50% 46%}
-      .mono-tile{overflow:visible}
-      .mono-tile i.mono-token{width:clamp(20px,5.6vw,27px);height:clamp(30px,8vw,40px);margin-left:-8px}
-      .mono-tile i.mono-token:first-child{margin-left:0}
-      .mono-property-marker{z-index:4;gap:2px;min-width:22px;min-height:8px;padding:2px 3px;border-width:1px}
-      .mono-owner-swatch{width:clamp(10px,2.8vw,16px);height:6px!important}
-      .mono-building{width:7px;height:7px}
-      .mono-side-top .mono-property-marker{left:50%;right:auto;top:auto;bottom:4px;transform:translateX(-50%);flex-direction:row}
-      .mono-side-right .mono-property-marker{left:4px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      #monopoly-mode{box-sizing:border-box;overflow-x:hidden;overflow-y:auto}
+      #monopoly-mode *{box-sizing:border-box}
+      .mono-shell{width:100%;min-width:0;min-height:100dvh;padding:3px 3px 5px;gap:3px;align-items:stretch}
+      .mono-header,.mono-bottom{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+      .mono-board-wrap{width:100%;min-width:0;flex:0 0 auto;padding:0 0 14px;align-items:flex-start;justify-content:center;overflow:visible;perspective:1400px}
+      .mono-board{display:grid;width:min(100%,760px);max-width:100%;min-width:0;aspect-ratio:1/1;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));gap:3px;padding:6px;border-width:4px;transform:perspective(1300px) rotateX(14deg) rotateY(0deg) scaleX(1) scaleY(1.045);transform-origin:50% 48%}
+      .mono-tile{min-width:0;min-height:0;overflow:visible;position:relative}
+      .mono-property-marker{position:absolute;z-index:4;display:flex;align-items:center;justify-content:center;gap:2px;min-width:20px;min-height:8px;padding:2px 3px;background:#f3e1b5;border:1px solid #3b3020;box-shadow:1px 2px 0 #17251f;pointer-events:none}
+      .mono-owner-swatch{display:block!important;flex:0 0 auto;width:clamp(10px,2.6vw,15px);height:6px!important;min-height:0!important;margin:0!important;background:var(--owner-color)!important;border:1px solid #211c16!important;border-radius:0!important;box-shadow:none!important}
+      .mono-building{position:relative;display:block;flex:0 0 auto;width:7px;height:7px;background:#c68b3f;border:1px solid #49301e;clip-path:polygon(50% 0,100% 42%,88% 42%,88% 100%,12% 100%,12% 42%,0 42%);box-shadow:none}
+      .mono-building:after{content:"";position:absolute;left:3px;bottom:0;width:2px;height:3px;background:#60402a}
+      /* Top row faces down into the board. */
+      .mono-side-top .mono-property-marker{left:50%;right:auto;top:auto;bottom:3px;transform:translateX(-50%);flex-direction:row}
+      /* Right column faces left into the board. */
+      .mono-side-right .mono-property-marker{left:3px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
       .mono-side-right .mono-owner-swatch,.mono-side-left .mono-owner-swatch{width:6px;height:10px!important}
-      .mono-side-bottom .mono-property-marker{left:50%;right:auto;top:4px;bottom:auto;transform:translateX(-50%);flex-direction:row}
-      .mono-side-left .mono-property-marker{left:auto;right:4px;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
-      .mono-tile .mono-property-marker~em{z-index:5}
-      .mono-bottom{gap:2px;margin-top:-2px;padding:0 1px}
-      .mono-section-title{min-height:17px}
-      .mono-lord-tabs{gap:3px}
-      .mono-lord-tab{padding:3px 2px;gap:3px}
-      .mono-lord-detail{gap:2px;padding:3px 6px}
+      /* Bottom row faces up into the board. */
+      .mono-side-bottom .mono-property-marker{left:50%;right:auto;top:3px;bottom:auto;transform:translateX(-50%);flex-direction:row}
+      /* Left column faces right into the board. */
+      .mono-side-left .mono-property-marker{left:auto;right:3px;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      .mono-tile em{position:relative;z-index:6;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:0;min-height:clamp(25px,6.8vw,39px);overflow:visible}
+      .mono-tile i.mono-token{position:relative;z-index:7;flex:0 0 auto;width:clamp(20px,5.7vw,27px);height:clamp(30px,8vw,40px);margin-left:-7px}
+      .mono-tile i.mono-token:first-child{margin-left:0}
+      .mono-bottom{flex:0 0 auto;gap:2px;margin-top:-1px;padding:0 1px}
+      .mono-section-title{min-height:16px}
+      .mono-lord-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+      .mono-lord-tab{min-width:0;padding:3px 2px;gap:3px}
+      .mono-lord-detail{gap:2px;padding:3px 5px}
       .mono-lord-summary strong{font-size:9px}
       .mono-lord-summary>b{font-size:10px}
-      .mono-lord-stats{gap:1px 6px}
+      .mono-lord-stats{gap:1px 5px}
       .mono-lord-stats span{font-size:7px;line-height:1.2}
       .mono-owned-list{gap:2px}
       .mono-owned-list span{font-size:6px;padding:1px 3px}
+      .mono-log-wrap{display:none!important}
       @media(max-width:480px){
-        .mono-shell{padding:2px 2px 5px;gap:2px}
-        .mono-board-wrap{padding:0 0 16px}
-        .mono-board{width:100%;gap:3px;padding:6px;transform:perspective(1100px) rotateX(15deg) rotateY(-1deg) scaleX(1) scaleY(1.07)}
-        .mono-tile i.mono-token{width:clamp(20px,5.7vw,25px);height:clamp(30px,8vw,36px);margin-left:-7px}
+        .mono-shell{padding:2px 2px 4px;gap:2px}
+        .mono-board-wrap{padding:0 0 13px}
+        .mono-board{width:100%;gap:2px;padding:5px;border-width:3px;transform:perspective(1100px) rotateX(13deg) rotateY(0deg) scaleX(1) scaleY(1.04)}
+        .mono-tile{padding:3px 1px 2px}
+        .mono-tile em{min-height:clamp(24px,6.4vw,30px)}
+        .mono-tile i.mono-token{width:clamp(20px,5.8vw,25px);height:clamp(30px,8vw,36px);margin-left:-7px}
         .mono-lord-tab{padding:3px 1px}
-        .mono-lord-detail{padding:3px 5px}
+        .mono-lord-detail{padding:3px 4px}
       }
       @media(max-width:360px){
-        .mono-board{gap:2px;padding:4px}
+        .mono-board{gap:2px;padding:4px;border-width:3px}
         .mono-property-marker{gap:1px;padding:1px 2px}
         .mono-building{width:6px;height:6px}
         .mono-lord-stats span{font-size:6px}
