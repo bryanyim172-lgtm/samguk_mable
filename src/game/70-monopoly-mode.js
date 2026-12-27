@@ -153,13 +153,14 @@
         const sprite=getMonopolySpriteSrc(p,i);
         return '<i class="mono-token mono-token-'+p.id.toLowerCase()+(state.movingPlayerId===p.id?' is-moving':'')+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'">'+(sprite?'<img src="'+sprite+'" alt="" draggable="false">':'<span>'+esc(p.name.slice(0,1))+'</span>')+'</i>';
       }).join('');
-      const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
+      const levelNames=['미점령','성터','소성','중성','대성'];
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
       const side=i<8?'top':i<15?'right':i<22?'bottom':'left';
-      const buildings=owner?Array.from({length:Math.max(0,t.level-1)},()=>'<i class="mono-building"></i>').join(''):'';
-      const propertyMarker=owner?'<span class="mono-property-marker"><i class="mono-owner-swatch"></i>'+buildings+'</span>':'';
-      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(owner?' is-owned':'')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small>'+(i+1)+'</small><b>'+esc(t.name)+'</b><span>'+esc(prop?t.region:detail)+'</span><strong>'+esc(prop?(owner?owner.name:lvl):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수')+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
+      const buildings=owner?Array.from({length:Math.max(0,t.level)},(_,n)=>'<i class="mono-building level-'+(n+1)+'"></i>').join(''):'';
+      const propertyMarker=prop?'<span class="mono-property-marker '+(owner?'is-owned-marker':'is-unowned-marker')+'">'+(owner?'<i class="mono-owner-crest">'+esc(owner.name.slice(0,1))+'</i>'+buildings:'<i class="mono-unclaimed-mark"></i>')+'</span>':'';
+      const tileFooter=prop?(owner?owner.name:levelNames[0]):t.type==='start'?'월급':t.type==='festival'?'황제 축제':t.type==='travel'?'천리마':t.type==='card'?'천명패':t.type==='island'?'유배지':t.type==='luck'?'천운 시험':t.type==='tax'?'공납':t.type==='fund'?'환급':'특수';
+      cells[r*8+c]='<button type="button" class="mono-tile mono-side-'+side+' '+typeClass+(prop?' mono-region-'+Object.keys(REGIONS).indexOf(t.region):'')+(owner?' is-owned level-'+t.level:' is-unowned')+(occupants?' has-player':'')+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';--tile-accent:'+(prop?REGIONS[t.region].color:'#9a7438')+(owner?';--owner-color:'+owner.color:'')+'" onclick="window.__monopolyTileInfo('+i+')" aria-label="'+esc(t.name)+', '+esc(detail)+'"><small class="mono-tile-index">'+(i+1)+'</small><b class="mono-tile-name">'+esc(t.name)+'</b><span class="mono-tile-region">'+esc(prop?t.region:detail)+'</span><strong class="mono-tile-owner">'+esc(tileFooter)+'</strong>'+propertyMarker+'<em>'+occupants+'</em></button>';
     });
     const current=getPlayer();
     const currentTile=current?state.tiles[current.pos]:null;
@@ -409,6 +410,70 @@
       .mono-event-list p{font:8px/1.4 monospace;color:#e8e0c8;padding:3px 0;border-top:1px solid #ffffff20;overflow-wrap:anywhere}
       .mono-event-list p.is-latest{color:#fff1c4;font-weight:900}
       @media(max-width:360px){.mono-lord-tab{min-height:34px!important;flex-direction:column!important;gap:1px!important}.mono-lord-tab i{display:block!important}.mono-lord-tab b{font-size:8px!important}.mono-lord-tab small{font-size:6px!important}.mono-event-panel{padding:5px 7px}.mono-event-list p{font-size:7px}}
+      `;
+      style.textContent += `
+      /* v241: refined Three Kingdoms diorama board and clean property tiles */
+      .mono-board{
+        border:5px solid #2b2118!important;
+        border-radius:5px!important;
+        background:
+          linear-gradient(90deg,#4a2e1d 0 2px,transparent 2px calc(100% - 2px),#4a2e1d calc(100% - 2px)),
+          repeating-linear-gradient(0deg,#98683b 0 3px,#81552f 3px 6px,#a87948 6px 9px)!important;
+        box-shadow:0 8px 0 #b1844b,0 14px 0 #62432b,0 21px 0 #26372b,0 29px 25px #07130fbb,inset 0 0 0 2px #e8c982,inset 0 0 0 7px #65452a!important;
+      }
+      .mono-board:before{inset:9px!important;border:2px solid #e8c982!important;box-shadow:inset 0 0 0 2px #68492c;opacity:1!important}
+      .mono-tile{
+        border:2px solid #5b452c!important;
+        border-radius:3px!important;
+        background:linear-gradient(145deg,#fff2cc 0%,#ead39a 62%,#d8bd7e 100%)!important;
+        box-shadow:0 4px 0 #a47b45,0 8px 0 #68482d,1px 11px 0 #26372b,inset 0 1px 0 #fff8df!important;
+        padding:5px 2px 3px!important;
+        gap:3px!important;
+      }
+      .mono-tile:before{height:7px!important;background:linear-gradient(180deg,#fff0bd 0 22%,var(--tile-accent) 22% 100%)!important;border-bottom:2px solid #60452b!important}
+      .mono-tile:after{height:8px!important;bottom:-8px!important;background:linear-gradient(180deg,#a87943,#533923)!important;border-color:#382a1d!important}
+      .mono-tile-name{font-family:serif!important;font-size:clamp(8px,2.35vw,14px)!important;font-weight:1000!important;line-height:1.12!important;color:#352417!important;text-shadow:0 1px 0 #fff5d8,1px 2px 0 #c5a875!important;word-break:keep-all!important}
+      .mono-tile-index{position:absolute!important;top:8px!important;left:3px!important;font:700 clamp(5px,1.3vw,7px)/1 monospace!important;color:#765b38!important;opacity:.8}
+      .mono-tile-region{display:inline-block!important;max-width:95%!important;padding:2px 4px!important;border:1px solid #b49a65!important;border-radius:2px!important;background:#fff5d8!important;color:#725735!important;font:800 clamp(5px,1.35vw,8px)/1.1 monospace!important;white-space:nowrap!important}
+      .mono-tile-owner{font:900 clamp(6px,1.55vw,9px)/1.05 monospace!important;color:#59432b!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .mono-tile.is-unowned .mono-tile-owner{color:#92764b!important;font-weight:700!important}
+      .mono-tile.is-owned{
+        background:linear-gradient(145deg,color-mix(in srgb,var(--owner-color) 20%,#fff7df),color-mix(in srgb,var(--owner-color) 9%,#e7d3a1))!important;
+        border-color:var(--owner-color)!important;
+        box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--owner-color) 55%,#fff0c8),0 4px 0 #a47b45,0 8px 0 #68482d,1px 11px 0 #26372b!important;
+      }
+      .mono-tile.is-owned:before{background:linear-gradient(180deg,#fff0bd 0 20%,var(--owner-color) 20% 100%)!important}
+      .mono-tile.is-owned .mono-tile-name{color:#30251b!important}
+      .mono-tile.is-owned .mono-tile-owner{color:var(--owner-color)!important;text-shadow:0 1px #fff7df}
+      .mono-property-marker{z-index:5!important;min-width:0!important;min-height:0!important;padding:2px 3px!important;gap:2px!important;background:linear-gradient(145deg,#fff7df,#ddc38c)!important;border:1px solid #5a4328!important;box-shadow:1px 2px 0 #17251f,0 0 0 1px #fff1c9!important}
+      .mono-owner-crest{display:grid!important;place-items:center!important;flex:0 0 auto!important;width:clamp(10px,2.8vw,16px)!important;height:clamp(12px,3.1vw,18px)!important;background:var(--owner-color)!important;color:#fff5d8!important;border:1px solid #332316!important;clip-path:polygon(50% 0,100% 17%,91% 75%,50% 100%,9% 75%,0 17%)!important;font:900 clamp(6px,1.5vw,9px)/1 serif!important;text-shadow:1px 1px #24170f!important}
+      .mono-building{display:block!important;flex:0 0 auto!important;width:7px!important;height:8px!important;background:linear-gradient(180deg,#f5dc9b 0 20%,var(--owner-color) 20% 100%)!important;border:1px solid #49301e!important;clip-path:polygon(50% 0,100% 35%,88% 35%,88% 100%,12% 100%,12% 35%,0 35%)!important;filter:drop-shadow(1px 1px 0 #49301e)!important}
+      .mono-building.level-2{height:9px!important;width:8px!important}
+      .mono-building.level-3{height:10px!important;width:9px!important}
+      .mono-unclaimed-mark{display:block!important;width:8px!important;height:8px!important;border:1px dashed #92764b!important;background:#f8e9bd!important;transform:rotate(45deg)}
+      .mono-side-right .mono-property-marker,.mono-side-left .mono-property-marker{padding:3px 2px!important}
+      .mono-side-right .mono-owner-crest,.mono-side-left .mono-owner-crest{width:10px!important;height:12px!important}
+      .mono-side-right .mono-building,.mono-side-left .mono-building{width:6px!important;height:7px!important}
+      .mono-center{
+        border:4px solid #493522!important;
+        background:radial-gradient(ellipse at 50% 45%,#d9e5a5 0 4%,transparent 4.5%),linear-gradient(145deg,#b4cf89 0%,#73995e 52%,#426b48 100%)!important;
+        box-shadow:inset 0 0 0 4px #e3e9b2,0 7px 0 #8b653b,0 12px 0 #4b3525,6px 17px 0 #17251f!important;
+      }
+      .mono-center:before{width:49%!important;height:31%!important;filter:drop-shadow(5px 7px 0 #26372b) drop-shadow(0 0 4px #fff0bd)!important}
+      .mono-seal{background:linear-gradient(145deg,#fff0c2,#d9b86e)!important;border-color:#783a2a!important;box-shadow:3px 3px 0 #26362b,inset 0 0 0 2px #fff8df!important}
+      @media(max-width:480px){
+        .mono-board{box-shadow:0 6px 0 #b1844b,0 11px 0 #62432b,0 17px 0 #26372b,0 23px 18px #07130fbb,inset 0 0 0 2px #e8c982,inset 0 0 0 6px #65452a!important}
+        .mono-tile{gap:2px!important;padding:4px 1px 3px!important}
+        .mono-tile-name{font-size:clamp(7px,2.15vw,11px)!important}
+        .mono-tile-region{padding:1px 2px!important}
+        .mono-property-marker{padding:1px 2px!important}
+      }
+      @media(max-width:360px){
+        .mono-tile-name{font-size:7px!important}
+        .mono-owner-crest{width:9px!important;height:11px!important}
+        .mono-building{width:5px!important;height:6px!important}
+      }
+      @media(prefers-reduced-motion:reduce){.mono-tile{transition:none!important}}
       `;
       document.head.appendChild(style);
     }
