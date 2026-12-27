@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>삼국지 천하쟁패 261219 v231 · v231</title>
+  <title>삼국지 천하쟁패 261219 v232 · v232</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
@@ -1495,7 +1495,7 @@
           <div class="inline-block px-3 py-0.5 rounded-full bg-[#fef3c7] border border-[#c5a059]/60 text-[#92400e] text-xs font-extrabold">三國志 天下爭覇 · 시나리오별 지리 지도</div>
           <h1 class="font-royal text-2xl font-black text-[#2d2218] tracking-tight">삼국지 천하쟁패</h1>
           <div id="app-version-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#2d4b36] border border-[#c5a059] text-[#fff3cf] text-[11px] font-black tracking-wide shadow-sm">
-            <span>BUILD</span><span>v231 · v231</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
+            <span>BUILD</span><span>v232 · v232</span><span>·</span><span>중원 북방 24×20 지리 전장</span>
           </div>
           <p class="text-xs text-[#5c4d3c]">천하를 통일할 군주를 선택하십시오. (초기 금화 10,000냥 · 병사 10,000명)</p>
         </div>
@@ -13003,6 +13003,51 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       @media(max-width:360px){.mono-lord-tabs{gap:2px}.mono-lord-tab{flex-direction:column;padding:3px 1px}.mono-lord-tab i{display:none}.mono-lord-stats span{font-size:7px}}
       @media(prefers-reduced-motion:reduce){.mono-board,.mono-tile{transition:none}}
 `;
+
+      /* v232: final mobile framing and inward property markers (after all legacy overrides) */
+      style.textContent += `
+      #monopoly-mode{overflow-x:hidden;overflow-y:auto}
+      .mono-shell{padding:3px 3px 6px;gap:3px}
+      .mono-board-wrap{padding:0 0 17px;align-items:flex-start;overflow:visible;perspective:1400px}
+      .mono-board{width:100%;max-width:760px;transform:perspective(1300px) rotateX(15deg) rotateY(-1deg) scaleX(1) scaleY(1.075);transform-origin:50% 46%}
+      .mono-tile{overflow:visible}
+      .mono-tile i.mono-token{width:clamp(20px,5.6vw,27px);height:clamp(30px,8vw,40px);margin-left:-8px}
+      .mono-tile i.mono-token:first-child{margin-left:0}
+      .mono-property-marker{z-index:4;gap:2px;min-width:22px;min-height:8px;padding:2px 3px;border-width:1px}
+      .mono-owner-swatch{width:clamp(10px,2.8vw,16px);height:6px!important}
+      .mono-building{width:7px;height:7px}
+      .mono-side-top .mono-property-marker{left:50%;right:auto;top:auto;bottom:4px;transform:translateX(-50%);flex-direction:row}
+      .mono-side-right .mono-property-marker{left:4px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      .mono-side-right .mono-owner-swatch,.mono-side-left .mono-owner-swatch{width:6px;height:10px!important}
+      .mono-side-bottom .mono-property-marker{left:50%;right:auto;top:4px;bottom:auto;transform:translateX(-50%);flex-direction:row}
+      .mono-side-left .mono-property-marker{left:auto;right:4px;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;width:9px;min-width:9px}
+      .mono-tile .mono-property-marker~em{z-index:5}
+      .mono-bottom{gap:2px;margin-top:-2px;padding:0 1px}
+      .mono-section-title{min-height:17px}
+      .mono-lord-tabs{gap:3px}
+      .mono-lord-tab{padding:3px 2px;gap:3px}
+      .mono-lord-detail{gap:2px;padding:3px 6px}
+      .mono-lord-summary strong{font-size:9px}
+      .mono-lord-summary>b{font-size:10px}
+      .mono-lord-stats{gap:1px 6px}
+      .mono-lord-stats span{font-size:7px;line-height:1.2}
+      .mono-owned-list{gap:2px}
+      .mono-owned-list span{font-size:6px;padding:1px 3px}
+      @media(max-width:480px){
+        .mono-shell{padding:2px 2px 5px;gap:2px}
+        .mono-board-wrap{padding:0 0 16px}
+        .mono-board{width:100%;gap:3px;padding:6px;transform:perspective(1100px) rotateX(15deg) rotateY(-1deg) scaleX(1) scaleY(1.07)}
+        .mono-tile i.mono-token{width:clamp(20px,5.7vw,25px);height:clamp(30px,8vw,36px);margin-left:-7px}
+        .mono-lord-tab{padding:3px 1px}
+        .mono-lord-detail{padding:3px 5px}
+      }
+      @media(max-width:360px){
+        .mono-board{gap:2px;padding:4px}
+        .mono-property-marker{gap:1px;padding:1px 2px}
+        .mono-building{width:6px;height:6px}
+        .mono-lord-stats span{font-size:6px}
+      }
+      `;
       document.head.appendChild(style);
     }
   }
@@ -13257,7 +13302,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
 
   <button id="mobile-diagnostics-toggle" type="button" aria-controls="mobile-diagnostics" aria-expanded="false" title="실행 상태 및 오류 진단">🛠 진단 열기</button>
   <section id="mobile-diagnostics" aria-label="모바일 실행 진단" aria-live="polite" role="dialog" aria-modal="true" aria-labelledby="md-title">
-    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v231</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
+    <div class="md-head"><strong id="md-title">모바일 실행 진단 · v232</strong><button id="md-close" type="button" aria-label="진단 창 닫기">닫기</button></div>
     <div class="md-actions">
       <button id="md-run-start-check" type="button">시작 화면 점검</button>
       <button id="md-copy" type="button">보고서 복사</button>
@@ -13496,7 +13541,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       addLog('info', '사용자가 진단 기록을 초기화했습니다.');
     });
     document.getElementById('md-copy').addEventListener('click', async () => {
-      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v231', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
+      const report = ['삼국지 천하쟁패 모바일 진단 보고서 v232', `시간: ${new Date().toISOString()}`, `화면: ${window.innerWidth}x${window.innerHeight}`, `DPR: ${window.devicePixelRatio || 1}`, `시나리오: ${window.selectedScenarioId || '미선택'}`, `군주: ${window.__selectedStartFaction || '미선택'}`, `메타데이터 준비: ${!!window.__GAME_METADATA_READY}`, `메타데이터 초기화 단계: ${window.__GAME_METADATA_INIT_TRACE ? window.__GAME_METADATA_INIT_TRACE.stage : '시작 지점 미도달'}`, `게임 초기화 단계: ${window.__GAME_BOOT_PHASE || '정보 없음'}`, `UA: ${navigator.userAgent}`, `오류: ${errorCount}건`, '', ...entries].join('\n');
       try {
         if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(report);
         else {
