@@ -12824,6 +12824,67 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     const ownsRegion=Boolean(tile.owner)&&state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
     return base*(ownsRegion?2:1)*(state.festival&&state.festival.tile===tile.name?state.festival.mult:1);
   }
+  function aiCashReserve(p){
+    return Math.max(20000,Math.round(START_GOLD_3_4*0.12));
+  }
+  function aiLandValue(p,t){
+    if(!t||t.type!=='land'||t.owner)return -Infinity;
+    const region=state.tiles.filter(x=>x.type==='land'&&x.region===t.region);
+    const owned=region.filter(x=>x.owner===p.id).length;
+    const unowned=region.filter(x=>!x.owner).length;
+    const rent=t.rents[0]||0;
+    const affordability=p.gold-t.price-aiCashReserve(p);
+    if(affordability<0)return -Infinity;
+    const regionBonus=owned>0?26000:unowned===1?14000:0;
+    const rentValue=rent*5;
+    const affordabilityPenalty=Math.max(0,t.price/Math.max(1,p.gold))*18000;
+    return 50000+regionBonus+rentValue-affordabilityPenalty-t.price*0.15;
+  }
+  function aiShouldBuy(p,t){
+    return p.gold-t.price>=aiCashReserve(p)&&aiLandValue(p,t)>0;
+  }
+  function aiShouldUpgrade(p,t){
+    if(!t||t.owner!==p.id||t.level>=3)return false;
+    const cost=t.buildCosts[t.level]||0;
+    if(p.gold-cost<aiCashReserve(p))return false;
+    const before=rentFor(t);
+    t.level++;
+    const after=rentFor(t);
+    t.level--;
+    const gain=after-before;
+    const roi=gain/Math.max(1,cost);
+    const ownedRegion=state.tiles.filter(x=>x.type==='land'&&x.region===t.region).every(x=>x.owner===p.id);
+    return roi>=0.12||(ownedRegion&&roi>=0.07);
+  }
+  function aiChooseTravelTarget(p,destinations){
+    let best=null,bestScore=-Infinity;
+    destinations.forEach(({tile,index})=>{
+      let score=-10000;
+      if(tile.type==='land'&&!tile.owner){
+        score=aiLandValue(p,tile);
+      }else if(tile.type==='land'&&tile.owner===p.id&&tile.level<3){
+        const cost=tile.buildCosts[tile.level]||0;
+        if(p.gold-cost>=aiCashReserve(p)){
+          const before=rentFor(tile);tile.level++;const after=rentFor(tile);tile.level--;
+          score=25000+(after-before)*2-cost*0.2;
+        }
+      }else if(tile.type==='fund'&&state.pot>0){
+        score=35000+Math.min(50000,state.pot);
+      }else if(tile.type==='card'){
+        score=12000;
+      }else if(tile.type==='start'){
+        score=8000;
+      }else if(tile.type==='luck'){
+        score=5000;
+      }else if(tile.type==='land'&&tile.owner!==p.id){
+        const owner=state.players.find(x=>x.id===tile.owner);
+        const toll=rentFor(tile);
+        score=-12000-toll*2+(owner&&owner.gold>p.gold?2500:0);
+      }
+      if(score>bestScore){bestScore=score;best={tile,index,score};}
+    });
+    return best;
+  }
   function getMonopolySpriteFrames(id) {
     try {
       if(id==='SHU' && typeof SHU_LIUBEI_WALK_SPRITES!=='undefined') return SHU_LIUBEI_WALK_SPRITES;
@@ -13488,7 +13549,7 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     if(t.type==='start'){addLog(p.name+' 군주가 낙양에 도착했습니다.');return finishTurn(p);}
     if(t.type==='land'){
       if(!t.owner){
-        if(p.id!==window.__selectedStartFaction){const price=t.price;if(p.gold>=price&&Math.random()<0.82){p.gold-=price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');return showPurchaseEffect(p.pos,p.id,()=>finishTurn(p));}return finishTurn(p);}
+        if(p.id!==window.__selectedStartFaction){if(aiShouldBuy(p,t)){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 투자 가치와 보유 금화를 고려해 '+t.name+'을 매입했습니다.');return showPurchaseEffect(p.pos,p.id,()=>finishTurn(p));}addLog(p.name+' 군주가 금화 여유와 투자 가치를 고려해 '+t.name+' 매입을 보류했습니다.');return finishTurn(p);}
         dialog(t.name+' 매입', '지역: '+esc(t.region)+'<br>매입가: <b>'+money(t.price)+'</b><br>보유 금화: '+money(p.gold),[
           {label:'매입',run:()=>{if(p.gold>=t.price){p.gold-=t.price;t.owner=p.id;addLog(p.name+' 군주가 '+t.name+'을 매입했습니다.');return showPurchaseEffect(p.pos,p.id,()=>finishTurn(p));}finishTurn(p);}},
           {label:'매입하지 않기',run:()=>finishTurn(p)}
@@ -13498,9 +13559,9 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
         if(t.level<3){
           const cost=t.buildCosts[t.level]||0;
           if(p.id!==window.__selectedStartFaction){
-            if(p.gold>=cost+15000&&Math.random()<0.45){
+            if(aiShouldUpgrade(p,t)){
               p.gold-=cost;t.level++;
-              addLog(p.name+' 군주가 도착한 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');
+              addLog(p.name+' 군주가 보유 금화와 통행료 상승 효과를 고려해 '+t.name+'을 '+['','소성','중성','대성'][t.level]+'으로 발전시켰습니다.');
               return showUpgradeEffect(p.pos,t.level,()=>finishTurn(p));
             }
             return finishTurn(p);
@@ -13523,10 +13584,9 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
     else if(t.type==='travel'){
       const destinations=state.tiles.map((tile,index)=>({tile,index})).filter(x=>x.index!==p.pos);
       if(p.id!==window.__selectedStartFaction){
-        let target=destinations.find(x=>x.tile.type==='land'&&!x.tile.owner);
-        if(!target)target=destinations.find(x=>x.tile.type==='land'&&x.tile.owner!==p.id);
-        if(target){addLog(p.name+' 군주가 천리마를 타고 '+target.tile.name+'으로 이동합니다.');animateTo(p,target.index,()=>{addLog(p.name+' 군주가 '+target.tile.name+'에 도착했습니다.');afterArrival(p);});}
-        else finishTurn(p);
+        const target=aiChooseTravelTarget(p,destinations);
+        if(target&&target.score>0){addLog(p.name+' 군주가 유망한 투자·수익 기회를 찾아 천리마를 타고 '+target.tile.name+'으로 이동합니다.');animateTo(p,target.index,()=>{addLog(p.name+' 군주가 '+target.tile.name+'에 도착했습니다.');afterArrival(p);});}
+        else{addLog(p.name+' 군주가 천리마 이동의 실익이 낮다고 판단해 사용하지 않았습니다.');finishTurn(p);}
         return;
       }
       const choices=destinations.map(({tile,index})=>{
@@ -13624,11 +13684,18 @@ window.YUANSHAO_WALK_SPRITES_READY = false;
       finishTurn(p);
     };
     if(p.id!==window.__selectedStartFaction){
-      let candidates=owned;
-      if(state.festival&&state.festival.owner===p.id&&state.festival.mult>=5)candidates=owned.filter(t=>t.name!==state.festival.tile);
-      if(!candidates.length)return finishTurn(p);
-      const target=candidates.sort((a,b)=>rentFor(b)-rentFor(a))[0];
-      return apply(target);
+      const candidates=owned.filter(t=>{
+        const next=getNext(t),cost=next*5000;
+        return next<=5&&p.gold-cost>=aiCashReserve(p);
+      }).map(t=>{
+        const next=getNext(t),cost=next*5000;
+        const base=t.rents[Math.min(3,t.level)]||0;
+        const regionOwned=state.tiles.filter(x=>x.type==='land'&&x.region===t.region).every(x=>x.owner===p.id);
+        const projected=base*(regionOwned?2:1)*next;
+        return {tile:t,cost,score:projected*3-cost};
+      }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+      if(!candidates.length){addLog(p.name+' 군주가 금화 여유 또는 기대 통행료를 고려해 황제 축제를 보류했습니다.');return finishTurn(p);}
+      return apply(candidates[0].tile);
     }
     const actions=owned.map(t=>({label:t.name+' · ×'+Math.min(5,getNext(t))+' · '+money(Math.min(5,getNext(t))*5000),run:()=>apply(t)}));
     dialog('황제 축제','금화를 지불해 자신의 성 하나에 지속적인 통행료 배수를 적용합니다. 같은 성을 다시 지정하면 배수가 한 단계 올라가며, 다른 성을 지정하면 축제 효과가 그 성으로 이전됩니다.',[
