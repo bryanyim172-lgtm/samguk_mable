@@ -45,6 +45,9 @@
     {type:'fund',name:'국고 환급소'},
     {type:'land',name:'낙양 외성',region:'중원'}
   ];
+  // 모서리 특수 칸 배치: 시작(좌상단), 황제 축제(우상단), 유배지(우하단), 천리마(좌하단).
+  // 타일 객체를 교환해 화면 위치와 실제 이동/이벤트 인덱스를 일치시킨다.
+  [[7,8],[12,14],[16,21]].forEach(([a,b])=>{const temp=TILES[a];TILES[a]=TILES[b];TILES[b]=temp;});
   // Classic Blue Marble amounts converted at 1/10: salary 20만원 -> 20,000 gold.
   const SALARY = 20000, START_GOLD_3_4 = 293000;
   const PROPERTY_VALUES = {
@@ -63,7 +66,7 @@
     '진류': { price:32000, rents:[2800,15000,100000,140000], buildCosts:[20000,60000,100000] },
     '허창': { price:35000, rents:[3500,17000,110000,150000], buildCosts:[20000,60000,100000] }
   };
-  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, manageAvailableTile:null };
+  const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, movingPlayerId:null, moveFrame:0, manageAvailableTile:null };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
   const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function chosenAI() {
@@ -114,6 +117,24 @@
     const ownsRegion=Boolean(tile.owner)&&state.tiles.filter(t=>t.type==='land'&&t.region===tile.region).every(t=>t.owner===tile.owner);
     return base*(ownsRegion?2:1)*(state.festival&&state.festival.tile===tile.name?state.festival.mult:1);
   }
+  function getMonopolySpriteFrames(id) {
+    try {
+      if(id==='SHU' && typeof SHU_LIUBEI_WALK_SPRITES!=='undefined') return SHU_LIUBEI_WALK_SPRITES;
+      if(id==='WEI' && typeof WEI_CAOCAO_WALK_SPRITES!=='undefined') return WEI_CAOCAO_WALK_SPRITES;
+      if(id==='WU' && typeof WU_SUNQUAN_WALK_SPRITES!=='undefined') return WU_SUNQUAN_WALK_SPRITES;
+      if(id==='YUANSHAO' && window.YUANSHAO_WALK_SPRITES_READY && window.YUANSHAO_WALK_SPRITES) return window.YUANSHAO_WALK_SPRITES;
+    } catch(error) {}
+    return null;
+  }
+  function getMonopolySpriteSrc(player,tileIndex) {
+    const frames=getMonopolySpriteFrames(player.id);
+    if(!frames)return '';
+    const side=tileIndex<8?'top':tileIndex<15?'right':tileIndex<22?'bottom':'left';
+    const facing=(side==='bottom'||side==='left')?'left':'right';
+    const directionFrames=frames[facing]||frames.right||[];
+    const frame=state.movingPlayerId===player.id?(state.moveFrame||0)%Math.max(1,directionFrames.length):0;
+    return directionFrames[frame]||directionFrames[0]||'';
+  }
   function render() {
     const root=document.getElementById('monopoly-mode'); if(!root)return;
     const cells=Array(64).fill('');
@@ -125,7 +146,10 @@
     TILES.forEach((tile,i)=>{
       const [r,c]=coords[i], t=state.tiles[i], prop=t.type==='land';
       const owner=prop&&t.owner?LORDS.find(x=>x.id===t.owner):null;
-      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>'<i class="mono-token mono-token-'+p.id.toLowerCase()+(state.movingPlayerId===p.id?' is-moving':'')+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'"><span>'+esc(p.name.slice(0,1))+'</span></i>').join('');
+      const occupants=state.players.filter(p=>p.alive&&p.pos===i).map(p=>{
+        const sprite=getMonopolySpriteSrc(p,i);
+        return '<i class="mono-token mono-token-'+p.id.toLowerCase()+(state.movingPlayerId===p.id?' is-moving':'')+'" title="'+esc(p.name)+'" aria-label="'+esc(p.name)+'" style="--token:'+p.color+'">'+(sprite?'<img src="'+sprite+'" alt="" draggable="false">':'<span>'+esc(p.name.slice(0,1))+'</span>')+'</i>';
+      }).join('');
       const lvl=prop?['미매입','땅','소성','중성','대성'][t.level]:'';
       const detail=prop?(owner?owner.name+' 소유':'매입 가능'):t.type==='start'?'완주 보상':t.type==='tax'?'금화 납부':t.type==='card'?'운명 카드':t.type==='festival'?'축제 효과':t.type==='travel'?'원하는 곳으로 이동':t.type==='island'?'3턴 유배':t.type==='luck'?'금화 도전':t.type==='fund'?'공동 국고':t.type==='inn'?'휴식':'특수 칸';
       const typeClass=prop?'mono-land':'mono-special mono-'+t.type;
@@ -201,10 +225,10 @@
       .mono-tile:active{filter:brightness(.94);transform:translateY(2px) translateZ(1px)}
       .mono-tile.is-owned{box-shadow:0 4px 0 #26372b,2px 6px 0 #17251f,inset 0 -4px 0 var(--owner-color)}
       .mono-tile em{position:relative;z-index:2;min-height:clamp(16px,4vw,23px);gap:3px;align-items:flex-end}
-      .mono-tile i.mono-token{position:relative;display:block;flex:0 0 auto;width:clamp(12px,3.3vw,19px);height:clamp(17px,4.6vw,26px);padding:0;border:0;border-radius:0;background:linear-gradient(90deg,#17251f 0 14%,transparent 14% 86%,#17251f 86%),linear-gradient(180deg,#f2c88d 0 22%,#3b3027 22% 27%,var(--token) 27% 78%,#26372b 78%);clip-path:polygon(34% 0,66% 0,75% 18%,91% 26%,84% 73%,100% 100%,0 100%,16% 73%,9% 26%,25% 18%);box-shadow:2px 3px 0 #17251f;filter:drop-shadow(1px 2px 0 #17251f)}
-      .mono-tile i.mono-token:before{content:"";position:absolute;left:39%;top:4%;width:22%;height:13%;background:#f7e4bd;box-shadow:0 2px 0 #4b3024}
-      .mono-tile i.mono-token:after{content:"";position:absolute;right:0;top:27%;width:25%;height:43%;background:#e5c77d;clip-path:polygon(0 0,100% 18%,100% 100%,0 82%)}
-      .mono-tile i.mono-token span{position:absolute;inset:auto;left:0;right:0;bottom:1px;color:#fff4d4;font:900 7px/1 monospace;text-align:center;text-shadow:1px 1px #17251f}
+      .mono-tile i.mono-token{position:relative;display:block;flex:0 0 auto;width:clamp(23px,6vw,34px);height:clamp(29px,7.5vw,43px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(1px 2px 1px #17251f)}
+      .mono-tile i.mono-token:before,.mono-tile i.mono-token:after{content:none}
+      .mono-tile i.mono-token img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+      .mono-tile i.mono-token span{display:grid;place-items:center;width:100%;height:100%;color:#fff4d4;font:900 10px/1 monospace;text-shadow:1px 1px #17251f}
       .mono-token-wei{filter:drop-shadow(1px 2px 0 #17251f) hue-rotate(8deg)}
       .mono-token-wu{filter:drop-shadow(1px 2px 0 #17251f) saturate(1.2)}
       .mono-token-yuanshao{filter:drop-shadow(1px 2px 0 #17251f) hue-rotate(18deg)}
@@ -538,6 +562,7 @@
         return;
       }
       const previous=p.pos;
+      state.moveFrame=((state.moveFrame||0)+1)%8;
       p.pos=tileIndex(p.pos+1);
       if(p.pos<previous){p.gold+=SALARY;addLog(p.name+' 군주가 낙양을 통과해 월급 '+money(SALARY)+'을 받았습니다.');}
       render();
