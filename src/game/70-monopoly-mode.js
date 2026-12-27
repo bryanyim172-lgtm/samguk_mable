@@ -165,7 +165,7 @@
       boardCamera.vx=0;boardCamera.vy=0;boardCamera.initialized=true;
       if(boardCamera.frame)cancelAnimationFrame(boardCamera.frame);
       boardCamera.frame=0;boardCamera.lastTime=0;
-      liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
       return;
     }
     if(boardCamera.frame)return;
