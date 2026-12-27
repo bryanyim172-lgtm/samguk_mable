@@ -165,21 +165,24 @@
       boardCamera.vx=0;boardCamera.vy=0;boardCamera.initialized=true;
       if(boardCamera.frame)cancelAnimationFrame(boardCamera.frame);
       boardCamera.frame=0;boardCamera.lastTime=0;
-      layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
       return;
     }
     if(boardCamera.frame)return;
     const tick=timestamp=>{
+      // render() replaces the mode DOM, so reacquire the live layer on every frame.
+      const liveLayer=document.querySelector('#monopoly-mode .mono-camera-layer');
+      if(!liveLayer){boardCamera.frame=0;boardCamera.lastTime=0;return;}
       const dt=boardCamera.lastTime?Math.min(0.05,Math.max(0.001,(timestamp-boardCamera.lastTime)/1000)):1/60;
       boardCamera.lastTime=timestamp;
       const stiffness=105,damping=20;
       boardCamera.vx+=(boardCamera.targetX-boardCamera.x)*stiffness*dt-boardCamera.vx*damping*dt;
       boardCamera.vy+=(boardCamera.targetY-boardCamera.y)*stiffness*dt-boardCamera.vy*damping*dt;
       boardCamera.x+=boardCamera.vx*dt;boardCamera.y+=boardCamera.vy*dt;
-      layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+      liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
       if(Math.abs(boardCamera.targetX-boardCamera.x)<0.35&&Math.abs(boardCamera.targetY-boardCamera.y)<0.35&&Math.abs(boardCamera.vx)<0.8&&Math.abs(boardCamera.vy)<0.8){
         boardCamera.x=boardCamera.targetX;boardCamera.y=boardCamera.targetY;boardCamera.vx=0;boardCamera.vy=0;
-        layer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
+        liveLayer.style.transform='translate3d('+boardCamera.x+'px,'+boardCamera.y+'px,0) scale('+boardCamera.scale+')';
         boardCamera.frame=0;boardCamera.lastTime=0;return;
       }
       boardCamera.frame=requestAnimationFrame(tick);
