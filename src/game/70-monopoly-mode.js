@@ -103,7 +103,7 @@
     const startingGold=ids.length===2?START_GOLD_3_4*2:START_GOLD_3_4;
     state.players=ids.map((id,i)=>({id,name:LORDS.find(x=>x.id===id).name,color:LORDS.find(x=>x.id===id).color,gold:startingGold,pos:0,jailed:0,alive:true,turns:0}));
     state.tiles=TILES.map(t=>({...t,...(PROPERTY_VALUES[t.name]||{}),owner:null,level:0,festival:1}));
-    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;
+    state.turn=0;state.round=1;state.festival=null;state.pot=0;state.log=[];state.active=true;state.busy=false;state.pendingDouble=false;state.selectedLordTab=playerId;state.diceRolling=false;state.movingPlayerId=null;
     addLog('천하유람이 시작되었습니다. 모든 군주는 낙양에서 출발합니다.');
   }
   function addLog(msg) { state.log.unshift(msg); state.log=state.log.slice(0,8); }
