@@ -935,12 +935,22 @@
     ]);
   }
   function startLuckChallenge(p,stage,earned){
-    const rewards=[200000,400000,800000];
-    if(p.id!==window.__selectedStartFaction){const win=Math.random()<0.5;if(!win){addLog('AI '+p.name+' 군주가 천운 시험에 실패해 누적 보상을 모두 반납했습니다.');return finishTurn(p);}const gain=rewards[stage-1];const total=earned+gain;addLog('AI '+p.name+' 군주가 천운 시험 '+stage+'차에 성공했습니다.');if(stage===3||Math.random()<(stage===1?0.55:0.35)){p.gold+=total;addLog('AI '+p.name+' 군주가 '+money(total)+'을 확정했습니다.');return finishTurn(p);}return startLuckChallenge(p,stage+1,total);}
-    if(stage>3){p.gold+=earned;addLog('천운 시험 3연속 성공! '+money(earned)+' 획득.');return finishTurn(p);}
+    const rewards=[20000,40000,80000];
+    if(p.id!==window.__selectedStartFaction){
+      const win=Math.random()<0.5;
+      if(!win){addLog('AI '+p.name+' 군주가 천운 시험에 실패해 보상을 받지 못했습니다.');return finishTurn(p);}
+      const gain=rewards[stage-1];
+      addLog('AI '+p.name+' 군주가 천운 시험 '+stage+'차에 성공했습니다.');
+      if(stage===3||Math.random()<(stage===1?0.55:0.35)){
+        p.gold+=gain;
+        addLog('AI '+p.name+' 군주가 '+money(gain)+'을 획득했습니다.');
+        return finishTurn(p);
+      }
+      return startLuckChallenge(p,stage+1,gain);
+    }
     const ordinal=['첫 번째','두 번째','세 번째'][stage-1];
     const gain=rewards[stage-1];
-    dialog('천운 시험 · '+ordinal+' 도전','앞면 또는 뒷면을 선택하세요. 성공 시 '+money(gain)+'을 누적합니다. 실패하면 누적 보상도 전부 반납됩니다.',[
+    dialog('천운 시험 · '+ordinal+' 도전','앞면 또는 뒷면을 선택하세요. 성공 시 해당 단계 보상 '+money(gain)+'을 획득합니다. 실패하면 이번 천운 시험 보상은 없습니다.',[
       {label:'앞면',run:()=>resolveLuck(p,stage,earned,0)},
       {label:'뒷면',run:()=>resolveLuck(p,stage,earned,1)},
       {label:'도전 중단 · '+money(earned)+' 확보',run:()=>{p.gold+=earned;finishTurn(p);}}
@@ -949,10 +959,11 @@
   function resolveLuck(p,stage,earned,choice){
     const outcome=Math.random()<0.5?0:1;
     const win=choice===outcome;
-    if(!win){addLog('천운 시험 '+stage+'차 실패! 누적 금화 '+money(earned)+'까지 반납합니다.');return finishTurn(p);}
-    const gain=[200000,400000,800000][stage-1];addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 누적.');
-    if(stage===3){p.gold+=earned+gain;addLog('천운 시험 3연속 성공! '+money(earned+gain)+' 획득.');return finishTurn(p);}
-    startLuckChallenge(p,stage+1,earned+gain);
+    if(!win){addLog('천운 시험 '+stage+'차 실패! 이번 천운 시험 보상은 지급되지 않습니다.');return finishTurn(p);}
+    const gain=[20000,40000,80000][stage-1];
+    addLog('천운 시험 '+stage+'차 성공! '+money(gain)+' 획득.');
+    if(stage===3){p.gold+=gain;addLog('천운 시험 3단계 완료! '+money(gain)+'을 획득했습니다.');return finishTurn(p);}
+    startLuckChallenge(p,stage+1,gain);
   }
   function animateTo(p,targetIndex,onComplete){
     const distance=(targetIndex-p.pos+TILES.length)%TILES.length;
