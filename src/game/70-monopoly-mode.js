@@ -969,6 +969,7 @@
 
 
       style.textContent += "\n/* v251: show more of the board edge and prioritize a larger text-free minimap. */\n.mono-camera-viewport{height:clamp(320px,min(59vh,calc(100dvh - 320px)),540px)!important}\n.mono-camera-viewport .mono-board{width:min(100%,760px)!important}\n.mono-command-card{grid-template-columns:132px minmax(0,1fr)!important;gap:8px!important;padding:7px!important}\n.mono-command-card .mono-minimap-panel{width:100%!important;display:flex!important;align-items:center!important;justify-content:center!important}\n.mono-command-card .mono-minimap-label{display:none!important}\n.mono-command-card .mono-minimap-canvas{width:120px!important;height:120px!important}\n.mono-command-card .mono-actions{grid-template-columns:1fr 1fr!important;gap:5px!important}\n.mono-command-card .mono-actions button{min-width:0!important;padding-left:2px!important;padding-right:2px!important}\n@media(max-width:480px){.mono-camera-viewport{height:clamp(300px,min(57vh,calc(100dvh - 305px)),460px)!important}.mono-command-card{grid-template-columns:112px minmax(0,1fr)!important;gap:6px!important;padding:6px!important}.mono-command-card .mono-minimap-canvas{width:104px!important;height:104px!important}.mono-command-card .mono-actions{gap:4px!important}.mono-command-card .mono-actions button{min-height:54px!important;font-size:clamp(9px,2.2vw,11px)!important}.mono-command-card .mono-actions button span{font-size:21px!important}}\n@media(max-width:360px){.mono-camera-viewport{height:clamp(285px,min(55vh,calc(100dvh - 290px)),410px)!important}.mono-command-card{grid-template-columns:96px minmax(0,1fr)!important;gap:5px!important;padding:5px!important}.mono-command-card .mono-minimap-canvas{width:90px!important;height:90px!important}.mono-command-card .mono-actions button{min-height:48px!important;font-size:8px!important}.mono-command-card .mono-actions button span{font-size:18px!important}}\n";
+      style.textContent += "\n/* v252: remove perspective-induced top/left tile seam artifacts while retaining the board shadow. */\n.mono-camera-viewport .mono-board{transform:none!important;transform-style:flat!important}\n.mono-camera-viewport .mono-tile{transform:none!important;transform-style:flat!important;box-shadow:0 2px 0 #68482d,0 3px 0 #26372b!important}\n.mono-camera-viewport .mono-tile:after{content:none!important;display:none!important}\n.mono-camera-viewport .mono-tile:before{height:4px!important;border:0!important;box-shadow:none!important}\n.mono-camera-viewport .mono-tile.is-owned{box-shadow:inset 0 -3px 0 var(--owner-color),0 2px 0 #68482d,0 3px 0 #26372b!important}\n";
       document.head.appendChild(style);
     }
   }
@@ -1265,12 +1266,35 @@
       addLog(p.name+' 군주 주사위 '+a+'+'+b+'='+steps+'칸 이동.');
       animateMove(p,steps,()=>afterArrival(p));
     };
-    setTimeout(()=>{
+    const finishDiceReveal=()=>{
       state.diceRolling=false;
       render();
       if(state.dicePopup)setTimeout(completeRoll,650);
       else completeRoll();
-    },ai?720:2000);
+    };
+    if(ai){
+      setTimeout(finishDiceReveal,720);
+    }else{
+      // The supplied GIF is 30 frames × 100ms. Do not reveal the result until
+      // the browser has loaded it, then allow one complete three-second play.
+      const gif=document.querySelector('#monopoly-mode .mono-dice-roll-gif');
+      let revealStarted=false;
+      const startFullPlayback=()=>{
+        if(revealStarted)return;
+        revealStarted=true;
+        setTimeout(finishDiceReveal,3000);
+      };
+      const useFallback=()=>{
+        if(revealStarted)return;
+        revealStarted=true;
+        setTimeout(finishDiceReveal,700);
+      };
+      if(gif&&gif.complete&&gif.naturalWidth>0)startFullPlayback();
+      else if(gif){
+        gif.addEventListener('load',startFullPlayback,{once:true});
+        gif.addEventListener('error',useFallback,{once:true});
+      }else useFallback();
+    }
   }
   function manageProperties(){
     const p=getPlayer();
