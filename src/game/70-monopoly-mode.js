@@ -113,6 +113,9 @@
         frames[id][col<2?'left':'right'].push(canvas.toDataURL('image/png'));
       });
       monopolyLordFrames=frames;
+      // Atlas loading is asynchronous. Re-render the live game so the already
+      // rendered fallback tokens are replaced by the newly cropped sprites.
+      if(state.active) render();
     });
     loadImage(MONOPOLY_DICE_ATLAS_URL, image => {
       const boxes = [[103,569,374,374],[525,569,373,374],[946,569,374,374],[1368,569,374,374],[1790,569,373,374],[2211,569,374,374]];
@@ -123,6 +126,8 @@
         ctx.drawImage(image,x,y,w,h,(128-dw)/2,(128-dh)/2,dw,dh);
         return canvas.toDataURL('image/png');
       });
+      // Refresh an open dice popup after the six result faces become available.
+      if(state.active) render();
     });
   }
 
