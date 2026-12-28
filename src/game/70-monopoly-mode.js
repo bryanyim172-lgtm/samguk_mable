@@ -72,8 +72,8 @@
     '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
   const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, dicePopup:false, dicePopupMessage:'', movingPlayerId:null, moveFrame:0, manageAvailableTile:null, purchaseEffect:null, upgradeEffect:null };
-  const MONOPOLY_LORD_ATLAS_URL = 'https://github.com/user-attachments/assets/d6862f10-4b0d-4ced-9823-1a84fe1393d0';
-  const MONOPOLY_DICE_ATLAS_URL = 'https://github.com/user-attachments/assets/e1ac31af-dea5-4ef3-a66a-3702e88cc905';
+  const MONOPOLY_LORD_ATLAS_URL = './src/assets/monopoly-lord-atlas.png';
+  const MONOPOLY_DICE_ATLAS_URL = './src/assets/monopoly-dice-atlas.png';
   let monopolyLordFrames = null, monopolyDiceFaces = null, monopolyAtlasesStarted = false;
   function preloadMonopolyAtlases() {
     if (monopolyAtlasesStarted) return;
