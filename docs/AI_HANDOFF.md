@@ -326,3 +326,17 @@
 - 실행 URL: `https://bryanyim172-lgtm.github.io/samguk_mable/?v=83e83f3`.
 - 사용자 실기 QA 대기: 4군주 외형과 좌/우 방향 전환, 이동 프레임 애니메이션, 주사위 결과 이미지가 실제 모바일에서 정상 표시되는지 확인 필요.
 - 개발 브랜치 전용. `main` 병합 없음.
+
+
+## 2026-12-28 천하유람 아틀라스 비동기 렌더링 수정
+- 사용자 보고: 이슈 #11 코멘트에 등록한 군주 스프라이트 시트와 주사위 이미지셋을 적용했다고 안내했으나 실제 화면에서 변화가 보이지 않음.
+- 원인: src/game/70-monopoly-mode.js에 아틀라스 URL, 셀 크롭, 렌더링 사용 함수는 이미 있었지만 이미지 로드는 비동기였다. 이미지 로드 완료 후 monopolyLordFrames / monopolyDiceFaces가 준비되어도 기존 fallback 화면을 다시 렌더하지 않아, 초기 렌더에서 fallback 군주 말과 CSS 주사위 눈이 계속 남을 수 있었다.
+- 수정 커밋: 354e212508abea0c8c54834f8dce49d3e0cf6060.
+  - 군주 아틀라스 크롭 완료 후 state.active일 때 render() 호출.
+  - 주사위 6면 크롭 완료 후 state.active일 때 render() 호출.
+  - 기존 게임 규칙/이동/주사위 굴림 GIF는 변경하지 않음.
+- Validate run 52282037333 성공, Deploy run 52282037346 성공.
+- 배포 산출물 index.html에서 두 비동기 렌더 갱신 구문이 포함된 것을 확인.
+- 실행 링크: https://bryanyim172-lgtm.github.io/samguk_mable/?v=354e212.
+- 사용자 실기 QA는 아직 미확인. 군주별 이미지, 이동 프레임, 주사위 결과 이미지가 실제 기기에서 표시되는지 확인해야 한다.
+- 주의: Actions 성공은 배포 성공만 의미하며, 외부 이미지 로딩/CORS 및 모바일 표시 QA를 대신하지 않는다. main 병합 없음.
