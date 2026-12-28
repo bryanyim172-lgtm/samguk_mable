@@ -72,6 +72,60 @@
     '수춘': { price:27000, rents:[2300,11500,82000,118000], buildCosts:[15000,45000,75000] }
   };
   const state = { active:false, players:[], turn:0, round:1, tiles:[], festival:null, pot:0, log:[], busy:false, lastRoll:null, selectedLordTab:null, diceRolling:false, dicePopup:false, dicePopupMessage:'', movingPlayerId:null, moveFrame:0, manageAvailableTile:null, purchaseEffect:null, upgradeEffect:null };
+  const MONOPOLY_LORD_ATLAS_URL = 'https://github.com/user-attachments/assets/d6862f10-4b0d-4ced-9823-1a84fe1393d0';
+  const MONOPOLY_DICE_ATLAS_URL = 'https://github.com/user-attachments/assets/e1ac31af-dea5-4ef3-a66a-3702e88cc905';
+  let monopolyLordFrames = null, monopolyDiceFaces = null, monopolyAtlasesStarted = false;
+  function preloadMonopolyAtlases() {
+    if (monopolyAtlasesStarted) return;
+    monopolyAtlasesStarted = true;
+    const loadImage = (url, onload) => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.onload = () => { try { onload(image); } catch (error) { console.warn('천하유람 이미지 아틀라스 처리 실패', error); } };
+      image.onerror = () => console.warn('천하유람 이미지 아틀라스 로드 실패:', url);
+      image.src = url;
+    };
+    loadImage(MONOPOLY_LORD_ATLAS_URL, image => {
+      const boxes = [
+        [690,78,252,318],[1029,78,248,317],[1412,78,248,317],[1750,78,249,317],
+        [762,431,187,314],[1098,431,187,314],[1403,430,188,315],[1741,430,188,315],
+        [762,776,187,319],[1099,776,186,317],[1403,776,187,319],[1743,776,188,318],
+        [763,1124,187,320],[1098,1124,187,320],[1404,1124,186,320],[1742,1124,188,320]
+      ];
+      const ids = ['SHU','WEI','WU','YUANSHAO'];
+      const frames = {};
+      boxes.forEach((box,index) => {
+        const [x,y,w,h] = box, canvas = document.createElement('canvas');
+        canvas.width = 128; canvas.height = 160;
+        const ctx = canvas.getContext('2d', {willReadFrequently:true});
+        const scale = Math.min(116 / w, 148 / h), dw = w * scale, dh = h * scale;
+        ctx.drawImage(image,x,y,w,h,(128-dw)/2,160-dh-4,dw,dh);
+        const pixels = ctx.getImageData(0,0,128,160), data = pixels.data;
+        for(let p=0;p<data.length;p+=4){
+          const dr=data[p]-221,dg=data[p+1]-217,db=data[p+2]-206;
+          const distance=Math.sqrt(dr*dr+dg*dg+db*db);
+          const opacity=Math.max(0,Math.min(255,((distance-18)/24)*255));
+          data[p+3]=Math.round(data[p+3]*opacity/255);
+        }
+        ctx.putImageData(pixels,0,0);
+        const row=Math.floor(index/4),col=index%4,id=ids[row];
+        if(!frames[id])frames[id]={left:[],right:[]};
+        frames[id][col<2?'left':'right'].push(canvas.toDataURL('image/png'));
+      });
+      monopolyLordFrames=frames;
+    });
+    loadImage(MONOPOLY_DICE_ATLAS_URL, image => {
+      const boxes = [[103,569,374,374],[525,569,373,374],[946,569,374,374],[1368,569,374,374],[1790,569,373,374],[2211,569,374,374]];
+      monopolyDiceFaces=boxes.map(([x,y,w,h])=>{
+        const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;
+        const ctx=canvas.getContext('2d');
+        const scale=Math.min(116/w,116/h),dw=w*scale,dh=h*scale;
+        ctx.drawImage(image,x,y,w,h,(128-dw)/2,(128-dh)/2,dw,dh);
+        return canvas.toDataURL('image/png');
+      });
+    });
+  }
+
   // Camera state is separate from game state so full DOM renders never reset it.
   const boardCamera = { x:0, y:0, scale:1.42, frame:0, targetX:0, targetY:0, vx:0, vy:0, lastTime:0, initialized:false };
   const money = n => Math.max(0,Math.floor(n||0)).toLocaleString('ko-KR')+' 금화';
@@ -254,6 +308,7 @@
     return (p.jailed||0)>=2;
   }
   function getMonopolySpriteFrames(id) {
+    if(monopolyLordFrames && monopolyLordFrames[id]) return monopolyLordFrames[id];
     try {
       if(id==='SHU' && typeof SHU_LIUBEI_WALK_SPRITES!=='undefined') return SHU_LIUBEI_WALK_SPRITES;
       if(id==='WEI' && typeof WEI_CAOCAO_WALK_SPRITES!=='undefined') return WEI_CAOCAO_WALK_SPRITES;
@@ -404,10 +459,14 @@
     boardCamera.frame=requestAnimationFrame(tick);
   }
   function diceFaceMarkup(value){
+    const face=Math.max(1,Math.min(6,Number(value)||1));
+    if(monopolyDiceFaces && monopolyDiceFaces[face-1]) {
+      return '<img class="mono-popup-die-image" src="'+monopolyDiceFaces[face-1]+'" alt="'+face+' 눈 주사위">';
+    }
     const patterns={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
     const redPips={1:[4],2:[8],3:[4],4:[2,6],5:[4],6:[3,5]};
-    const active=patterns[value]||patterns[1],red=redPips[value]||redPips[1];
-    return '<span class="mono-popup-die mono-popup-die-final" role="img" aria-label="'+value+' 눈 주사위">'+Array.from({length:9},(_,i)=>'<i class="'+(active.includes(i)?'mono-die-pip'+(red.includes(i)?' is-red':''):'mono-die-empty')+'"></i>').join('')+'</span>';
+    const active=patterns[face],red=redPips[face];
+    return '<span class="mono-popup-die mono-popup-die-final" role="img" aria-label="'+face+' 눈 주사위">'+Array.from({length:9},(_,i)=>'<i class="'+(active.includes(i)?'mono-die-pip'+(red.includes(i)?' is-red':''):'mono-die-empty')+'"></i>').join('')+'</span>';
   }
   function render() {
     const root=document.getElementById('monopoly-mode'); if(!root)return;
@@ -448,6 +507,7 @@
     drawBoardMinimap();
   }
   function createRoot() {
+    preloadMonopolyAtlases();
     let root=document.getElementById('monopoly-mode');
     if(!root){root=document.createElement('div');root.id='monopoly-mode';document.getElementById('app-shell').appendChild(root);}
     root.classList.remove('hidden');
@@ -899,6 +959,7 @@
       style.textContent += "/* v246: larger board, stronger miniature detail, spacious controls and centered dice reveal */\n.mono-camera-viewport{background:radial-gradient(ellipse at center,#496b4b 0%,#263f32 72%,#182b23 100%)!important}\n.mono-board{filter:drop-shadow(0 9px 7px #08130f99)}\n.mono-tile{border-width:2px!important;box-shadow:0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b,inset 0 2px 0 #fff0c7!important}\n.mono-tile.is-owned{box-shadow:inset 0 0 0 2px var(--owner-color),0 5px 0 #a47b45,0 9px 0 #68482d,2px 12px 0 #26372b!important}\n.mono-tile-name{font-size:clamp(8px,2vw,12px)!important;text-shadow:1px 1px 0 #fff!important}\n.mono-tile i.mono-token{width:clamp(23px,6.2vw,31px)!important;height:clamp(35px,9vw,46px)!important;margin-left:-5px!important;filter:drop-shadow(2px 4px 1px #101b17)!important}\n.mono-tile i.mono-token:first-child{margin-left:0!important}\n.mono-property-marker{min-width:26px!important;min-height:10px!important;padding:2px 4px!important;box-shadow:2px 3px 0 #17251f!important}\n.mono-property-marker .mono-building{width:13px!important;height:14px!important}\n.mono-property-marker .mono-building.level-2{width:16px!important;height:17px!important}\n.mono-property-marker .mono-building.level-3{width:19px!important;height:20px!important}\n.mono-command-card{width:100%;max-width:760px;margin:3px auto 0;padding:9px;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:12px;background:linear-gradient(145deg,#304e3c,#172d25);border:3px solid #d0a45b;box-shadow:4px 5px 0 #101b17,inset 0 0 0 1px #f3d58e;color:#f6e8bc}\n.mono-command-card .mono-minimap-panel{width:100%;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}\n.mono-command-card .mono-minimap-label{margin:0;text-align:center}\n.mono-command-card .mono-minimap-label b{font:900 11px monospace;color:#f6d98d;letter-spacing:1px}\n.mono-command-card .mono-minimap-canvas{width:92px;height:92px;border:2px solid #e0b968;border-radius:3px;box-shadow:2px 3px 0 #101b17;background:#172820}\n.mono-command-card .mono-control-panel{width:100%;min-width:0;margin:0;padding:0;background:transparent;border:0;box-shadow:none}\n.mono-command-card .mono-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.mono-command-card .mono-actions button{min-height:62px;padding:8px 5px;border:2px solid #111f1b;border-bottom-width:5px;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:900 clamp(11px,2.8vw,14px)/1.15 monospace;box-shadow:2px 3px 0 #101b17}\n.mono-command-card .mono-actions button span{font-size:25px;line-height:1}\n.mono-command-card .mono-actions .mono-roll{background:linear-gradient(180deg,#c85b3d,#8c2922);color:#fff4d8;border-color:#3a2119}\n.mono-command-card .mono-actions .mono-cards{background:linear-gradient(180deg,#e8d49c,#b48b4e);color:#352719;border-color:#3a2c1d}\n.mono-command-card .mono-actions button:disabled{opacity:.45}\n.mono-dice-overlay{position:fixed;inset:0;z-index:120;background:rgba(7,16,12,.82);display:grid;place-items:center;padding:20px;backdrop-filter:blur(5px);animation:mono-dice-overlay-in .18s ease-out both}\n.mono-dice-popup{width:min(90vw,360px);min-height:220px;padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(145deg,#f9edc9,#d6b477);border:4px solid #3a2a1c;box-shadow:0 0 0 3px #d7ae60,8px 10px 0 #08130f,inset 0 0 0 3px #fff1c4;text-align:center;color:#342416}\n.mono-dice-popup-title{font:1000 17px monospace;letter-spacing:2px;color:#754323;text-shadow:1px 1px #fff0c4}\n.mono-dice-popup-pair{display:flex;align-items:center;justify-content:center;gap:22px;perspective:800px}\n.mono-popup-die{width:82px;height:82px;display:grid;place-items:center;background:linear-gradient(145deg,#fffef7,#d9c59e);border:4px solid #73512e;border-radius:12px;box-shadow:0 8px 0 #604326,0 12px 16px #24170f66,inset 0 2px 0 #fff;text-shadow:0 2px #fff;font:900 60px/1 system-ui;color:#392719}\n.mono-popup-die.is-tumbling{animation:mono-popup-tumble .9s cubic-bezier(.18,.72,.24,1) both}\n.mono-popup-die:nth-child(2).is-tumbling{animation-delay:.08s}\n.mono-dice-popup-result{min-height:24px;font:1000 15px monospace;color:#7e2c22;letter-spacing:.5px}\n@keyframes mono-dice-overlay-in{from{opacity:0}to{opacity:1}}\n@keyframes mono-popup-tumble{0%{transform:translateY(-36px) rotateX(0) rotateY(0) rotateZ(-18deg) scale(.72)}18%{transform:translateY(-55px) rotateX(170deg) rotateY(95deg) rotateZ(55deg) scale(1.08)}42%{transform:translateY(12px) rotateX(350deg) rotateY(220deg) rotateZ(155deg) scale(.94)}65%{transform:translateY(-22px) rotateX(510deg) rotateY(350deg) rotateZ(255deg) scale(1.04)}84%{transform:translateY(5px) rotateX(660deg) rotateY(500deg) rotateZ(325deg) scale(.98)}100%{transform:translateY(0) rotateX(720deg) rotateY(720deg) rotateZ(342deg) scale(1)}}\n@media(max-width:480px){.mono-camera-viewport{height:clamp(290px,min(55vh,calc(100dvh - 335px)),450px)!important}.mono-command-card{grid-template-columns:88px minmax(0,1fr);gap:8px;padding:7px}.mono-command-card .mono-minimap-canvas{width:78px;height:78px}.mono-command-card .mono-actions{gap:6px}.mono-command-card .mono-actions button{min-height:58px;font-size:11px}.mono-command-card .mono-actions button span{font-size:23px}.mono-tile i.mono-token{width:clamp(23px,6.2vw,29px)!important;height:clamp(35px,9vw,43px)!important}.mono-popup-die{width:72px;height:72px;font-size:52px}}\n@media(max-width:360px){.mono-command-card{grid-template-columns:70px minmax(0,1fr);gap:6px;padding:5px}.mono-command-card .mono-minimap-canvas{width:62px;height:62px}.mono-command-card .mono-minimap-label b{font-size:9px}.mono-command-card .mono-actions button{min-height:52px;font-size:9px}.mono-command-card .mono-actions button span{font-size:20px}.mono-popup-die{width:62px;height:62px;font-size:44px}.mono-dice-popup{min-height:190px;padding:18px 12px}}\n@media(prefers-reduced-motion:reduce){.mono-dice-overlay,.mono-popup-die.is-tumbling{animation:none!important}}";
       style.textContent += "\n/* v247: issue-provided wooden dice GIF and matching final pip faces */\n.mono-dice-popup{width:min(92vw,440px);min-height:250px;padding:18px 16px;gap:15px;background:linear-gradient(145deg,#f3dfb3,#c39a5b);border-color:#352419;box-shadow:0 0 0 3px #e2bd75,8px 10px 0 #08130f,inset 0 0 0 3px #fff0c4}\n.mono-dice-popup-title{font-size:16px;color:#5a321d}\n.mono-dice-popup-pair{width:100%;min-height:112px;gap:20px}\n.mono-dice-roll-gif{display:block;width:100%;max-width:420px;aspect-ratio:16/9;object-fit:cover;border:3px solid #4a2c1b;border-radius:5px;box-shadow:0 6px 0 #694326,0 9px 14px #24170f66}\n.mono-dice-roll-reduced{display:none;font-size:48px;letter-spacing:10px}\n.mono-popup-die-final{width:clamp(76px,21vw,100px);height:clamp(76px,21vw,100px);padding:13px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;background:linear-gradient(145deg,#fffef7 0%,#eadfc7 62%,#c9b58f 100%);border:3px solid #72512f;border-radius:14px;box-shadow:0 7px 0 #604326,0 11px 16px #24170f66,inset 0 2px 0 #fff;text-shadow:none;transform:rotate(-5deg);animation:mono-die-result-in .28s cubic-bezier(.2,.8,.2,1) both}\n.mono-popup-die-final:nth-child(2){transform:rotate(5deg);animation-delay:.08s}\n.mono-die-pip,.mono-die-empty{display:block;width:100%;height:100%;min-width:0;min-height:0}\n.mono-die-pip{border-radius:50%;background:radial-gradient(circle at 32% 28%,#59534a 0%,#211d19 68%,#090807 100%);box-shadow:inset 0 1px 1px #fff5,0 1px 1px #fff8}\n.mono-die-pip.is-red{background:radial-gradient(circle at 32% 28%,#e46d4d 0%,#a62e20 68%,#64170f 100%)}\n.mono-dice-popup-result{font-size:16px;min-height:26px;color:#74281f}\n@keyframes mono-die-result-in{from{opacity:0;transform:translateY(8px) rotate(-12deg) scale(.78)}to{opacity:1;transform:translateY(0) rotate(-5deg) scale(1)}}\n@media(max-width:480px){.mono-dice-popup{width:min(94vw,420px);min-height:220px;padding:15px 10px;gap:13px}.mono-dice-roll-gif{width:100%}.mono-popup-die-final{width:clamp(68px,20vw,86px);height:clamp(68px,20vw,86px);padding:10px}}\n@media(prefers-reduced-motion:reduce){.mono-dice-roll-gif{display:none}.mono-dice-roll-reduced{display:block}.mono-popup-die-final{animation:none!important}}";
       style.textContent += "\n/* v248: remove distracting horizontal plank lines from the board surface */\n.mono-board{background:radial-gradient(ellipse at 50% 38%,#a87948 0%,#8b6038 58%,#684629 100%)!important}\n.mono-board:before{background:transparent!important}\n";
+      style.textContent += "\n/* v249: supplied lord sprite and dice face atlases */\n.mono-popup-die-image{display:block;width:clamp(78px,23vw,122px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 7px 5px #24170f66)}\n";
 
 
       document.head.appendChild(style);
