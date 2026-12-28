@@ -36,18 +36,31 @@ jobs:
           python -m pip install --disable-pip-version-check Pillow
           python scripts/split_guandu_strategic_atlas.py
 
+      - name: Download 천하유람 sprite atlases
+        run: |
+          mkdir -p src/assets
+          curl -fL --retry 3 'https://github.com/user-attachments/assets/d6862f10-4b0d-4ced-9823-1a84fe1393d0' -o src/assets/monopoly-lord-atlas.png
+          curl -fL --retry 3 'https://github.com/user-attachments/assets/e1ac31af-dea5-4ef3-a66a-3702e88cc905' -o src/assets/monopoly-dice-atlas.png
+          python - <<'PY'
+          from PIL import Image
+          for path in ('src/assets/monopoly-lord-atlas.png', 'src/assets/monopoly-dice-atlas.png'):
+              image = Image.open(path)
+              image.verify()
+              print(path, 'verified')
+          PY
+
       - name: Build single-file game
         run: node scripts/build.mjs
 
       - name: Commit generated standalone HTML
         run: |
-          if git diff --quiet -- index.html src/assets/guandu-strategic-points; then
+          if git diff --quiet -- index.html src/assets/guandu-strategic-points src/assets/monopoly-lord-atlas.png src/assets/monopoly-dice-atlas.png; then
             echo "Standalone HTML is already synchronized."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html src/assets/guandu-strategic-points
+          git add index.html src/assets/guandu-strategic-points src/assets/monopoly-lord-atlas.png src/assets/monopoly-dice-atlas.png
           git commit -m "build: refresh standalone HTML [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
