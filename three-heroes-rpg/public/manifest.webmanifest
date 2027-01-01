@@ -1,0 +1,15 @@
+{
+  "name": "삼국지: 천하의 영웅들",
+  "short_name": "천하의 영웅들",
+  "description": "오프라인 로우폴리 3D 삼국지 액션 RPG",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#18251e",
+  "theme_color": "#18251e",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
