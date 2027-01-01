@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#18251e" />
+    <meta name="description" content="삼국지: 천하의 영웅들 - 오프라인 로우폴리 3D 액션 RPG" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>삼국지: 천하의 영웅들</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+      <header class="hud">
+        <div class="brand">천하의 영웅들 <span>개발판 0.1.0</span></div>
+        <div class="status">
+          <div class="stat"><span>체력</span><div class="bar"><i id="hp-bar"></i></div><b id="hp-text">100 / 100</b></div>
+          <div class="stat"><span>경험</span><div class="bar exp"><i id="xp-bar"></i></div><b id="level-text">Lv. 1</b></div>
+        </div>
+        <div class="quest" id="quest">임무 · 훈련장 도적을 처치하라 <small id="enemy-count">남은 적 5</small></div>
+      </header>
+      <div class="bottom-ui">
+        <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+        <div class="actions">
+          <button id="dodge" class="action secondary">회피</button>
+          <button id="attack" class="action attack">공격</button>
+        </div>
+      </div>
+      <div id="toast" class="toast" aria-live="polite"></div>
+      <div id="start-overlay" class="overlay">
+        <div class="title-card">
+          <div class="eyebrow">THREE KINGDOMS · MOBILE ACTION RPG</div>
+          <h1>천하의<br/><em>영웅들</em></h1>
+          <p>난세의 첫걸음. 훈련장 도적을 물리치고<br/>영웅의 길을 시작하라.</p>
+          <button id="start" class="start-button">전장 입장</button>
+          <small>오프라인 플레이 · 자동 저장</small>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
