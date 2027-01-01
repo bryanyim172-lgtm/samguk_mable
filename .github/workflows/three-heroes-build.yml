@@ -1,0 +1,27 @@
+name: Three Heroes RPG Build
+on:
+  push:
+    branches: [ai/three-heroes-rpg]
+    paths:
+      - "three-heroes-rpg/**"
+      - ".github/workflows/three-heroes-build.yml"
+  pull_request:
+    paths:
+      - "three-heroes-rpg/**"
+      - ".github/workflows/three-heroes-build.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: three-heroes-rpg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: three-heroes-rpg/package.json
+      - run: npm install
+      - run: npm run build
